@@ -198,6 +198,30 @@ export class ProjectStore {
     return updated
   }
 
+  async setClipsRunId(id: string, runId: string | null): Promise<Project> {
+    const project = await this.read(id)
+    const updated: Project = {
+      ...project,
+      clipsRunId: runId,
+      updatedAt: new Date().toISOString()
+    }
+    await this.save(updated)
+    return updated
+  }
+
+  async clearClips(id: string): Promise<Project> {
+    const project = await this.read(id)
+    const steps = applyStepStatus(project.steps, 'clips', 'ready')
+    const updated: Project = {
+      ...project,
+      clipsRunId: null,
+      steps,
+      updatedAt: new Date().toISOString()
+    }
+    await this.save(updated)
+    return updated
+  }
+
   /** External uploads referenced in place, needed by the MediaServer preview allowlist. */
   async getReferencedSourcePaths(): Promise<string[]> {
     const projects = await this.list()

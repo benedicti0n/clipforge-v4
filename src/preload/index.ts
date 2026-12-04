@@ -21,6 +21,10 @@ const eventListeners = new Map<
   (event: JobEvent) => void,
   (event: IpcRendererEvent, payload: JobEvent) => void
 >()
+const clipsEventListeners = new Map<
+  (event: import('../shared/clips/schema').ClipsStreamEvent) => void,
+  (event: IpcRendererEvent, payload: import('../shared/clips/schema').ClipsStreamEvent) => void
+>()
 
 const api: ClipForgeApi = {
   app: {
@@ -92,6 +96,49 @@ const api: ClipForgeApi = {
     uploadSrt: (projectId, path) => invoke(IPC.transcriptionUploadSrt, { projectId, path }),
     remove: (projectId) => invoke(IPC.transcriptionRemove, { projectId }),
     revealModels: () => invoke(IPC.transcriptionRevealModels, undefined)
+  },
+  clips: {
+    state: (projectId) => invoke(IPC.clipsState, { projectId }),
+    estimate: (input) => invoke(IPC.clipsEstimate, input),
+    start: (input) => invoke(IPC.clipsStart, input),
+    continueRun: (projectId, runId) => invoke(IPC.clipsContinue, { projectId, runId }),
+    fixup: (projectId, runId) => invoke(IPC.clipsFixup, { projectId, runId }),
+    selectRun: (projectId, runId) => invoke(IPC.clipsSelectRun, { projectId, runId }),
+    update: (projectId, index, patch) => invoke(IPC.clipsUpdate, { projectId, index, patch }),
+    setSelection: (projectId, indices) => invoke(IPC.clipsSetSelection, { projectId, indices }),
+    upload: (projectId, path, bucket) => invoke(IPC.clipsUpload, { projectId, path, bucket }),
+    remove: (projectId) => invoke(IPC.clipsRemove, { projectId }),
+    export: (projectId) => invoke(IPC.clipsExport, { projectId }),
+    onEvent: (callback) => {
+      const listener = (
+        _event: IpcRendererEvent,
+        payload: import('../shared/clips/schema').ClipsStreamEvent
+      ): void => {
+        callback(payload)
+      }
+      clipsEventListeners.set(callback, listener)
+      ipcRenderer.on(IPC.clipsEvent, listener)
+      return () => {
+        const registered = clipsEventListeners.get(callback)
+        if (registered) {
+          ipcRenderer.removeListener(IPC.clipsEvent, registered)
+          clipsEventListeners.delete(callback)
+        }
+      }
+    }
+  },
+  openrouter: {
+    models: (force) => invoke(IPC.openrouterModels, { force }),
+    testKey: () => invoke(IPC.openrouterTestKey, undefined),
+    envStatus: () => invoke(IPC.openrouterEnvStatus, undefined),
+    importEnv: () => invoke(IPC.openrouterImportEnv, undefined)
+  },
+  prompts: {
+    list: () => invoke(IPC.promptsList, undefined),
+    get: (id) => invoke(IPC.promptsGet, { id }),
+    save: (input) => invoke(IPC.promptsSave, input),
+    delete: (id) => invoke(IPC.promptsDelete, { id }),
+    import: (path) => invoke(IPC.promptsImport, { path })
   },
   media: {
     url: (absPath) => invoke(IPC.mediaUrl, { absPath })

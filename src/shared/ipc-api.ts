@@ -14,7 +14,15 @@ import type {
   WhisperLanguage,
   WhisperModel,
   WhisperState,
-  YtdlpStatus
+  YtdlpStatus,
+  ClipsEstimate,
+  ClipsState,
+  ClipsStreamEvent,
+  KeyTestResult,
+  OpenRouterModels,
+  PromptBucket,
+  PromptFile,
+  PromptLibrary
 } from './ipc-contract'
 
 export interface PickFolderInput {
@@ -86,6 +94,62 @@ export interface ClipForgeApi {
     uploadSrt(projectId: string, path: string): Result<{ project: Project; warnings: string[] }>
     remove(projectId: string): Result<Project>
     revealModels(): Result<{ opened: boolean; path: string }>
+  }
+  readonly clips: {
+    state(projectId: string): Result<ClipsState>
+    estimate(input: {
+      projectId: string
+      model: string
+      promptId: string
+      bucket: PromptBucket
+      maxClips: number
+    }): Result<ClipsEstimate>
+    start(input: {
+      projectId: string
+      model: string
+      promptId: string
+      bucket: PromptBucket
+      maxClips: number
+    }): Result<{ jobId: string; runId: string }>
+    continueRun(projectId: string, runId: string): Result<{ jobId: string; runId: string }>
+    fixup(projectId: string, runId: string): Result<{ jobId: string; runId: string }>
+    selectRun(projectId: string, runId: string): Result<ClipsState>
+    update(
+      projectId: string,
+      index: number,
+      patch: {
+        startTime: string
+        endTime: string
+        topic: string
+        contentType: string
+        viewerValue: string
+        viralityScore: number
+        valueScore: number
+      }
+    ): Result<ClipsState>
+    setSelection(projectId: string, indices: number[]): Result<ClipsState>
+    upload(projectId: string, path: string, bucket: PromptBucket): Result<ClipsState>
+    remove(projectId: string): Result<ClipsState>
+    export(projectId: string): Result<{ saved: boolean; path: string | null }>
+    onEvent(callback: (event: ClipsStreamEvent) => void): () => void
+  }
+  readonly openrouter: {
+    models(force?: boolean): Result<OpenRouterModels>
+    testKey(): Result<KeyTestResult>
+    envStatus(): Result<{ available: boolean }>
+    importEnv(): Result<SecretSummary[]>
+  }
+  readonly prompts: {
+    list(): Result<PromptLibrary>
+    get(id: string): Result<PromptFile>
+    save(input: {
+      id?: string | null
+      name: string
+      bucket: PromptBucket
+      content: string
+    }): Result<PromptFile>
+    delete(id: string): Result<PromptLibrary>
+    import(path: string): Result<PromptFile>
   }
   readonly jobs: {
     startDemo(): Result<{ jobId: string }>

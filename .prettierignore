@@ -4,3 +4,7 @@ dist
 coverage
 package-lock.json
 docs
+tests/fixtures/clips-trailing-comma.json
+
+# vendored Phase 3 prompt resources are used verbatim
+resources/prompts

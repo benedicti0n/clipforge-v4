@@ -30,7 +30,9 @@ describe('SettingsSchema defaults', () => {
       theme: 'dark',
       lastProjectId: null,
       whisperModel: 'base',
-      keepAudio: false
+      keepAudio: false,
+      openrouterModel: null,
+      favoriteOpenRouterModels: []
     })
   })
 

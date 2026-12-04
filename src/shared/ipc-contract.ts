@@ -1,6 +1,17 @@
 import type { z } from 'zod'
 import { z as zod } from 'zod'
 import { IPC } from './ipc-channels'
+import {
+  ClipsEditPatchSchema,
+  ClipsEstimateSchema,
+  ClipsStateSchema,
+  ClipsStreamEventSchema,
+  KeyTestResultSchema,
+  OpenRouterModelsSchema,
+  PromptBucketSchema,
+  PromptFileSchema,
+  PromptLibrarySchema
+} from './clips/schema'
 import { DoctorReportSchema } from './schemas/doctor'
 import { JobEventSchema } from './schemas/jobs'
 import { ProjectSchema, StepIdSchema, StepStatusSchema } from './schemas/project'
@@ -28,6 +39,13 @@ const invoke = <I extends z.ZodType, O extends z.ZodType>(input: I, output: O) =
 const ProjectIdSchema = zod.object({ id: zod.string().min(1) })
 const SourceProjectIdSchema = zod.object({ projectId: zod.string().min(1) })
 const ProjectNameSchema = zod.object({ name: zod.string().trim().min(1).max(120) })
+const ClipsStartSchema = zod.object({
+  projectId: zod.string().min(1),
+  model: zod.string().min(1),
+  promptId: zod.string().min(1),
+  bucket: PromptBucketSchema,
+  maxClips: zod.number().int().min(1).max(50)
+})
 
 export const AppInfoSchema = zod.object({
   appVersion: zod.string(),
@@ -130,6 +148,65 @@ export const ipcContract = {
     zod.void(),
     zod.object({ opened: zod.boolean(), path: zod.string() })
   ),
+  [IPC.clipsState]: invoke(SourceProjectIdSchema, ClipsStateSchema),
+  [IPC.clipsEstimate]: invoke(ClipsStartSchema, ClipsEstimateSchema),
+  [IPC.clipsStart]: invoke(
+    ClipsStartSchema,
+    zod.object({ jobId: zod.string(), runId: zod.string() })
+  ),
+  [IPC.clipsContinue]: invoke(
+    SourceProjectIdSchema.extend({ runId: zod.string() }),
+    zod.object({ jobId: zod.string(), runId: zod.string() })
+  ),
+  [IPC.clipsFixup]: invoke(
+    SourceProjectIdSchema.extend({ runId: zod.string() }),
+    zod.object({ jobId: zod.string(), runId: zod.string() })
+  ),
+  [IPC.clipsSelectRun]: invoke(
+    SourceProjectIdSchema.extend({ runId: zod.string() }),
+    ClipsStateSchema
+  ),
+  [IPC.clipsUpdate]: invoke(
+    SourceProjectIdSchema.extend({
+      index: zod.number().int().nonnegative(),
+      patch: ClipsEditPatchSchema
+    }),
+    ClipsStateSchema
+  ),
+  [IPC.clipsSetSelection]: invoke(
+    SourceProjectIdSchema.extend({ indices: zod.array(zod.number().int().nonnegative()) }),
+    ClipsStateSchema
+  ),
+  [IPC.clipsUpload]: invoke(
+    SourceProjectIdSchema.extend({ path: zod.string().min(1), bucket: PromptBucketSchema }),
+    ClipsStateSchema
+  ),
+  [IPC.clipsRemove]: invoke(SourceProjectIdSchema, ClipsStateSchema),
+  [IPC.clipsExport]: invoke(
+    SourceProjectIdSchema,
+    zod.object({ saved: zod.boolean(), path: zod.string().nullable() })
+  ),
+  [IPC.openrouterModels]: invoke(
+    zod.object({ force: zod.boolean().optional() }),
+    OpenRouterModelsSchema
+  ),
+  [IPC.openrouterTestKey]: invoke(zod.void(), KeyTestResultSchema),
+  [IPC.openrouterEnvStatus]: invoke(zod.void(), zod.object({ available: zod.boolean() })),
+  [IPC.openrouterImportEnv]: invoke(zod.void(), zod.array(SecretSummarySchema)),
+  [IPC.promptsList]: invoke(zod.void(), PromptLibrarySchema),
+  [IPC.promptsGet]: invoke(zod.object({ id: zod.string().min(1) }), PromptFileSchema),
+  [IPC.promptsSave]: invoke(
+    zod.object({
+      id: zod.string().nullable().optional(),
+      name: zod.string().trim().min(1).max(120),
+      bucket: PromptBucketSchema,
+      content: zod.string().min(1)
+    }),
+    PromptFileSchema
+  ),
+  [IPC.promptsDelete]: invoke(zod.object({ id: zod.string().min(1) }), PromptLibrarySchema),
+  [IPC.promptsImport]: invoke(zod.object({ path: zod.string().min(1) }), PromptFileSchema),
+  [IPC.clipsEvent]: { kind: 'event' as const, payload: ClipsStreamEventSchema },
   [IPC.jobsStartDemo]: invoke(zod.void(), zod.object({ jobId: zod.string() })),
   [IPC.jobsCancel]: invoke(ProjectIdSchema, zod.object({ cancelled: zod.boolean() })),
   [IPC.mediaUrl]: invoke(zod.object({ absPath: zod.string().min(1) }), zod.string()),
@@ -184,4 +261,21 @@ export type {
   Word
 } from './schemas/transcription'
 export type { Settings, SettingsPatch, Theme, UploadMode } from './schemas/settings'
+export type {
+  ClipsEstimate,
+  ClipsMetaFile,
+  ClipsMetaItem,
+  ClipsRun,
+  ClipsRunSummary,
+  ClipsState,
+  ClipsStreamEvent,
+  ClipContract,
+  KeyTestResult,
+  OpenRouterModelInfo,
+  OpenRouterModels,
+  PromptBucket,
+  PromptFile,
+  PromptLibrary,
+  PromptSummary
+} from './clips/schema'
 export type { StepId, StepState, StepStatus } from './project-steps'

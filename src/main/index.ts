@@ -6,13 +6,16 @@ import { registerIpcHandlers } from './ipc'
 import { JobManager } from './jobs/job-manager'
 import { MediaServer } from './media-server'
 import { buildAppPaths, ensureAppPaths } from './paths'
+import { ClipsService } from './services/clips'
+import { findPromptsDir, PromptStore } from './services/prompt-store'
+import { OpenRouterClient } from './services/openrouter'
 import { SourceService } from './services/source'
 import { WhisperService } from './services/whisper'
 import { ProjectStore } from './stores/project-store'
 import { safeStorageEncryptor } from './stores/safe-storage-encryptor'
 import { SecretStore } from './stores/secret-store'
 import { SettingsStore } from './stores/settings-store'
-import { JOB_EVENT_CHANNEL } from '@shared/ipc-channels'
+import { IPC, JOB_EVENT_CHANNEL } from '@shared/ipc-channels'
 
 app.setName('ClipForge')
 app.setPath('userData', join(app.getPath('appData'), 'ClipForge'))
@@ -87,6 +90,28 @@ async function bootstrap(): Promise<void> {
     projects,
     jobs
   })
+  const prompts = new PromptStore({
+    builtinDir: findPromptsDir(app.getAppPath(), process.resourcesPath),
+    customDir: join(paths.promptsDir, 'custom')
+  })
+  const openrouter = new OpenRouterClient({
+    cacheFile: join(paths.cacheDir, 'openrouter-models.json')
+  })
+  const clips = new ClipsService({
+    userDataDir: paths.userDataDir,
+    settings,
+    projects,
+    secrets,
+    jobs,
+    whisper,
+    prompts,
+    openrouter
+  })
+  clips.on('event', (event) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(IPC.clipsEvent, event)
+    }
+  })
 
   registerIpcHandlers({
     paths,
@@ -98,6 +123,9 @@ async function bootstrap(): Promise<void> {
     doctor,
     source,
     whisper,
+    clips,
+    openrouter,
+    prompts,
     isDev
   })
 

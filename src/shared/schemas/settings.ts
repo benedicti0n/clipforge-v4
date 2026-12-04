@@ -18,7 +18,9 @@ export const SettingsSchema = z.object({
   theme: ThemeSchema.default('dark'),
   lastProjectId: z.string().min(1).nullable().default(null),
   whisperModel: WhisperModelSchema.default('base'),
-  keepAudio: z.boolean().default(false)
+  keepAudio: z.boolean().default(false),
+  openrouterModel: z.string().nullable().default(null),
+  favoriteOpenRouterModels: z.array(z.string()).default([])
 })
 
 export const SettingsPatchSchema = z.object({
@@ -29,7 +31,9 @@ export const SettingsPatchSchema = z.object({
   theme: ThemeSchema.optional(),
   lastProjectId: z.string().min(1).nullable().optional(),
   whisperModel: WhisperModelSchema.optional(),
-  keepAudio: z.boolean().optional()
+  keepAudio: z.boolean().optional(),
+  openrouterModel: z.string().nullable().optional(),
+  favoriteOpenRouterModels: z.array(z.string()).optional()
 })
 
 export type Settings = z.infer<typeof SettingsSchema>

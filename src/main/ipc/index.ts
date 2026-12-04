@@ -28,6 +28,9 @@ import type { SecretStore } from '../stores/secret-store'
 import type { SettingsStore } from '../stores/settings-store'
 import type { SourceService } from '../services/source'
 import type { WhisperService } from '../services/whisper'
+import type { ClipsService } from '../services/clips'
+import type { OpenRouterClient } from '../services/openrouter'
+import type { PromptStore } from '../services/prompt-store'
 
 export interface IpcServices {
   paths: AppPaths
@@ -39,6 +42,9 @@ export interface IpcServices {
   doctor: Doctor
   source: SourceService
   whisper: WhisperService
+  clips: ClipsService
+  openrouter: OpenRouterClient
+  prompts: PromptStore
   isDev: boolean
 }
 
@@ -57,8 +63,21 @@ function invalid(code: string, message: string): IpcResult<never> {
 }
 
 export function registerIpcHandlers(services: IpcServices): void {
-  const { settings, secrets, projects, jobs, media, doctor, source, whisper, paths, isDev } =
-    services
+  const {
+    settings,
+    secrets,
+    projects,
+    jobs,
+    media,
+    doctor,
+    source,
+    whisper,
+    clips,
+    openrouter,
+    prompts,
+    paths,
+    isDev
+  } = services
 
   const handlers: IpcHandlers = {
     'app:info': async () => ({
@@ -165,6 +184,52 @@ export function registerIpcHandlers(services: IpcServices): void {
       if (error) throw new AppError('OPEN_FOLDER_FAILED', error)
       return { opened: true, path: folder }
     },
+    'clips:state': async (input) => clips.getState(input.projectId),
+    'clips:estimate': async (input) => clips.estimate(input),
+    'clips:start': async (input) => clips.start(input),
+    'clips:continue': async (input) => clips.continueRun(input.projectId, input.runId),
+    'clips:fixup': async (input) => clips.fixupRun(input.projectId, input.runId),
+    'clips:selectRun': async (input) => clips.selectRun(input.projectId, input.runId),
+    'clips:update': async (input) => clips.updateClip(input.projectId, input.index, input.patch),
+    'clips:setSelection': async (input) => clips.setSelection(input.projectId, input.indices),
+    'clips:upload': async (input) => clips.uploadJson(input.projectId, input.path, input.bucket),
+    'clips:remove': async (input) => clips.removeClips(input.projectId),
+    'clips:export': async (input, event) => {
+      const { content, fileName } = await clips.buildExport(input.projectId)
+      const parent = BrowserWindow.fromWebContents(event.sender)
+      return saveTranscriptFile(
+        async (parentWindow, options) =>
+          parentWindow
+            ? dialog.showSaveDialog(parentWindow as BrowserWindow, options)
+            : dialog.showSaveDialog(options),
+        parent,
+        {
+          title: 'Save clips JSON',
+          defaultPath: `${app.getPath('downloads')}/${fileName}`,
+          filters: [{ name: 'JSON', extensions: ['json'] }]
+        },
+        content
+      )
+    },
+    'openrouter:models': async (input) => openrouter.getModels(input.force ?? false),
+    'openrouter:testKey': async () => {
+      const active = await secrets.getActive()
+      if (!active) throw new AppError('NO_API_KEY', 'Add an OpenRouter API key first')
+      return openrouter.testKey(active.value)
+    },
+    'openrouter:envStatus': async () => ({
+      available: Boolean(process.env.OPENROUTER_API_KEY)
+    }),
+    'openrouter:importEnv': async () => {
+      const key = process.env.OPENROUTER_API_KEY
+      if (!key) throw new AppError('NO_ENV_KEY', 'OPENROUTER_API_KEY is not set')
+      return secrets.add('env', key)
+    },
+    'prompts:list': async () => prompts.list(),
+    'prompts:get': async (input) => prompts.get(input.id),
+    'prompts:save': async (input) => prompts.saveCustom(input),
+    'prompts:delete': async (input) => prompts.deleteCustom(input.id),
+    'prompts:import': async (input) => prompts.importCustom(input.path),
     'jobs:startDemo': async () => {
       if (!isDev) {
         throw new AppError('NOT_AVAILABLE', 'Demo jobs are only available in development')
