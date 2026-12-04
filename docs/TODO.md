@@ -27,12 +27,12 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [x] Replace/remove source → confirm → reset downstream steps
 
 ## Phase 2 — Transcription
-- [ ] whisper.cpp install via `installWhisperCpp` (pinned version) with log streaming
-- [ ] Model cards (6) + download/delete/cached state + open folder
-- [ ] ffmpeg → 16 kHz WAV
-- [ ] `transcribe()` with tokenLevelTimestamps, onProgress, AbortController, language
-- [ ] `toCaptions` → words.json; segment grouping → SRT/TXT
-- [ ] Output panel (virtualized, search); TXT/SRT download; SRT upload + word approximation; remove cache
+- [x] whisper.cpp install via `installWhisperCpp` (pinned version) with log streaming
+- [x] Model cards (6) + download/delete/cached state + open folder
+- [x] ffmpeg → 16 kHz WAV
+- [x] `transcribe()` with tokenLevelTimestamps, onProgress, AbortController, language
+- [x] `toCaptions` → words.json; segment grouping → SRT/TXT
+- [x] Output panel (virtualized, search); TXT/SRT download; SRT upload + word approximation; remove cache
 
 ## Phase 3 — Clips JSON
 - [ ] SecretStore keys UI (add/select/delete/test)

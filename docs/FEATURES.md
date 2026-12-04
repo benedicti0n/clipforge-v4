@@ -26,16 +26,16 @@ post captions.
 - ✅ **F1.6** yt-dlp managed binary: download + "Update yt-dlp" button (YouTube breaks old versions).
 
 ## F2 — Step 2: Transcription
-- ⬜ **F2.1** 6 Whisper model cards: Tiny 75 MB, Base 142 MB, Small 466 MB, Medium 1.5 GB, Large-V2 2.9 GB, Large-V3 2.9 GB, with speed/accuracy hint.
-- ⬜ **F2.2** Download model with progress; cached on the Mac; "Cached" badge; delete button; open models folder.
-- ⬜ **F2.3** Select a cached model; language selector (auto + common languages).
-- ⬜ **F2.4** Start / Cancel transcription; progress bar; live whisper logs on the right while running.
-- ⬜ **F2.5** Output panel: timestamped lines `[mm:ss–mm:ss] text` (like v3), searchable, virtualized for long podcasts.
-- ⬜ **F2.6** Word-level timestamps saved for captions (`words.json`).
-- ⬜ **F2.7** Download as **TXT** and **SRT**.
-- ⬜ **F2.8** Upload my own SRT (replaces transcript; caption timing marked approximate).
-- ⬜ **F2.9** Remove cached transcript for this project.
-- ⬜ **F2.10** "→ Clips JSON" continue button.
+- ✅ **F2.1** 6 Whisper model cards: Tiny 75 MB, Base 142 MB, Small 466 MB, Medium 1.5 GB, Large-V2 2.9 GB, Large-V3 2.9 GB, with speed/accuracy hint.
+- ✅ **F2.2** Download model with progress; cached on the Mac; "Cached" badge; delete button; open models folder.
+- ✅ **F2.3** Select a cached model; language selector (auto + common languages).
+- ✅ **F2.4** Start / Cancel transcription; progress bar; live whisper logs on the right while running.
+- ✅ **F2.5** Output panel: timestamped lines `[mm:ss–mm:ss] text` (like v3), searchable, virtualized for long podcasts.
+- ✅ **F2.6** Word-level timestamps saved for captions (`words.json`).
+- ✅ **F2.7** Download as **TXT** and **SRT**.
+- ✅ **F2.8** Upload my own SRT (replaces transcript; caption timing marked approximate).
+- ✅ **F2.9** Remove cached transcript for this project.
+- ✅ **F2.10** "→ Clips JSON" continue button.
 
 ## F3 — Step 3: Clips JSON (OpenRouter)
 - ⬜ **F3.1** OpenRouter API keys: add (named), select, delete; stored encrypted; "Test key" button.

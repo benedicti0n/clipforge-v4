@@ -6,7 +6,9 @@ captioned exports.
 
 This repository is the v4 rebuild. Phase 0 ships the desktop shell, typed IPC, project/settings storage, job
 system, local media server and Doctor. Phase 1 adds the Source step: local uploads with APFS cloning, YouTube
-downloads through yt-dlp, ffprobe metadata, poster/thumbnail capture and a local preview.
+downloads through yt-dlp, ffprobe metadata, poster/thumbnail capture and a local preview. Phase 2 adds local
+Whisper transcription with Metal, cached model cards, word-level timestamps, SRT/TXT export, SRT upload and a
+virtualized transcript panel.
 
 ## Requirements
 
@@ -22,6 +24,10 @@ xcode-select --install   # required later to build whisper.cpp
 
 `yt-dlp` can also be installed automatically from the Source step into `~/Library/Application Support/ClipForge/bin`;
 the Doctor screen checks both Homebrew and the managed binary and gives copyable fix commands.
+
+Whisper.cpp is built locally from the Transcription step (Metal is on by default on Apple Silicon) and models are
+downloaded into `~/Library/Application Support/ClipForge/whisper.cpp/models`. Tiny is 75 MB and Base is 142 MB;
+larger models need more free disk.
 
 ## Run it
 
@@ -57,6 +63,6 @@ The app opens at 1440×960. Data lives in `~/Library/Application Support/ClipFor
 ## Apple Silicon notes
 
 Electron and Node are installed as arm64. Source uploads use APFS clones when possible, ffprobe runs locally and
-posters are captured with VideoToolbox hardware decode. Later phases use whisper.cpp with Metal, ffmpeg with
-VideoToolbox and a Remotion render worker tuned for the M1. See `docs/reports/` for exact versions, timings and
-verification numbers.
+posters are captured with VideoToolbox hardware decode. Whisper.cpp is built with Metal and ffprobe/posters stay
+local; later phases use ffmpeg VideoToolbox cuts and a Remotion render worker tuned for the M1. See
+`docs/reports/` for exact versions, timings and verification numbers.
