@@ -1,0 +1,70 @@
+# ClipForge v4 — TODO
+
+The coding agent ticks items (`- [x]`) in the same commit that completes them. Claude may add items under
+"Review findings" after each phase review.
+
+## Phase 0 — Foundations
+- [ ] Scaffold electron-vite (React + TS) app; strict tsconfig; path aliases `@shared`, `@renderer`, `@remotion`
+- [ ] Tailwind v4 + shadcn/ui setup; v3 dark theme tokens (bg, card, border, accent indigo); light theme toggle
+- [ ] eslint + prettier + vitest; scripts: `dev`, `build`, `typecheck`, `lint`, `test`
+- [ ] `src/shared/ipc-contract.ts` typed channels + zod; preload exposes `window.api`; main IPC router validates input
+- [ ] `paths.ts` (userData, workspace, output); SettingsStore (`settings.json`, zod, defaults, migration version)
+- [ ] SecretStore with safeStorage (API stubs used in Phase 3)
+- [ ] ProjectStore: create / list recent / open / rename / delete; `project.json` schema; step status helpers
+- [ ] JobManager: start, progress, log ring buffer, cancel, events to renderer; demo "sleep job" for testing
+- [ ] MediaServer on 127.0.0.1 random port, token, HTTP range; `api.media.url(path)`
+- [ ] Doctor: ffmpeg, ffprobe, yt-dlp, `xcode-select -p`, whisper.cpp present, free disk; UI panel with fix hints
+- [ ] Stepper shell: 5 pill tabs, lock/done/running/error states, step placeholders, project switcher header
+- [ ] Logs drawer + floating buttons (open project folder, theme)
+- [ ] `time.ts` (parse/format `HH:MM:SS,mmm`, ms math) + `srt.ts` (parse/serialize) with unit tests and fixtures
+- [ ] README dev setup (Node 22, `brew install ffmpeg yt-dlp`, `xcode-select --install`)
+
+## Phase 1 — Source
+- [ ] Drop zone + file picker; copy/reference per setting with progress for big files
+- [ ] ffprobe service + `meta.json`; info card; preview via MediaServer
+- [ ] YouTube URL validation; yt-dlp service (managed binary or Homebrew), progress parsing, cancel, metadata JSON
+- [ ] yt-dlp update button
+- [ ] Replace/remove source → confirm → reset downstream steps
+
+## Phase 2 — Transcription
+- [ ] whisper.cpp install via `installWhisperCpp` (pinned version) with log streaming
+- [ ] Model cards (6) + download/delete/cached state + open folder
+- [ ] ffmpeg → 16 kHz WAV
+- [ ] `transcribe()` with tokenLevelTimestamps, onProgress, AbortController, language
+- [ ] `toCaptions` → words.json; segment grouping → SRT/TXT
+- [ ] Output panel (virtualized, search); TXT/SRT download; SRT upload + word approximation; remove cache
+
+## Phase 3 — Clips JSON
+- [ ] SecretStore keys UI (add/select/delete/test)
+- [ ] OpenRouter client: models (24 h cache), streaming chat, usage, errors (401/402/429/5xx)
+- [ ] Bible prompts in `resources/prompts/` (short/medium/long v1) + contract file; custom prompt CRUD + import
+- [ ] Token/cost estimate + context warning
+- [ ] Parser: fences, slice, JSON.parse, jsonrepair, zod, semantic checks; fixtures incl. trailing-comma sample
+- [ ] Retry with fix-up; run history
+- [ ] Clips table: sort, filter, select, inline edit; JSON download/upload/remove; transcript drawer
+
+## Phase 4 — Clip Studio (cut, preview, captions)
+- [ ] CutJob (videotoolbox, fallback libx264), padding, thumbnails
+- [ ] Remotion setup: pinned versions, `src/remotion` root, `ClipComposition`
+- [ ] Words → clip-relative captions; `createTikTokStyleCaptions` paging
+- [ ] 6 caption presets + animations; preset editor; custom preset save; default preset
+- [ ] Caption text edit; fine trim
+- [ ] Player integration in renderer via MediaServer URLs
+
+## Phase 5 — Watermark, format, export
+- [ ] Watermark (image/text) + profiles
+- [ ] Aspect ratios + framing modes
+- [ ] render-worker (utilityProcess): bundle cache, selectComposition, renderMedia, progress, cancel
+- [ ] Export queue UI; output naming; open folder; apply-to-all
+
+## Phase 6 — Humanized captions
+- [ ] Platform/tone/hashtag options; model picker
+- [ ] Humanized system prompt + JSON output schema + em-dash/cliché post-filter
+- [ ] Results editor with char limits, copy, regenerate; save `.captions.md`
+
+## Phase 7 — Hardening
+- [ ] Full E2E on a 1–2 h podcast; record timings
+- [ ] Bug-fix pass from review findings; README final
+
+## Review findings (added by Claude)
+- (none yet)
