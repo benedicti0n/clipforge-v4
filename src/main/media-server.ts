@@ -8,6 +8,8 @@ import { contentTypeFor, isPathInside, parseRange } from './media/path-guard'
 
 export interface MediaServerOptions {
   getRoots: () => string[]
+  /** Explicit external files (e.g. reference-mode uploads) allowed in addition to roots. */
+  getExtraAllowedFiles?: () => string[] | Promise<string[]>
   token?: string
   host?: string
 }
@@ -173,9 +175,21 @@ export class MediaServer {
     )
 
     if (!allowedRoots.some((root) => isPathInside(root, realFile))) {
-      response.writeHead(403)
-      response.end('Path is outside the allowed media roots')
-      return
+      const extras = (await this.options.getExtraAllowedFiles?.()) ?? []
+      const extraRealPaths = await Promise.all(
+        extras.map(async (extra) => {
+          try {
+            return await realpath(extra)
+          } catch {
+            return resolve(extra)
+          }
+        })
+      )
+      if (!extraRealPaths.includes(realFile)) {
+        response.writeHead(403)
+        response.end('Path is outside the allowed media roots')
+        return
+      }
     }
 
     let fileSize: number

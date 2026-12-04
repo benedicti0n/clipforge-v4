@@ -10,6 +10,7 @@ import {
   SecretSetActiveInputSchema,
   SecretSummarySchema
 } from './schemas/secrets'
+import { SourceInspectSchema, YtdlpResultSchema, YtdlpStatusSchema } from './schemas/source'
 import { SettingsPatchSchema, SettingsSchema } from './schemas/settings'
 
 const invoke = <I extends z.ZodType, O extends z.ZodType>(input: I, output: O) => ({
@@ -19,6 +20,7 @@ const invoke = <I extends z.ZodType, O extends z.ZodType>(input: I, output: O) =
 })
 
 const ProjectIdSchema = zod.object({ id: zod.string().min(1) })
+const SourceProjectIdSchema = zod.object({ projectId: zod.string().min(1) })
 const ProjectNameSchema = zod.object({ name: zod.string().trim().min(1).max(120) })
 
 export const AppInfoSchema = zod.object({
@@ -72,6 +74,19 @@ export const ipcContract = {
   [IPC.secretsRemove]: invoke(SecretNameInputSchema, zod.array(SecretSummarySchema)),
   [IPC.secretsSetActive]: invoke(SecretSetActiveInputSchema, zod.array(SecretSummarySchema)),
   [IPC.doctorRun]: invoke(zod.void(), DoctorReportSchema),
+  [IPC.sourceInspect]: invoke(zod.object({ path: zod.string().min(1) }), SourceInspectSchema),
+  [IPC.sourceIngestUpload]: invoke(
+    SourceProjectIdSchema.extend({ path: zod.string().min(1) }),
+    zod.object({ jobId: zod.string() })
+  ),
+  [IPC.sourceIngestYoutube]: invoke(
+    SourceProjectIdSchema.extend({ url: zod.string().min(1) }),
+    zod.object({ jobId: zod.string() })
+  ),
+  [IPC.sourceRemove]: invoke(SourceProjectIdSchema, ProjectSchema),
+  [IPC.sourceYtdlpStatus]: invoke(zod.void(), YtdlpStatusSchema),
+  [IPC.sourceYtdlpInstall]: invoke(zod.void(), zod.object({ jobId: zod.string() })),
+  [IPC.sourceYtdlpUpdate]: invoke(zod.void(), YtdlpResultSchema),
   [IPC.jobsStartDemo]: invoke(zod.void(), zod.object({ jobId: zod.string() })),
   [IPC.jobsCancel]: invoke(ProjectIdSchema, zod.object({ cancelled: zod.boolean() })),
   [IPC.mediaUrl]: invoke(zod.object({ absPath: zod.string().min(1) }), zod.string()),
@@ -114,5 +129,6 @@ export type { DoctorCheck, DoctorReport } from './schemas/doctor'
 export type { JobEvent, JobSnapshot, JobStatus } from './schemas/jobs'
 export type { Project, Source, Transcription } from './schemas/project'
 export type { SecretSummary } from './schemas/secrets'
+export type { SourceInspect, SourceMeta, YtdlpStatus } from './schemas/source'
 export type { Settings, SettingsPatch, Theme, UploadMode } from './schemas/settings'
 export type { StepId, StepState, StepStatus } from './project-steps'

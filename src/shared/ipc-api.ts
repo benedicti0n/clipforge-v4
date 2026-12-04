@@ -7,8 +7,10 @@ import type {
   SecretSummary,
   Settings,
   SettingsPatch,
+  SourceInspect,
   StepId,
-  StepStatus
+  StepStatus,
+  YtdlpStatus
 } from './ipc-contract'
 
 export interface PickFolderInput {
@@ -49,6 +51,15 @@ export interface ClipForgeApi {
   }
   readonly doctor: {
     run(): Result<DoctorReport>
+  }
+  readonly source: {
+    inspect(path: string): Result<SourceInspect>
+    ingestUpload(projectId: string, path: string): Result<{ jobId: string }>
+    ingestYoutube(projectId: string, url: string): Result<{ jobId: string }>
+    remove(projectId: string): Result<Project>
+    ytdlpStatus(): Result<YtdlpStatus>
+    installYtdlp(): Result<{ jobId: string }>
+    updateYtdlp(): Result<{ jobId: string | null; command: string | null }>
   }
   readonly jobs: {
     startDemo(): Result<{ jobId: string }>

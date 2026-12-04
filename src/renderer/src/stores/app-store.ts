@@ -9,7 +9,8 @@ import type {
   SettingsPatch,
   StepId,
   StepStatus,
-  Theme
+  Theme,
+  YtdlpStatus
 } from '@shared/ipc-contract'
 import { furthestUnlockedStep, nextStepId } from '@shared/project-steps'
 import { call } from '@renderer/lib/api'
@@ -24,6 +25,7 @@ export interface LogLine {
 export interface CurrentJob {
   id: string
   type: string
+  projectId: string | null
   status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
   progress: number
   logs: LogLine[]
@@ -43,15 +45,23 @@ interface AppStore {
   logsOpen: boolean
   doctorReport: DoctorReport | null
   doctorLoading: boolean
+  ytdlpStatus: YtdlpStatus | null
 
   boot: () => Promise<void>
   refreshProjects: () => Promise<Project[]>
+  refreshProject: (id?: string) => Promise<Project | null>
+  refreshYtdlpStatus: () => Promise<YtdlpStatus | null>
   createProject: (name: string) => Promise<boolean>
   openProject: (id: string) => Promise<boolean>
   renameProject: (name: string) => Promise<boolean>
   deleteProject: () => Promise<boolean>
   setActiveStep: (step: StepId) => void
   setStepStatus: (step: StepId, status: StepStatus) => Promise<boolean>
+  startSourceUpload: (path: string) => Promise<boolean>
+  startSourceYoutube: (url: string) => Promise<boolean>
+  removeSource: () => Promise<boolean>
+  installYtdlp: () => Promise<boolean>
+  updateYtdlp: () => Promise<string | null>
   updateSettings: (patch: SettingsPatch) => Promise<boolean>
   toggleTheme: () => Promise<void>
   openProjectFolder: () => Promise<void>
@@ -63,6 +73,18 @@ interface AppStore {
 }
 
 const MAX_CLIENT_LOG_LINES = 2000
+
+function newJob(jobId: string, type: string, projectId: string | null = null): CurrentJob {
+  return {
+    id: jobId,
+    type,
+    projectId,
+    status: 'running',
+    progress: 0,
+    logs: [],
+    error: null
+  }
+}
 
 function mergeProject(projects: Project[], project: Project | null): Project | null {
   if (!project) return null
@@ -82,6 +104,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   logsOpen: false,
   doctorReport: null,
   doctorLoading: false,
+  ytdlpStatus: null,
 
   boot: async () => {
     if (get().booting || get().booted) return
@@ -115,6 +138,34 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const projects = await call(window.api.projects.list())
     set({ projects, project: mergeProject(projects, get().project) })
     return projects
+  },
+
+  refreshProject: async (id) => {
+    const current = get().project
+    const projectId = id ?? current?.id
+    if (!projectId) return null
+    try {
+      const project = await call(window.api.projects.get(projectId))
+      const projects = await call(window.api.projects.list())
+      if (get().project?.id === projectId) {
+        set({ project, projects })
+      } else {
+        set({ projects })
+      }
+      return project
+    } catch {
+      return null
+    }
+  },
+
+  refreshYtdlpStatus: async () => {
+    try {
+      const ytdlpStatus = await call(window.api.source.ytdlpStatus())
+      set({ ytdlpStatus })
+      return ytdlpStatus
+    } catch {
+      return null
+    }
   },
 
   createProject: async (name) => {
@@ -189,6 +240,90 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     } catch (error) {
       toast.error(errorMessage(error))
       return false
+    }
+  },
+
+  startSourceUpload: async (path) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const { jobId } = await call(window.api.source.ingestUpload(project.id, path))
+      const existing = get().currentJob
+      set({
+        currentJob:
+          existing?.id === jobId
+            ? { ...existing, projectId: project.id }
+            : newJob(jobId, 'source.upload', project.id)
+      })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  startSourceYoutube: async (url) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const { jobId } = await call(window.api.source.ingestYoutube(project.id, url))
+      const existing = get().currentJob
+      set({
+        currentJob:
+          existing?.id === jobId
+            ? { ...existing, projectId: project.id }
+            : newJob(jobId, 'source.youtube', project.id)
+      })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  removeSource: async () => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const updated = await call(window.api.source.remove(project.id))
+      const projects = await call(window.api.projects.list())
+      set({ project: updated, projects, activeStep: 'source' })
+      toast.success('Source removed')
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  installYtdlp: async () => {
+    try {
+      const { jobId } = await call(window.api.source.installYtdlp())
+      const existing = get().currentJob
+      set({
+        currentJob: existing?.id === jobId ? existing : newJob(jobId, 'ytdlp.install')
+      })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  updateYtdlp: async () => {
+    try {
+      const result = await call(window.api.source.updateYtdlp())
+      if (result.jobId) {
+        const existing = get().currentJob
+        set({
+          currentJob:
+            existing?.id === result.jobId ? existing : newJob(result.jobId, 'ytdlp.update')
+        })
+      }
+      return result.command
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return null
     }
   },
 
@@ -268,6 +403,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         currentJob: {
           id: jobId,
           type: 'demo.sleep',
+          projectId: null,
           status: 'running',
           progress: 0,
           logs: [],
@@ -317,6 +453,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
           : {
               id: event.jobId,
               type: event.type,
+              projectId: null,
               status: 'queued',
               progress: 0,
               logs: [],
@@ -332,13 +469,39 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       set({ currentJob: next })
 
       if (current && sameJob) {
+        const isSource = event.type.startsWith('source.')
+        const isYtdlp = event.type.startsWith('ytdlp.')
         if (event.status === 'failed') {
           toast.error(event.error?.message ?? 'Job failed')
           set({ logsOpen: true })
         } else if (event.status === 'done') {
-          toast.success(event.type === 'demo.sleep' ? 'Demo job finished' : 'Job finished')
+          if (event.type === 'demo.sleep') toast.success('Demo job finished')
+          else if (isSource) toast.success('Source ready')
+          else if (isYtdlp) toast.success('yt-dlp updated')
+          else toast.success('Job finished')
         } else if (event.status === 'cancelled') {
           toast.message('Job cancelled')
+        }
+
+        if (isSource || isYtdlp) {
+          const projectId = next.projectId ?? undefined
+          if (isSource) {
+            void get()
+              .refreshProject(projectId)
+              .then((project) => {
+                if (
+                  event.status === 'done' &&
+                  event.type === 'source.upload' &&
+                  project?.uploadModeUsed === 'reference' &&
+                  get().settings?.uploadMode === 'copy'
+                ) {
+                  toast.warning('Disk was too low — the original video is referenced in place.', {
+                    duration: 7000
+                  })
+                }
+              })
+          }
+          void get().refreshYtdlpStatus()
         }
       }
       return

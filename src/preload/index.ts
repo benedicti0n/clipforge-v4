@@ -68,6 +68,15 @@ const api: ClipForgeApi = {
       }
     }
   },
+  source: {
+    inspect: (path) => invoke(IPC.sourceInspect, { path }),
+    ingestUpload: (projectId, path) => invoke(IPC.sourceIngestUpload, { projectId, path }),
+    ingestYoutube: (projectId, url) => invoke(IPC.sourceIngestYoutube, { projectId, url }),
+    remove: (projectId) => invoke(IPC.sourceRemove, { projectId }),
+    ytdlpStatus: () => invoke(IPC.sourceYtdlpStatus, undefined),
+    installYtdlp: () => invoke(IPC.sourceYtdlpInstall, undefined),
+    updateYtdlp: () => invoke(IPC.sourceYtdlpUpdate, undefined)
+  },
   media: {
     url: (absPath) => invoke(IPC.mediaUrl, { absPath })
   },

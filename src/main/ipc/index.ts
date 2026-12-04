@@ -25,6 +25,7 @@ import type { AppPaths } from '../paths'
 import type { ProjectStore } from '../stores/project-store'
 import type { SecretStore } from '../stores/secret-store'
 import type { SettingsStore } from '../stores/settings-store'
+import type { SourceService } from '../services/source'
 
 export interface IpcServices {
   paths: AppPaths
@@ -34,6 +35,7 @@ export interface IpcServices {
   jobs: JobManager
   media: MediaServer
   doctor: Doctor
+  source: SourceService
   isDev: boolean
 }
 
@@ -52,7 +54,7 @@ function invalid(code: string, message: string): IpcResult<never> {
 }
 
 export function registerIpcHandlers(services: IpcServices): void {
-  const { settings, secrets, projects, jobs, media, doctor, paths, isDev } = services
+  const { settings, secrets, projects, jobs, media, doctor, source, paths, isDev } = services
 
   const handlers: IpcHandlers = {
     'app:info': async () => ({
@@ -105,6 +107,13 @@ export function registerIpcHandlers(services: IpcServices): void {
     'secrets:remove': async (input) => secrets.remove(input.name),
     'secrets:setActive': async (input) => secrets.setActive(input.name),
     'doctor:run': async () => doctor.run(),
+    'source:inspect': async (input) => source.inspect(input.path),
+    'source:ingestUpload': async (input) => source.startUpload(input.projectId, input.path),
+    'source:ingestYoutube': async (input) => source.startYoutube(input.projectId, input.url),
+    'source:remove': async (input) => source.removeSource(input.projectId),
+    'source:ytdlpStatus': async () => source.ytdlpStatus(),
+    'source:ytdlpInstall': async () => source.startYtdlpInstall(),
+    'source:ytdlpUpdate': async () => source.startYtdlpUpdate(),
     'jobs:startDemo': async () => {
       if (!isDev) {
         throw new AppError('NOT_AVAILABLE', 'Demo jobs are only available in development')

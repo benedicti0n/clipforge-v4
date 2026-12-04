@@ -29,7 +29,14 @@ export const SourceSchema = z.object({
   durationMs: z.number().int().nonnegative(),
   width: z.number().int().nonnegative(),
   height: z.number().int().nonnegative(),
-  fps: z.number().nonnegative()
+  fps: z.number().nonnegative(),
+  sizeBytes: z.number().int().nonnegative().optional(),
+  videoCodec: z.string().optional(),
+  audioCodec: z.string().optional(),
+  bitrate: z.number().int().nonnegative().optional(),
+  rotation: z.number().optional(),
+  thumbnailPath: z.string().optional(),
+  posterPath: z.string().optional()
 })
 
 export const TranscriptionSchema = z.object({
@@ -48,6 +55,7 @@ export const ProjectSchema = z.object({
   source: SourceSchema.nullable(),
   transcription: TranscriptionSchema.nullable(),
   clipsRunId: z.string().nullable(),
+  uploadModeUsed: z.enum(['copy', 'reference']).nullable().default(null),
   steps: StepStateSchema
 })
 

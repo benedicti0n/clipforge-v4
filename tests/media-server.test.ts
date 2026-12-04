@@ -7,16 +7,25 @@ import { MediaServer } from '@main/media-server'
 let root: string
 let sensitiveDir: string
 let file: string
+let externalFile: string
+let extraFiles: string[]
 let server: MediaServer
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'clipforge-media-'))
   sensitiveDir = await mkdtemp(join(tmpdir(), 'clipforge-userdata-'))
   file = join(root, 'sample.mp4')
+  externalFile = join(sensitiveDir, 'referenced-upload.mp4')
+  extraFiles = []
   await writeFile(file, Buffer.alloc(1_000, 7))
+  await writeFile(externalFile, Buffer.alloc(64, 3))
   await writeFile(join(sensitiveDir, 'settings.json'), '{"lastProjectId":"secret"}')
   await writeFile(join(sensitiveDir, 'secrets.bin'), 'encrypted')
-  server = new MediaServer({ getRoots: () => [root], token: 'test-token' })
+  server = new MediaServer({
+    getRoots: () => [root],
+    getExtraAllowedFiles: () => extraFiles,
+    token: 'test-token'
+  })
   await server.start()
 })
 
@@ -70,6 +79,20 @@ describe('MediaServer', () => {
       const response = await fetch(server.urlFor(join(sensitiveDir, name)))
       expect(response.status).toBe(403)
     }
+  })
+
+  it('serves a single explicitly granted external reference upload', async () => {
+    const denied = await fetch(server.urlFor(externalFile))
+    expect(denied.status).toBe(403)
+
+    extraFiles = [externalFile]
+    const allowed = await fetch(server.urlFor(externalFile))
+    expect(allowed.status).toBe(200)
+    expect((await allowed.arrayBuffer()).byteLength).toBe(64)
+
+    const secretsStillDenied = await fetch(server.urlFor(join(sensitiveDir, 'secrets.bin')))
+    expect(secretsStillDenied.status).toBe(403)
+    extraFiles = []
   })
 
   it('hides files behind an invalid token', async () => {

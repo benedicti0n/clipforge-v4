@@ -9,7 +9,8 @@ import {
   type StepId,
   type StepStatus
 } from '@shared/project-steps'
-import { ProjectSchema, type Project } from '@shared/schemas/project'
+import { ProjectSchema, type Project, type Source } from '@shared/schemas/project'
+import type { UploadMode } from '@shared/schemas/settings'
 import { readJsonFile, writeJsonAtomic } from './json-file'
 
 const PROJECT_ID_RE = /^[A-Za-z0-9_-]{6,40}$/
@@ -41,6 +42,7 @@ export class ProjectStore {
       source: null,
       transcription: null,
       clipsRunId: null,
+      uploadModeUsed: null,
       steps: createInitialSteps()
     }
 
@@ -124,6 +126,46 @@ export class ProjectStore {
     }
     await this.save(updated)
     return updated
+  }
+
+  async updateSource(
+    id: string,
+    source: Source | null,
+    uploadModeUsed: UploadMode | null
+  ): Promise<Project> {
+    const project = await this.read(id)
+    const updated: Project = {
+      ...project,
+      source,
+      uploadModeUsed,
+      updatedAt: new Date().toISOString()
+    }
+    await this.save(updated)
+    return updated
+  }
+
+  /** Removes the source reference and resets the stepper to Source = ready. */
+  async clearSource(id: string): Promise<Project> {
+    const project = await this.read(id)
+    const steps = applyStepStatus(project.steps, 'source', 'ready')
+    const updated: Project = {
+      ...project,
+      source: null,
+      uploadModeUsed: null,
+      steps,
+      updatedAt: new Date().toISOString()
+    }
+    await this.save(updated)
+    return updated
+  }
+
+  /** External uploads referenced in place, needed by the MediaServer preview allowlist. */
+  async getReferencedSourcePaths(): Promise<string[]> {
+    const projects = await this.list()
+    return projects
+      .filter((project) => project.uploadModeUsed === 'reference' && project.source)
+      .map((project) => project.source?.path)
+      .filter((path): path is string => Boolean(path))
   }
 
   async directoryFor(id: string): Promise<string> {

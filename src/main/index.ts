@@ -6,6 +6,7 @@ import { registerIpcHandlers } from './ipc'
 import { JobManager } from './jobs/job-manager'
 import { MediaServer } from './media-server'
 import { buildAppPaths, ensureAppPaths } from './paths'
+import { SourceService } from './services/source'
 import { ProjectStore } from './stores/project-store'
 import { safeStorageEncryptor } from './stores/safe-storage-encryptor'
 import { SecretStore } from './stores/secret-store'
@@ -53,7 +54,8 @@ async function bootstrap(): Promise<void> {
       settings.get().outputDir,
       paths.watermarksDir,
       paths.thumbnailsDir
-    ]
+    ],
+    getExtraAllowedFiles: () => projects.getReferencedSourcePaths()
   })
   const address = await media.start()
   mediaServer = media
@@ -71,6 +73,13 @@ async function bootstrap(): Promise<void> {
     }
   })
 
+  const source = new SourceService({
+    userDataDir: paths.userDataDir,
+    settings,
+    projects,
+    jobs
+  })
+
   registerIpcHandlers({
     paths,
     settings,
@@ -79,6 +88,7 @@ async function bootstrap(): Promise<void> {
     jobs,
     media,
     doctor,
+    source,
     isDev
   })
 

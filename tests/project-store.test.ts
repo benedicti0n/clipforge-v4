@@ -98,4 +98,30 @@ describe('ProjectStore', () => {
     await expect(store.open('../../etc')).rejects.toThrow('Invalid project id')
     await expect(store.directoryFor('../secrets')).rejects.toThrow('Invalid project id')
   })
+
+  it('clears a source and re-locks downstream steps', async () => {
+    const project = await store.create('Reset source')
+    await store.updateSource(
+      project.id,
+      {
+        kind: 'upload',
+        path: '/tmp/reference.mp4',
+        title: 'reference',
+        durationMs: 2_000,
+        width: 320,
+        height: 180,
+        fps: 30
+      },
+      'reference'
+    )
+    await store.setStepStatus(project.id, 'source', 'done')
+    expect(await store.getReferencedSourcePaths()).toContain('/tmp/reference.mp4')
+
+    const cleared = await store.clearSource(project.id)
+    expect(cleared.source).toBeNull()
+    expect(cleared.uploadModeUsed).toBeNull()
+    expect(cleared.steps.source).toBe('ready')
+    expect(cleared.steps.transcription).toBe('locked')
+    expect(await store.getReferencedSourcePaths()).not.toContain('/tmp/reference.mp4')
+  })
 })
