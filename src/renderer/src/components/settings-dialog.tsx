@@ -105,6 +105,7 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
       outputDir: form.outputDir,
       uploadMode: form.uploadMode,
       cutPaddingSec: Number.isFinite(padding) ? Math.max(0, Math.min(30, padding)) : 0,
+      keepAudio: form.keepAudio,
       theme: form.theme
     })
     setSaving(false)
@@ -201,6 +202,25 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
               </p>
             </div>
           </section>
+
+          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border/60 bg-background/25 px-3.5 py-3">
+            <span>
+              <span className="block text-[11px] font-medium">Keep extracted audio</span>
+              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                Keep the 16 kHz WAV from transcription instead of deleting it after success.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={form.keepAudio}
+              onChange={(event) =>
+                setForm((current) =>
+                  current ? { ...current, keepAudio: event.target.checked } : current
+                )
+              }
+              className="size-4 accent-[var(--primary)]"
+            />
+          </label>
 
           <section className="space-y-2">
             <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">

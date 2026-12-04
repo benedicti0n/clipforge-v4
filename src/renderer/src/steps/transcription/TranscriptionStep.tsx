@@ -153,6 +153,15 @@ function WhisperJobBanner({ job }: { job: CurrentJob }) {
         </div>
       </div>
       {running && <Progress value={job.progress * 100} className="h-1" />}
+      {running && (
+        <div className="max-h-24 overflow-auto rounded-lg border border-border/50 bg-background/40 px-3 py-2 font-mono text-[9px] leading-relaxed text-muted-foreground">
+          {job.logs.slice(-6).map((entry, index) => (
+            <div key={`${entry.at}-${index}`} className="truncate">
+              {entry.line}
+            </div>
+          ))}
+        </div>
+      )}
     </Card>
   )
 }
