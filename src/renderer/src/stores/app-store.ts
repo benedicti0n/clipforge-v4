@@ -75,7 +75,7 @@ interface AppStore {
   deleteWhisperModel: (model: WhisperModel) => Promise<boolean>
   selectWhisperModel: (model: WhisperModel) => Promise<boolean>
   setTranscriptionLanguage: (language: WhisperLanguage) => Promise<boolean>
-  startTranscription: (disableGpu?: boolean) => Promise<boolean>
+  startTranscription: (model: WhisperModel, disableGpu?: boolean) => Promise<boolean>
   uploadSrt: (path: string) => Promise<string[] | null>
   removeTranscript: () => Promise<boolean>
   exportTranscript: (format: 'txt' | 'srt') => Promise<void>
@@ -448,18 +448,12 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }
   },
 
-  startTranscription: async (disableGpu = false) => {
+  startTranscription: async (model, disableGpu = false) => {
     const project = get().project
-    const settings = get().settings
-    if (!project || !settings) return false
+    if (!project) return false
     try {
       const { jobId } = await call(
-        window.api.transcription.start(
-          project.id,
-          settings.whisperModel,
-          project.transcriptionLanguage,
-          disableGpu
-        )
+        window.api.transcription.start(project.id, model, project.transcriptionLanguage, disableGpu)
       )
       const existing = get().currentJob
       set({

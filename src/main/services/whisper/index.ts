@@ -360,9 +360,11 @@ export class WhisperService {
           return
         }
         if (!line.trim()) return
-        if (
+        if (/ggml_metal_library_init|using embedded metal/i.test(line)) {
+          metalLine = line.trim()
+        } else if (
           !metalLine &&
-          /ggml_metal_device_init|ggml_metal_library_init|using embedded metal|ggml_metal_init|using Metal|Metal backend|WHISPER_METAL\s*=\s*1/i.test(
+          /ggml_metal_device_init|ggml_metal_init|using Metal|Metal backend|WHISPER_METAL\s*=\s*1/i.test(
             line
           )
         ) {
@@ -444,7 +446,8 @@ export class WhisperService {
     } catch (error) {
       await Promise.all([
         rm(audioPath, { force: true }).catch(() => undefined),
-        rm(resultPath, { force: true }).catch(() => undefined)
+        rm(resultPath, { force: true }).catch(() => undefined),
+        rm(join(this.deps.appPath, 'tmp.json'), { force: true }).catch(() => undefined)
       ])
       if (context.signal.aborted) {
         if (!previous) {
@@ -538,6 +541,9 @@ export class WhisperService {
     projectId: string,
     filePath: string
   ): Promise<{ project: Project; warnings: string[] }> {
+    if (this.deps.jobs.hasPendingJob('whisper.transcribe')) {
+      throw new AppError('TRANSCRIPTION_BUSY', 'Cancel the running transcription first')
+    }
     if (extname(filePath).toLowerCase() !== '.srt') {
       throw new AppError('INVALID_SRT_FILE', 'Choose an .srt subtitle file')
     }

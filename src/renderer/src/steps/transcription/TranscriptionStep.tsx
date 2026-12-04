@@ -626,7 +626,7 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
       toast.error('Download and select a Whisper model first')
       return
     }
-    const started = await startTranscription()
+    const started = await startTranscription(selected)
     if (started) toast.message(`Transcribing with ${selected}…`)
   }
 
