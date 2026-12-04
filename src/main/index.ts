@@ -7,6 +7,7 @@ import { JobManager } from './jobs/job-manager'
 import { MediaServer } from './media-server'
 import { buildAppPaths, ensureAppPaths } from './paths'
 import { SourceService } from './services/source'
+import { WhisperService } from './services/whisper'
 import { ProjectStore } from './stores/project-store'
 import { safeStorageEncryptor } from './stores/safe-storage-encryptor'
 import { SecretStore } from './stores/secret-store'
@@ -79,6 +80,13 @@ async function bootstrap(): Promise<void> {
     projects,
     jobs
   })
+  const whisper = new WhisperService({
+    userDataDir: paths.userDataDir,
+    appPath: app.getAppPath(),
+    settings,
+    projects,
+    jobs
+  })
 
   registerIpcHandlers({
     paths,
@@ -89,6 +97,7 @@ async function bootstrap(): Promise<void> {
     media,
     doctor,
     source,
+    whisper,
     isDev
   })
 

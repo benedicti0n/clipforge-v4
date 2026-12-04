@@ -10,6 +10,10 @@ import type {
   SourceInspect,
   StepId,
   StepStatus,
+  TranscriptionOutput,
+  WhisperLanguage,
+  WhisperModel,
+  WhisperState,
   YtdlpStatus
 } from './ipc-contract'
 
@@ -60,6 +64,28 @@ export interface ClipForgeApi {
     ytdlpStatus(): Result<YtdlpStatus>
     installYtdlp(): Result<{ jobId: string }>
     updateYtdlp(): Result<{ jobId: string | null; command: string | null }>
+  }
+  readonly transcription: {
+    state(): Result<WhisperState>
+    install(): Result<{ jobId: string }>
+    downloadModel(model: WhisperModel): Result<{ jobId: string }>
+    deleteModel(model: WhisperModel): Result<WhisperState>
+    selectModel(model: WhisperModel): Result<Settings>
+    setLanguage(projectId: string, language: WhisperLanguage): Result<Project>
+    start(
+      projectId: string,
+      model: WhisperModel,
+      language: WhisperLanguage,
+      disableGpu?: boolean
+    ): Result<{ jobId: string }>
+    output(projectId: string): Result<TranscriptionOutput>
+    export(
+      projectId: string,
+      format: 'txt' | 'srt'
+    ): Result<{ saved: boolean; path: string | null }>
+    uploadSrt(projectId: string, path: string): Result<{ project: Project; warnings: string[] }>
+    remove(projectId: string): Result<Project>
+    revealModels(): Result<{ opened: boolean; path: string }>
   }
   readonly jobs: {
     startDemo(): Result<{ jobId: string }>

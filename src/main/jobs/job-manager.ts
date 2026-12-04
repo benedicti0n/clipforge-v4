@@ -126,6 +126,14 @@ export class JobManager extends EventEmitter {
     }
   }
 
+  hasPendingJob(typePrefix: string): boolean {
+    return [...this.jobs.values()].some(
+      (record) =>
+        record.type.startsWith(typePrefix) &&
+        (record.status === 'running' || record.status === 'queued')
+    )
+  }
+
   private async execute(record: JobRecord): Promise<void> {
     if (record.controller.signal.aborted) {
       if (record.status !== 'cancelled') this.finish(record, 'cancelled', null)

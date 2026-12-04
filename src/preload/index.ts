@@ -77,6 +77,22 @@ const api: ClipForgeApi = {
     installYtdlp: () => invoke(IPC.sourceYtdlpInstall, undefined),
     updateYtdlp: () => invoke(IPC.sourceYtdlpUpdate, undefined)
   },
+  transcription: {
+    state: () => invoke(IPC.transcriptionState, undefined),
+    install: () => invoke(IPC.transcriptionInstall, undefined),
+    downloadModel: (model) => invoke(IPC.transcriptionDownloadModel, { model }),
+    deleteModel: (model) => invoke(IPC.transcriptionDeleteModel, { model }),
+    selectModel: (model) => invoke(IPC.transcriptionSelectModel, { model }),
+    setLanguage: (projectId, language) =>
+      invoke(IPC.transcriptionSetLanguage, { projectId, language }),
+    start: (projectId, model, language, disableGpu) =>
+      invoke(IPC.transcriptionStart, { projectId, model, language, disableGpu }),
+    output: (projectId) => invoke(IPC.transcriptionOutput, { projectId }),
+    export: (projectId, format) => invoke(IPC.transcriptionExport, { projectId, format }),
+    uploadSrt: (projectId, path) => invoke(IPC.transcriptionUploadSrt, { projectId, path }),
+    remove: (projectId) => invoke(IPC.transcriptionRemove, { projectId }),
+    revealModels: () => invoke(IPC.transcriptionRevealModels, undefined)
+  },
   media: {
     url: (absPath) => invoke(IPC.mediaUrl, { absPath })
   },

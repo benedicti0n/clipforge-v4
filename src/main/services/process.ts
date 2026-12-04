@@ -16,6 +16,7 @@ export class ProcessError extends Error {
 export interface ProcessOptions {
   signal?: AbortSignal
   cwd?: string
+  env?: NodeJS.ProcessEnv
   timeoutMs?: number
   maxOutputBytes?: number
   onStdoutLine?: (line: string) => void
@@ -81,6 +82,7 @@ export function runProcess(
   return new Promise((resolve, reject) => {
     const child = spawn(file, args, {
       cwd: options.cwd,
+      env: options.env,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe']
     })

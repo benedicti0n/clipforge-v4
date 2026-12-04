@@ -11,6 +11,12 @@ import {
   SecretSummarySchema
 } from './schemas/secrets'
 import { SourceInspectSchema, YtdlpResultSchema, YtdlpStatusSchema } from './schemas/source'
+import {
+  TranscriptionOutputSchema,
+  WhisperLanguageSchema,
+  WhisperModelSchema,
+  WhisperStateSchema
+} from './schemas/transcription'
 import { SettingsPatchSchema, SettingsSchema } from './schemas/settings'
 
 const invoke = <I extends z.ZodType, O extends z.ZodType>(input: I, output: O) => ({
@@ -87,6 +93,43 @@ export const ipcContract = {
   [IPC.sourceYtdlpStatus]: invoke(zod.void(), YtdlpStatusSchema),
   [IPC.sourceYtdlpInstall]: invoke(zod.void(), zod.object({ jobId: zod.string() })),
   [IPC.sourceYtdlpUpdate]: invoke(zod.void(), YtdlpResultSchema),
+  [IPC.transcriptionState]: invoke(zod.void(), WhisperStateSchema),
+  [IPC.transcriptionInstall]: invoke(zod.void(), zod.object({ jobId: zod.string() })),
+  [IPC.transcriptionDownloadModel]: invoke(
+    zod.object({ model: WhisperModelSchema }),
+    zod.object({ jobId: zod.string() })
+  ),
+  [IPC.transcriptionDeleteModel]: invoke(
+    zod.object({ model: WhisperModelSchema }),
+    WhisperStateSchema
+  ),
+  [IPC.transcriptionSelectModel]: invoke(zod.object({ model: WhisperModelSchema }), SettingsSchema),
+  [IPC.transcriptionSetLanguage]: invoke(
+    SourceProjectIdSchema.extend({ language: WhisperLanguageSchema }),
+    ProjectSchema
+  ),
+  [IPC.transcriptionStart]: invoke(
+    SourceProjectIdSchema.extend({
+      model: WhisperModelSchema,
+      language: WhisperLanguageSchema,
+      disableGpu: zod.boolean().optional()
+    }),
+    zod.object({ jobId: zod.string() })
+  ),
+  [IPC.transcriptionOutput]: invoke(SourceProjectIdSchema, TranscriptionOutputSchema),
+  [IPC.transcriptionExport]: invoke(
+    SourceProjectIdSchema.extend({ format: zod.enum(['txt', 'srt']) }),
+    zod.object({ saved: zod.boolean(), path: zod.string().nullable() })
+  ),
+  [IPC.transcriptionUploadSrt]: invoke(
+    SourceProjectIdSchema.extend({ path: zod.string().min(1) }),
+    zod.object({ project: ProjectSchema, warnings: zod.array(zod.string()) })
+  ),
+  [IPC.transcriptionRemove]: invoke(SourceProjectIdSchema, ProjectSchema),
+  [IPC.transcriptionRevealModels]: invoke(
+    zod.void(),
+    zod.object({ opened: zod.boolean(), path: zod.string() })
+  ),
   [IPC.jobsStartDemo]: invoke(zod.void(), zod.object({ jobId: zod.string() })),
   [IPC.jobsCancel]: invoke(ProjectIdSchema, zod.object({ cancelled: zod.boolean() })),
   [IPC.mediaUrl]: invoke(zod.object({ absPath: zod.string().min(1) }), zod.string()),
@@ -130,5 +173,15 @@ export type { JobEvent, JobSnapshot, JobStatus } from './schemas/jobs'
 export type { Project, Source, Transcription } from './schemas/project'
 export type { SecretSummary } from './schemas/secrets'
 export type { SourceInspect, SourceMeta, YtdlpStatus } from './schemas/source'
+export type {
+  Segment,
+  TranscriptionOutput,
+  WhisperEngineStatus,
+  WhisperLanguage,
+  WhisperModel,
+  WhisperModelInfo,
+  WhisperState,
+  Word
+} from './schemas/transcription'
 export type { Settings, SettingsPatch, Theme, UploadMode } from './schemas/settings'
 export type { StepId, StepState, StepStatus } from './project-steps'

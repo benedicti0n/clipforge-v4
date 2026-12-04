@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import {
   app,
   BrowserWindow,
@@ -26,6 +28,7 @@ import type { ProjectStore } from '../stores/project-store'
 import type { SecretStore } from '../stores/secret-store'
 import type { SettingsStore } from '../stores/settings-store'
 import type { SourceService } from '../services/source'
+import type { WhisperService } from '../services/whisper'
 
 export interface IpcServices {
   paths: AppPaths
@@ -36,6 +39,7 @@ export interface IpcServices {
   media: MediaServer
   doctor: Doctor
   source: SourceService
+  whisper: WhisperService
   isDev: boolean
 }
 
@@ -54,7 +58,8 @@ function invalid(code: string, message: string): IpcResult<never> {
 }
 
 export function registerIpcHandlers(services: IpcServices): void {
-  const { settings, secrets, projects, jobs, media, doctor, source, paths, isDev } = services
+  const { settings, secrets, projects, jobs, media, doctor, source, whisper, paths, isDev } =
+    services
 
   const handlers: IpcHandlers = {
     'app:info': async () => ({
@@ -114,6 +119,51 @@ export function registerIpcHandlers(services: IpcServices): void {
     'source:ytdlpStatus': async () => source.ytdlpStatus(),
     'source:ytdlpInstall': async () => source.startYtdlpInstall(),
     'source:ytdlpUpdate': async () => source.startYtdlpUpdate(),
+    'transcription:state': async () => whisper.getState(),
+    'transcription:install': async () => whisper.installEngine(),
+    'transcription:downloadModel': async (input) => whisper.downloadModel(input.model),
+    'transcription:deleteModel': async (input) => whisper.deleteModel(input.model),
+    'transcription:selectModel': async (input) => {
+      await whisper.selectModel(input.model)
+      return settings.get()
+    },
+    'transcription:setLanguage': async (input) =>
+      whisper.setLanguage(input.projectId, input.language),
+    'transcription:start': async (input) =>
+      whisper.startTranscription(input.projectId, {
+        model: input.model,
+        language: input.language,
+        disableGpu: input.disableGpu
+      }),
+    'transcription:output': async (input) => whisper.getOutput(input.projectId),
+    'transcription:export': async (input, event) => {
+      const { content, fileName } = await whisper.buildExport(input.projectId, input.format)
+      const parent = BrowserWindow.fromWebContents(event.sender)
+      const options = {
+        title: `Save ${input.format.toUpperCase()} transcript`,
+        defaultPath: join(app.getPath('downloads'), fileName),
+        filters: [
+          {
+            name: input.format === 'srt' ? 'SubRip subtitles' : 'Text',
+            extensions: [input.format]
+          }
+        ]
+      }
+      const result = parent
+        ? await dialog.showSaveDialog(parent, options)
+        : await dialog.showSaveDialog(options)
+      if (result.canceled || !result.filePath) return { saved: false, path: null }
+      await writeFile(result.filePath, content, 'utf8')
+      return { saved: true, path: result.filePath }
+    },
+    'transcription:uploadSrt': async (input) => whisper.uploadSrt(input.projectId, input.path),
+    'transcription:remove': async (input) => whisper.removeTranscription(input.projectId),
+    'transcription:revealModels': async () => {
+      const folder = await whisper.revealModelsFolder()
+      const error = await shell.openPath(folder)
+      if (error) throw new AppError('OPEN_FOLDER_FAILED', error)
+      return { opened: true, path: folder }
+    },
     'jobs:startDemo': async () => {
       if (!isDev) {
         throw new AppError('NOT_AVAILABLE', 'Demo jobs are only available in development')
