@@ -44,12 +44,12 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [x] Clips table: sort, filter, select, inline edit; JSON download/upload/remove; transcript drawer
 
 ## Phase 4 — Clip Studio (cut, preview, captions)
-- [ ] CutJob (videotoolbox, fallback libx264), padding, thumbnails
-- [ ] Remotion setup: pinned versions, `src/remotion` root, `ClipComposition`
-- [ ] Words → clip-relative captions; `createTikTokStyleCaptions` paging
-- [ ] 6 caption presets + animations; preset editor; custom preset save; default preset
-- [ ] Caption text edit; fine trim
-- [ ] Player integration in renderer via MediaServer URLs
+- [x] CutJob (videotoolbox, fallback libx264), padding, thumbnails
+- [x] Remotion setup: pinned versions, `src/remotion` root, `ClipComposition`
+- [x] Words → clip-relative captions; `createTikTokStyleCaptions` paging
+- [x] 6 caption presets + animations; preset editor; custom preset save; default preset
+- [x] Caption text edit; fine trim
+- [x] Player integration in renderer via MediaServer URLs
 
 ## Phase 5 — Watermark, format, export
 - [ ] Watermark (image/text) + profiles

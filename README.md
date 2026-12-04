@@ -10,7 +10,9 @@ downloads through yt-dlp, ffprobe metadata, poster/thumbnail capture and a local
 Whisper transcription with Metal, cached model cards, word-level timestamps, SRT/TXT export, SRT upload and a
 virtualized transcript panel. Phase 3 adds the Clips JSON step: OpenRouter keys and live model picking, versioned clip
 prompts plus custom prompts, streamed generation with cancel, robust parsing/validation with word-level snapping, an
-editable clips table, JSON import/export and run history.
+editable clips table, JSON import/export and run history. Phase 4 adds Clip Studio: keyframe-aware stream-copy
+cuts with a VideoToolbox fallback, a Remotion Player with word-synced caption presets, per-clip caption edits,
+fine trim and automatic per-clip edit files.
 
 ## Requirements
 

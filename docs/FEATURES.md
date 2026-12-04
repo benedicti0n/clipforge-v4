@@ -51,14 +51,14 @@ post captions.
 - ✅ **F3.11** Run history: every LLM run kept with model, prompt version, tokens, cost; switch between runs.
 
 ## F4 — Step 4: Clip Studio (Remotion)
-- ⬜ **F4.1** Auto-cut every selected clip from the source with ffmpeg (padding setting applied), progress per clip.
-- ⬜ **F4.2** Clip list sidebar with thumbnail, topic, duration, scores; click to open in the editor.
-- ⬜ **F4.3** Remotion `<Player>` preview with play/pause, scrub, loop, current-caption highlight.
-- ⬜ **F4.4** Caption presets: 6 built-in styles, one-click apply, live preview; tweak font, size, colors, position, words per line, animation; save as custom preset; set default preset.
-- ⬜ **F4.5** Edit caption text for a word/line (fix Whisper mistakes) without changing timing.
+- ✅ **F4.1** Auto-cut every selected clip from the source with ffmpeg (padding setting applied), progress per clip.
+- ✅ **F4.2** Clip list sidebar with thumbnail, topic, duration, scores; click to open in the editor.
+- ✅ **F4.3** Remotion `<Player>` preview with play/pause, scrub, loop, current-caption highlight.
+- ✅ **F4.4** Caption presets: 6 built-in styles, one-click apply, live preview; tweak font, size, colors, position, words per line, animation; save as custom preset; set default preset.
+- ✅ **F4.5** Edit caption text for a word/line (fix Whisper mistakes) without changing timing.
 - ⬜ **F4.6** Watermark: upload image or type text; position 9-grid, margin, size, opacity; save watermark profiles; on/off per clip.
 - ⬜ **F4.7** Output format: aspect 16:9 / 9:16 / 1:1 / 4:5 with crop-center or blurred-background fit; 1080p.
-- ⬜ **F4.8** Fine trim: nudge start/end by ±0.5 s inside the padded cut.
+- ✅ **F4.8** Fine trim: nudge start/end by ±0.5 s inside the padded cut.
 - ⬜ **F4.9** "Apply to all clips" for preset + watermark + format.
 - ⬜ **F4.10** Export one / export all selected → rendered MP4s in `output/<project>/`; render queue with progress, cancel; "Open output folder".
 
