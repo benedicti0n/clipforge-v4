@@ -9,8 +9,7 @@ export default defineConfig({
     resolve: {
       alias: {
         '@shared': resolve('src/shared'),
-        '@main': resolve('src/main'),
-        '@remotion': resolve('src/remotion')
+        '@main': resolve('src/main')
       }
     }
   },
@@ -28,8 +27,7 @@ export default defineConfig({
     resolve: {
       alias: {
         '@shared': resolve('src/shared'),
-        '@renderer': resolve('src/renderer/src'),
-        '@remotion': resolve('src/remotion')
+        '@renderer': resolve('src/renderer/src')
       }
     },
     build: {
