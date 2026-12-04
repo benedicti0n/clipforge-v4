@@ -9,13 +9,13 @@ post captions.
 ---
 
 ## F0 — App shell & foundations
-- ⬜ **F0.1** Electron + React + TS desktop app for macOS (Apple Silicon), dark v3-style UI.
-- ⬜ **F0.2** 5-step stepper: Source → Transcription → Clips JSON → Clip Studio → Captions. Steps unlock in order; done steps stay clickable; status badges.
-- ⬜ **F0.3** Projects: create, rename, open recent, delete; each project is a folder; state survives restart and resumes at the last step.
-- ⬜ **F0.4** Settings: workspace folder, output folder, upload mode (copy / reference), cut padding (seconds), theme.
-- ⬜ **F0.5** Doctor: checks ffmpeg, ffprobe, yt-dlp, Xcode CLT, whisper.cpp install, disk space; shows fix commands (e.g. `brew install ffmpeg yt-dlp`).
-- ⬜ **F0.6** Job system: progress, live logs drawer, cancel, error with "Copy log".
-- ⬜ **F0.7** Floating bottom-right buttons: open project folder, theme toggle (like v3).
+- ✅ **F0.1** Electron + React + TS desktop app for macOS (Apple Silicon), dark v3-style UI.
+- ✅ **F0.2** 5-step stepper: Source → Transcription → Clips JSON → Clip Studio → Captions. Steps unlock in order; done steps stay clickable; status badges.
+- ✅ **F0.3** Projects: create, rename, open recent, delete; each project is a folder; state survives restart and resumes at the last step.
+- ✅ **F0.4** Settings: workspace folder, output folder, upload mode (copy / reference), cut padding (seconds), theme.
+- ✅ **F0.5** Doctor: checks ffmpeg, ffprobe, yt-dlp, Xcode CLT, whisper.cpp install, disk space; shows fix commands (e.g. `brew install ffmpeg yt-dlp`).
+- ✅ **F0.6** Job system: progress, live logs drawer, cancel, error with "Copy log".
+- ✅ **F0.7** Floating bottom-right buttons: open project folder, theme toggle (like v3).
 
 ## F1 — Step 1: Source
 - ⬜ **F1.1** Drag & drop or browse a local video (mp4, mov, mkv, webm). Max size shown (no hard 2 GB limit; warn above 4 GB).

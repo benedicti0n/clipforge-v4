@@ -4,20 +4,20 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 "Review findings" after each phase review.
 
 ## Phase 0 — Foundations
-- [ ] Scaffold electron-vite (React + TS) app; strict tsconfig; path aliases `@shared`, `@renderer`, `@remotion`
-- [ ] Tailwind v4 + shadcn/ui setup; v3 dark theme tokens (bg, card, border, accent indigo); light theme toggle
-- [ ] eslint + prettier + vitest; scripts: `dev`, `build`, `typecheck`, `lint`, `test`
-- [ ] `src/shared/ipc-contract.ts` typed channels + zod; preload exposes `window.api`; main IPC router validates input
-- [ ] `paths.ts` (userData, workspace, output); SettingsStore (`settings.json`, zod, defaults, migration version)
-- [ ] SecretStore with safeStorage (API stubs used in Phase 3)
-- [ ] ProjectStore: create / list recent / open / rename / delete; `project.json` schema; step status helpers
-- [ ] JobManager: start, progress, log ring buffer, cancel, events to renderer; demo "sleep job" for testing
-- [ ] MediaServer on 127.0.0.1 random port, token, HTTP range; `api.media.url(path)`
-- [ ] Doctor: ffmpeg, ffprobe, yt-dlp, `xcode-select -p`, whisper.cpp present, free disk; UI panel with fix hints
-- [ ] Stepper shell: 5 pill tabs, lock/done/running/error states, step placeholders, project switcher header
-- [ ] Logs drawer + floating buttons (open project folder, theme)
-- [ ] `time.ts` (parse/format `HH:MM:SS,mmm`, ms math) + `srt.ts` (parse/serialize) with unit tests and fixtures
-- [ ] README dev setup (Node 22, `brew install ffmpeg yt-dlp`, `xcode-select --install`)
+- [x] Scaffold electron-vite (React + TS) app; strict tsconfig; path aliases `@shared`, `@renderer`, `@remotion`
+- [x] Tailwind v4 + shadcn/ui setup; v3 dark theme tokens (bg, card, border, accent indigo); light theme toggle
+- [x] eslint + prettier + vitest; scripts: `dev`, `build`, `typecheck`, `lint`, `test`
+- [x] `src/shared/ipc-contract.ts` typed channels + zod; preload exposes `window.api`; main IPC router validates input
+- [x] `paths.ts` (userData, workspace, output); SettingsStore (`settings.json`, zod, defaults, migration version)
+- [x] SecretStore with safeStorage (API stubs used in Phase 3)
+- [x] ProjectStore: create / list recent / open / rename / delete; `project.json` schema; step status helpers
+- [x] JobManager: start, progress, log ring buffer, cancel, events to renderer; demo "sleep job" for testing
+- [x] MediaServer on 127.0.0.1 random port, token, HTTP range; `api.media.url(path)`
+- [x] Doctor: ffmpeg, ffprobe, yt-dlp, `xcode-select -p`, whisper.cpp present, free disk; UI panel with fix hints
+- [x] Stepper shell: 5 pill tabs, lock/done/running/error states, step placeholders, project switcher header
+- [x] Logs drawer + floating buttons (open project folder, theme)
+- [x] `time.ts` (parse/format `HH:MM:SS,mmm`, ms math) + `srt.ts` (parse/serialize) with unit tests and fixtures
+- [x] README dev setup (Node 22, `brew install ffmpeg yt-dlp`, `xcode-select --install`)
 
 ## Phase 1 — Source
 - [ ] Drop zone + file picker; copy/reference per setting with progress for big files

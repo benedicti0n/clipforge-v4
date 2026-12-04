@@ -1,0 +1,31 @@
+import { z } from 'zod'
+
+export const SETTINGS_SCHEMA_VERSION = 1
+
+export const ThemeSchema = z.enum(['dark', 'light'])
+export type Theme = z.infer<typeof ThemeSchema>
+
+export const UploadModeSchema = z.enum(['copy', 'reference'])
+export type UploadMode = z.infer<typeof UploadModeSchema>
+
+export const SettingsSchema = z.object({
+  schemaVersion: z.literal(SETTINGS_SCHEMA_VERSION).default(SETTINGS_SCHEMA_VERSION),
+  workspaceDir: z.string().min(1),
+  outputDir: z.string().min(1),
+  uploadMode: UploadModeSchema.default('copy'),
+  cutPaddingSec: z.number().min(0).max(30).default(0),
+  theme: ThemeSchema.default('dark'),
+  lastProjectId: z.string().min(1).nullable().default(null)
+})
+
+export const SettingsPatchSchema = z.object({
+  workspaceDir: z.string().min(1).optional(),
+  outputDir: z.string().min(1).optional(),
+  uploadMode: UploadModeSchema.optional(),
+  cutPaddingSec: z.number().min(0).max(30).optional(),
+  theme: ThemeSchema.optional(),
+  lastProjectId: z.string().min(1).nullable().optional()
+})
+
+export type Settings = z.infer<typeof SettingsSchema>
+export type SettingsPatch = z.infer<typeof SettingsPatchSchema>

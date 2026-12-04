@@ -1,0 +1,56 @@
+import { z } from 'zod'
+import { STEP_IDS, STEP_STATUSES } from '../project-steps'
+
+export const StepStatusSchema = z.enum(STEP_STATUSES)
+export const StepIdSchema = z.enum(STEP_IDS)
+
+export const StepStateSchema = z.object({
+  source: StepStatusSchema,
+  transcription: StepStatusSchema,
+  clips: StepStatusSchema,
+  studio: StepStatusSchema,
+  captions: StepStatusSchema
+})
+
+export const WhisperModelSchema = z.enum([
+  'tiny',
+  'base',
+  'small',
+  'medium',
+  'large-v2',
+  'large-v3'
+])
+
+export const SourceSchema = z.object({
+  kind: z.enum(['upload', 'youtube']),
+  path: z.string().min(1),
+  url: z.string().optional(),
+  title: z.string().optional(),
+  durationMs: z.number().int().nonnegative(),
+  width: z.number().int().nonnegative(),
+  height: z.number().int().nonnegative(),
+  fps: z.number().nonnegative()
+})
+
+export const TranscriptionSchema = z.object({
+  model: WhisperModelSchema,
+  language: z.union([z.string().min(1), z.literal('auto')]),
+  srtPath: z.string().min(1),
+  wordsPath: z.string().nullable(),
+  origin: z.enum(['whisper', 'uploaded-srt'])
+})
+
+export const ProjectSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(200),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+  source: SourceSchema.nullable(),
+  transcription: TranscriptionSchema.nullable(),
+  clipsRunId: z.string().nullable(),
+  steps: StepStateSchema
+})
+
+export type Project = z.infer<typeof ProjectSchema>
+export type Source = z.infer<typeof SourceSchema>
+export type Transcription = z.infer<typeof TranscriptionSchema>

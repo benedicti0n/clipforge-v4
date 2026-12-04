@@ -1,0 +1,17 @@
+node_modules/
+out/
+dist/
+release/
+coverage/
+.DS_Store
+*.log
+*.mp4
+*.mov
+*.webm
+*.wav
+*.bin
+.env
+.env.*
+!.env.example
+.vite/
+test-results/

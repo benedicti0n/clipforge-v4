@@ -1,0 +1,173 @@
+import { app, BrowserWindow, shell } from 'electron'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { Doctor } from './doctor'
+import { registerIpcHandlers } from './ipc'
+import { JobManager } from './jobs/job-manager'
+import { MediaServer } from './media-server'
+import { buildAppPaths, ensureAppPaths } from './paths'
+import { ProjectStore } from './stores/project-store'
+import { safeStorageEncryptor } from './stores/safe-storage-encryptor'
+import { SecretStore } from './stores/secret-store'
+import { SettingsStore } from './stores/settings-store'
+import { JOB_EVENT_CHANNEL } from '@shared/ipc-channels'
+
+app.setName('ClipForge')
+app.setPath('userData', join(app.getPath('appData'), 'ClipForge'))
+
+const isDev = !app.isPackaged
+if (isDev) {
+  app.commandLine.appendSwitch('remote-debugging-port', process.env.CLIPFORGE_DEBUG_PORT ?? '9223')
+}
+
+let mainWindow: BrowserWindow | null = null
+let mediaServer: MediaServer | null = null
+let jobManager: JobManager | null = null
+let shuttingDown = false
+
+async function bootstrap(): Promise<void> {
+  const paths = buildAppPaths({ homeDir: homedir(), appDataDir: app.getPath('appData') })
+  await ensureAppPaths(paths)
+
+  const settings = new SettingsStore(paths.settingsFile, {
+    workspaceDir: paths.workspaceDir,
+    outputDir: paths.outputDir
+  })
+  await settings.init()
+
+  const secrets = new SecretStore(paths.secretsFile, safeStorageEncryptor)
+  await secrets.init()
+
+  const projects = new ProjectStore({
+    getWorkspaceDir: () => settings.get().workspaceDir,
+    trashItem: (path) => shell.trashItem(path),
+    getLastProjectId: () => settings.get().lastProjectId,
+    setLastProjectId: async (id) => {
+      await settings.setLastProjectId(id)
+    }
+  })
+
+  const media = new MediaServer({
+    getRoots: () => [settings.get().workspaceDir, settings.get().outputDir, paths.userDataDir]
+  })
+  const address = await media.start()
+  mediaServer = media
+
+  const doctor = new Doctor({
+    userDataDir: paths.userDataDir,
+    getWorkspaceDir: () => settings.get().workspaceDir
+  })
+
+  const jobs = new JobManager()
+  jobManager = jobs
+  jobs.on('event', (event) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(JOB_EVENT_CHANNEL, event)
+    }
+  })
+
+  registerIpcHandlers({
+    paths,
+    settings,
+    secrets,
+    projects,
+    jobs,
+    media,
+    doctor,
+    isDev
+  })
+
+  createWindow()
+
+  console.log(
+    `[clipforge] ready · node ${process.versions.node} ${process.arch} · electron ${
+      process.versions.electron
+    } ${process.arch}`
+  )
+  if (isDev) {
+    console.log(`[clipforge] media server ${address.baseUrl} (token hidden from logs)`)
+  }
+}
+
+function createWindow(): void {
+  const window = new BrowserWindow({
+    width: 1440,
+    height: 960,
+    minWidth: 1100,
+    minHeight: 760,
+    title: 'ClipForge v4',
+    titleBarStyle: 'hiddenInset',
+    trafficLightPosition: { x: 18, y: 18 },
+    backgroundColor: '#211f1e',
+    show: false,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false
+    }
+  })
+
+  mainWindow = window
+
+  window.once('ready-to-show', () => {
+    window.show()
+  })
+
+  window.on('closed', () => {
+    if (mainWindow === window) mainWindow = null
+  })
+
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  window.webContents.on('will-navigate', (event, url) => {
+    const devUrl = process.env.ELECTRON_RENDERER_URL
+    if (devUrl && url.startsWith(devUrl)) return
+    if (url.startsWith('file://')) return
+    event.preventDefault()
+  })
+
+  const devUrl = process.env.ELECTRON_RENDERER_URL
+  if (isDev && devUrl) {
+    void window.loadURL(devUrl)
+  } else {
+    void window.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+}
+
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) {
+      createWindow()
+      return
+    }
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.focus()
+  })
+
+  app
+    .whenReady()
+    .then(bootstrap)
+    .catch((error) => {
+      console.error('[clipforge] failed to start', error)
+      app.quit()
+    })
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+
+  app.on('before-quit', () => {
+    if (shuttingDown) return
+    shuttingDown = true
+    jobManager?.cancelAll()
+    void mediaServer?.stop()
+  })
+}

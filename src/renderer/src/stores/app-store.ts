@@ -1,0 +1,359 @@
+import { create } from 'zustand'
+import { toast } from 'sonner'
+import type {
+  AppInfo,
+  DoctorReport,
+  JobEvent,
+  Project,
+  Settings,
+  SettingsPatch,
+  StepId,
+  StepStatus,
+  Theme
+} from '@shared/ipc-contract'
+import { furthestUnlockedStep, nextStepId } from '@shared/project-steps'
+import { errorMessage } from '@renderer/lib/format'
+import { applyTheme } from '@renderer/lib/theme'
+
+export interface LogLine {
+  line: string
+  at: string
+}
+
+export interface CurrentJob {
+  id: string
+  type: string
+  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
+  progress: number
+  logs: LogLine[]
+  error: string | null
+}
+
+interface AppStore {
+  booting: boolean
+  booted: boolean
+  bootError: string | null
+  appInfo: AppInfo | null
+  settings: Settings | null
+  projects: Project[]
+  project: Project | null
+  activeStep: StepId
+  currentJob: CurrentJob | null
+  logsOpen: boolean
+  doctorReport: DoctorReport | null
+  doctorLoading: boolean
+
+  boot: () => Promise<void>
+  refreshProjects: () => Promise<Project[]>
+  createProject: (name: string) => Promise<boolean>
+  openProject: (id: string) => Promise<boolean>
+  renameProject: (name: string) => Promise<boolean>
+  deleteProject: () => Promise<boolean>
+  setActiveStep: (step: StepId) => void
+  setStepStatus: (step: StepId, status: StepStatus) => Promise<boolean>
+  updateSettings: (patch: SettingsPatch) => Promise<boolean>
+  toggleTheme: () => Promise<void>
+  openProjectFolder: () => Promise<void>
+  runDoctor: () => Promise<void>
+  startDemoJob: () => Promise<boolean>
+  cancelJob: () => Promise<void>
+  setLogsOpen: (open: boolean) => void
+  handleJobEvent: (event: JobEvent) => void
+}
+
+const MAX_CLIENT_LOG_LINES = 2000
+
+function mergeProject(projects: Project[], project: Project | null): Project | null {
+  if (!project) return null
+  return projects.find((candidate) => candidate.id === project.id) ?? project
+}
+
+export const useAppStore = create<AppStore>()((set, get) => ({
+  booting: false,
+  booted: false,
+  bootError: null,
+  appInfo: null,
+  settings: null,
+  projects: [],
+  project: null,
+  activeStep: 'source',
+  currentJob: null,
+  logsOpen: false,
+  doctorReport: null,
+  doctorLoading: false,
+
+  boot: async () => {
+    if (get().booting || get().booted) return
+    set({ booting: true, bootError: null })
+    try {
+      const [appInfo, settings, projects] = await Promise.all([
+        window.api.app.info(),
+        window.api.settings.get(),
+        window.api.projects.list()
+      ])
+      applyTheme(settings.theme)
+
+      let project: Project | null = null
+      let activeStep: StepId = 'source'
+      if (settings.lastProjectId) {
+        try {
+          project = await window.api.projects.open(settings.lastProjectId)
+          activeStep = furthestUnlockedStep(project.steps)
+        } catch {
+          // The last project may have been moved or trashed outside the app.
+        }
+      }
+
+      set({ booting: false, booted: true, appInfo, settings, projects, project, activeStep })
+    } catch (error) {
+      set({ booting: false, bootError: errorMessage(error) })
+    }
+  },
+
+  refreshProjects: async () => {
+    const projects = await window.api.projects.list()
+    set({ projects, project: mergeProject(projects, get().project) })
+    return projects
+  },
+
+  createProject: async (name) => {
+    try {
+      const project = await window.api.projects.create(name)
+      const projects = await window.api.projects.list()
+      set({
+        projects,
+        project,
+        activeStep: furthestUnlockedStep(project.steps)
+      })
+      toast.success(`Created “${project.name}”`)
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  openProject: async (id) => {
+    try {
+      const project = await window.api.projects.open(id)
+      set({ project, activeStep: furthestUnlockedStep(project.steps) })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  renameProject: async (name) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const updated = await window.api.projects.rename(project.id, name)
+      const projects = await window.api.projects.list()
+      set({ project: updated, projects })
+      toast.success('Project renamed')
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  deleteProject: async () => {
+    const project = get().project
+    if (!project) return false
+    try {
+      await window.api.projects.delete(project.id)
+      const projects = await window.api.projects.list()
+      set({ project: null, projects, activeStep: 'source' })
+      toast.success(`Moved “${project.name}” to Trash`)
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  setActiveStep: (step) => set({ activeStep: step }),
+
+  setStepStatus: async (step, status) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const updated = await window.api.projects.setStepStatus(project.id, step, status)
+      const projects = await window.api.projects.list()
+      const activeStep = status === 'done' ? (nextStepId(step) ?? step) : step
+      set({ project: updated, projects, activeStep })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  updateSettings: async (patch) => {
+    const previous = get().settings
+    try {
+      const settings = await window.api.settings.update(patch)
+      set({ settings })
+      applyTheme(settings.theme)
+
+      if (patch.workspaceDir && patch.workspaceDir !== previous?.workspaceDir) {
+        const projects = await window.api.projects.list()
+        const current = get().project
+        if (current && !projects.some((candidate) => candidate.id === current.id)) {
+          set({ projects, project: null, activeStep: 'source' })
+        } else {
+          set({ projects })
+        }
+      }
+
+      toast.success('Settings saved')
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  toggleTheme: async () => {
+    const settings = get().settings
+    if (!settings) return
+    const theme: Theme = settings.theme === 'dark' ? 'light' : 'dark'
+    applyTheme(theme)
+    set({ settings: { ...settings, theme } })
+    try {
+      const updated = await window.api.settings.update({ theme })
+      set({ settings: updated })
+    } catch (error) {
+      applyTheme(settings.theme)
+      set({ settings })
+      toast.error(errorMessage(error))
+    }
+  },
+
+  openProjectFolder: async () => {
+    const project = get().project
+    if (!project) return
+    try {
+      await window.api.projects.reveal(project.id)
+      toast.success('Opened project folder in Finder')
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  },
+
+  runDoctor: async () => {
+    set({ doctorLoading: true })
+    try {
+      const doctorReport = await window.api.doctor.run()
+      set({ doctorReport })
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      set({ doctorLoading: false })
+    }
+  },
+
+  startDemoJob: async () => {
+    try {
+      const { jobId } = await window.api.jobs.startDemo()
+      const existing = get().currentJob
+      if (existing?.id === jobId) {
+        set({ logsOpen: true })
+        return true
+      }
+      set({
+        currentJob: {
+          id: jobId,
+          type: 'demo.sleep',
+          status: 'running',
+          progress: 0,
+          logs: [],
+          error: null
+        },
+        logsOpen: true
+      })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  cancelJob: async () => {
+    const job = get().currentJob
+    if (!job || (job.status !== 'running' && job.status !== 'queued')) return
+    try {
+      const { cancelled } = await window.api.jobs.cancel(job.id)
+      if (cancelled) {
+        set({ currentJob: { ...job, status: 'cancelled' } })
+      }
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  },
+
+  setLogsOpen: (logsOpen) => set({ logsOpen }),
+
+  handleJobEvent: (event) => {
+    const current = get().currentJob
+
+    if (event.kind === 'status') {
+      const sameJob = current?.id === event.jobId
+      if (current && !sameJob) {
+        const currentFinished =
+          current.status === 'done' || current.status === 'failed' || current.status === 'cancelled'
+        const starting = event.status === 'queued' || event.status === 'running'
+        // A new job can start before the startDemo invoke resolves. Adopt its early
+        // status/log events instead of dropping them, as long as the old job is finished.
+        if (!(currentFinished && starting)) return
+      }
+
+      const base: CurrentJob =
+        current && sameJob
+          ? current
+          : {
+              id: event.jobId,
+              type: event.type,
+              status: 'queued',
+              progress: 0,
+              logs: [],
+              error: null
+            }
+      const next: CurrentJob = {
+        ...base,
+        type: event.type,
+        status: event.status,
+        progress: event.status === 'done' ? 1 : base.progress,
+        error: event.error?.message ?? null
+      }
+      set({ currentJob: next })
+
+      if (current && sameJob) {
+        if (event.status === 'failed') {
+          toast.error(event.error?.message ?? 'Job failed')
+          set({ logsOpen: true })
+        } else if (event.status === 'done') {
+          toast.success(event.type === 'demo.sleep' ? 'Demo job finished' : 'Job finished')
+        } else if (event.status === 'cancelled') {
+          toast.message('Job cancelled')
+        }
+      }
+      return
+    }
+
+    if (!current || current.id !== event.jobId) return
+
+    if (event.kind === 'progress') {
+      set({ currentJob: { ...current, progress: event.progress } })
+      return
+    }
+
+    const logs = [...current.logs, { line: event.line, at: event.at }]
+    if (logs.length > MAX_CLIENT_LOG_LINES) {
+      logs.splice(0, logs.length - MAX_CLIENT_LOG_LINES)
+    }
+    set({ currentJob: { ...current, logs } })
+  }
+}))
