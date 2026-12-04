@@ -100,4 +100,41 @@ describe('OpenRouterClient', () => {
       })
     ).rejects.toMatchObject({ code: 'OPENROUTER_UNAUTHORIZED' })
   })
+
+  it.each([
+    ['fake/credits', 'OPENROUTER_CREDITS'],
+    ['fake/forbidden', 'OPENROUTER_FORBIDDEN'],
+    ['fake/provider', 'OPENROUTER_PROVIDER']
+  ])('maps %s to %s', async (model, code) => {
+    await expect(
+      client.streamChat({
+        key: 'sk-or-fake',
+        model,
+        messages: [{ role: 'user', content: 'hello' }],
+        maxTokens: 100,
+        signal: new AbortController().signal,
+        onEvent: () => undefined
+      })
+    ).rejects.toMatchObject({ code })
+  })
+
+  it('maps an unreachable base URL to OPENROUTER_NETWORK', async () => {
+    const dead = await startFakeOpenRouter()
+    const deadUrl = dead.url
+    await dead.close()
+    const offline = new OpenRouterClient({
+      cacheFile: join(directory, 'offline.json'),
+      baseUrl: deadUrl
+    })
+    await expect(
+      offline.streamChat({
+        key: 'sk-or-fake',
+        model: 'fake/cheap',
+        messages: [{ role: 'user', content: 'hello' }],
+        maxTokens: 100,
+        signal: new AbortController().signal,
+        onEvent: () => undefined
+      })
+    ).rejects.toMatchObject({ code: 'OPENROUTER_NETWORK' })
+  })
 })

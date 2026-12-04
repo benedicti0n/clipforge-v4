@@ -106,6 +106,18 @@ export async function startFakeOpenRouter(): Promise<FakeOpenRouter> {
           response.end('{"error":{"message":"rate limited"}}')
           return
         }
+        const status = (
+          {
+            'fake/credits': 402,
+            'fake/forbidden': 403,
+            'fake/provider': 500
+          } as Record<string, number>
+        )[model]
+        if (status) {
+          response.writeHead(status, { 'Content-Type': 'application/json' })
+          response.end('{"error":{"message":"fake failure"}}')
+          return
+        }
         if (model === 'fake/unauthorized') {
           response.writeHead(401, { 'Content-Type': 'application/json' })
           response.end('{"error":{"message":"bad key"}}')
