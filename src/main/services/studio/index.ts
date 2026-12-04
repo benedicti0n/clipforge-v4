@@ -158,10 +158,10 @@ export class StudioService {
       (await this.readEdits(projectId, clipId)) ??
       this.defaultEdits(clipId, this.resolveDefaultPresetId(await this.listPresets()))
     const presets = await this.listPresets()
-    const presetId = parsed.presetId ?? existing.presetId
-    if (!presets.some((preset) => preset.id === presetId)) {
-      throw new AppError('PRESET_NOT_FOUND', 'That caption preset no longer exists')
-    }
+    const requestedPresetId = parsed.presetId ?? existing.presetId
+    const presetId = presets.some((preset) => preset.id === requestedPresetId)
+      ? requestedPresetId
+      : this.resolveDefaultPresetId(presets)
     const trim =
       parsed.trim === undefined
         ? existing.trim

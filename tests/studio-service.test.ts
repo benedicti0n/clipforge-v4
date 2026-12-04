@@ -226,6 +226,14 @@ describe('StudioService', () => {
     expect(file.trim).toEqual({ startMs: 1_000, endMs: 15_000 })
   })
 
+  it('falls back to the default preset when an edits file references a deleted preset', async () => {
+    await service.getState('proj1')
+    const edits = await service.saveEdits('proj1', 'clip-1', {
+      presetId: 'custom-missing'
+    })
+    expect(edits.presetId).toBe('bold-pop')
+  })
+
   it('saves, renames, deletes and defaults custom presets', async () => {
     const state = await service.getState('proj1')
     const saved = await service.savePreset({
