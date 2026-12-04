@@ -10,6 +10,7 @@ export interface AppPaths {
   whisperDir: string
   promptsDir: string
   watermarksDir: string
+  thumbnailsDir: string
   remotionBundleDir: string
   settingsFile: string
   secretsFile: string
@@ -40,6 +41,7 @@ export function buildAppPaths({ homeDir, appDataDir }: PathInputs): AppPaths {
     whisperDir: join(userDataDir, 'whisper.cpp'),
     promptsDir: join(userDataDir, 'prompts'),
     watermarksDir: join(userDataDir, 'watermarks'),
+    thumbnailsDir: join(userDataDir, 'thumbnails'),
     remotionBundleDir: join(userDataDir, 'remotion-bundle'),
     settingsFile: join(userDataDir, 'settings.json'),
     secretsFile: join(userDataDir, 'secrets.bin')
@@ -55,6 +57,7 @@ export async function ensureAppPaths(paths: AppPaths): Promise<void> {
     paths.binDir,
     paths.promptsDir,
     paths.watermarksDir,
+    paths.thumbnailsDir,
     paths.remotionBundleDir
   ]
   await Promise.all(directories.map((directory) => mkdir(directory, { recursive: true })))

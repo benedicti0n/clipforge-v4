@@ -48,7 +48,12 @@ async function bootstrap(): Promise<void> {
   })
 
   const media = new MediaServer({
-    getRoots: () => [settings.get().workspaceDir, settings.get().outputDir, paths.userDataDir]
+    getRoots: () => [
+      settings.get().workspaceDir,
+      settings.get().outputDir,
+      paths.watermarksDir,
+      paths.thumbnailsDir
+    ]
   })
   const address = await media.start()
   mediaServer = media

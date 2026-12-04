@@ -5,13 +5,17 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MediaServer } from '@main/media-server'
 
 let root: string
+let sensitiveDir: string
 let file: string
 let server: MediaServer
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'clipforge-media-'))
+  sensitiveDir = await mkdtemp(join(tmpdir(), 'clipforge-userdata-'))
   file = join(root, 'sample.mp4')
   await writeFile(file, Buffer.alloc(1_000, 7))
+  await writeFile(join(sensitiveDir, 'settings.json'), '{"lastProjectId":"secret"}')
+  await writeFile(join(sensitiveDir, 'secrets.bin'), 'encrypted')
   server = new MediaServer({ getRoots: () => [root], token: 'test-token' })
   await server.start()
 })
@@ -19,6 +23,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await server.stop()
   await rm(root, { recursive: true, force: true })
+  await rm(sensitiveDir, { recursive: true, force: true })
 })
 
 describe('MediaServer', () => {
@@ -58,6 +63,13 @@ describe('MediaServer', () => {
     const outside = server.urlFor('/etc/hosts')
     const response = await fetch(outside)
     expect(response.status).toBe(403)
+  })
+
+  it('never serves userData settings or secrets', async () => {
+    for (const name of ['settings.json', 'secrets.bin']) {
+      const response = await fetch(server.urlFor(join(sensitiveDir, name)))
+      expect(response.status).toBe(403)
+    }
   })
 
   it('hides files behind an invalid token', async () => {
