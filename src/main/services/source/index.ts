@@ -4,7 +4,7 @@ import { nanoid } from 'nanoid'
 import { AppError } from '@shared/errors'
 import type { Project, Source } from '@shared/schemas/project'
 import {
-  ACCEPTED_VIDEO_EXTENSIONS,
+  validateVideoFilePath,
   type SourceInspect,
   type SourceMeta,
   type YtdlpStatus
@@ -51,17 +51,14 @@ export class SourceService {
     if (!info.isFile()) {
       throw new AppError('NOT_A_FILE', 'Please choose a video file, not a folder')
     }
-    const extension = extname(filePath).slice(1).toLowerCase()
-    const accepted = (ACCEPTED_VIDEO_EXTENSIONS as readonly string[]).includes(extension)
+    const validation = validateVideoFilePath(filePath)
     return {
       path: filePath,
       name: basename(filePath),
       sizeBytes: info.size,
-      extension,
-      accepted,
-      reason: accepted
-        ? null
-        : `Unsupported .${extension || 'file'} — use ${ACCEPTED_VIDEO_EXTENSIONS.join(', ')}`
+      extension: validation.extension,
+      accepted: validation.accepted,
+      reason: validation.reason
     }
   }
 

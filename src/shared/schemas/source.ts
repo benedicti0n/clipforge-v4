@@ -3,6 +3,30 @@ import { UploadModeSchema } from './settings'
 
 export const ACCEPTED_VIDEO_EXTENSIONS = ['mp4', 'mov', 'm4v', 'mkv', 'webm'] as const
 
+export interface VideoPathValidation {
+  path: string
+  extension: string
+  accepted: boolean
+  reason: string | null
+}
+
+/** Pure path validation shared by drag/drop, the file picker and main-side inspection. */
+export function validateVideoFilePath(filePath: string): VideoPathValidation {
+  const trimmed = filePath.trim()
+  const name = trimmed.split(/[\\/]/).pop() ?? ''
+  const dot = name.lastIndexOf('.')
+  const extension = dot >= 0 ? name.slice(dot + 1).toLowerCase() : ''
+  const accepted = (ACCEPTED_VIDEO_EXTENSIONS as readonly string[]).includes(extension)
+  return {
+    path: trimmed,
+    extension,
+    accepted,
+    reason: accepted
+      ? null
+      : `Unsupported .${extension || 'file'} — use ${ACCEPTED_VIDEO_EXTENSIONS.join(', ')}`
+  }
+}
+
 export const SourceInspectSchema = z.object({
   path: z.string().min(1),
   name: z.string(),

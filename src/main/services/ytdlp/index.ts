@@ -296,19 +296,46 @@ export async function downloadThumbnail(
   }
 }
 
+export interface YtdlpInstallHooks {
+  fetch: (
+    url: string,
+    init: { signal: AbortSignal }
+  ) => Promise<{ ok: boolean; status: number; arrayBuffer(): Promise<ArrayBuffer> }>
+  writeFile: (path: string, data: Buffer) => Promise<void>
+  chmod: (path: string, mode: number) => Promise<void>
+  rename: (from: string, to: string) => Promise<void>
+  remove: (path: string) => Promise<void>
+  verify: (path: string, signal: AbortSignal) => Promise<void>
+  ensureSpace: (path: string, bytes: number) => Promise<void>
+}
+
+const defaultInstallHooks: YtdlpInstallHooks = {
+  fetch: (url, init) => fetch(url, init),
+  writeFile: async (path, data) => writeFile(path, data),
+  chmod: async (path, mode) => chmod(path, mode),
+  rename: async (from, to) => rename(from, to),
+  remove: async (path) => rm(path, { force: true }),
+  verify: async (path, signal) => {
+    await runProcess(path, ['--version'], { signal, timeoutMs: 30_000 })
+  },
+  ensureSpace: async (path, bytes) => ensureFreeSpace(path, bytes)
+}
+
 export async function installYtdlp(options: {
   userDataDir: string
   signal: AbortSignal
   reportProgress: (progress: number) => void
   log: (line: string) => void
+  hooks?: Partial<YtdlpInstallHooks>
 }): Promise<string> {
+  const io: YtdlpInstallHooks = { ...defaultInstallHooks, ...options.hooks }
   const binDir = join(options.userDataDir, 'bin')
   await mkdir(binDir, { recursive: true })
-  await ensureFreeSpace(binDir, 80 * 1024 ** 2)
+  await io.ensureSpace(binDir, 80 * 1024 ** 2)
 
   options.log('Downloading the official yt-dlp_macos binary from GitHub…')
   options.reportProgress(0.05)
-  const response = await fetch(YTDLP_LATEST_URL, { signal: options.signal })
+  const response = await io.fetch(YTDLP_LATEST_URL, { signal: options.signal })
   if (!response.ok) {
     throw new AppError('YTDLP_INSTALL_FAILED', `GitHub returned ${response.status}`)
   }
@@ -319,16 +346,16 @@ export async function installYtdlp(options: {
   const temporary = join(binDir, `yt-dlp.tmp-${Date.now()}`)
   const destination = join(binDir, 'yt-dlp')
   try {
-    await writeFile(temporary, buffer)
-    await chmod(temporary, 0o755)
-    await runProcess(temporary, ['--version'], { signal: options.signal, timeoutMs: 30_000 })
-    await rename(temporary, destination)
-    await chmod(destination, 0o755)
+    await io.writeFile(temporary, buffer)
+    await io.chmod(temporary, 0o755)
+    await io.verify(temporary, options.signal)
+    await io.rename(temporary, destination)
+    await io.chmod(destination, 0o755)
     options.reportProgress(1)
     options.log(`Installed ${destination}`)
     return destination
   } catch (error) {
-    await rm(temporary, { force: true }).catch(() => undefined)
+    await io.remove(temporary).catch(() => undefined)
     throw error
   }
 }
