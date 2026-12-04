@@ -104,4 +104,101 @@ describe('JobManager', () => {
     expect(events.length).toBeLessThanOrEqual(10)
     expect(events.at(-1)).toMatchObject({ kind: 'progress', progress: 1 })
   })
+
+  it('runs one heavy job at a time and queues the rest in order', async () => {
+    const manager = new JobManager()
+    const order: string[] = []
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+
+    const first = manager.start(
+      'heavy.one',
+      async () => {
+        order.push('one')
+        await gate
+        order.push('one:end')
+      },
+      { heavy: true }
+    )
+    const second = manager.start(
+      'heavy.two',
+      async () => {
+        order.push('two')
+      },
+      { heavy: true }
+    )
+    const third = manager.start(
+      'heavy.three',
+      async () => {
+        order.push('three')
+      },
+      { heavy: true }
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(manager.get(first)?.status).toBe('running')
+    expect(manager.get(second)?.status).toBe('queued')
+    expect(manager.get(third)?.status).toBe('queued')
+    expect(manager.get(second)?.logs).toContain('Waiting for heavy.one to finish')
+
+    release()
+    await waitForStatus(manager, second, 'done')
+    await waitForStatus(manager, third, 'done')
+    expect(order).toEqual(['one', 'one:end', 'two', 'three'])
+  })
+
+  it('cancels a queued heavy job without running it', async () => {
+    const manager = new JobManager()
+    const order: string[] = []
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+
+    const first = manager.start(
+      'heavy.blocker',
+      async () => {
+        order.push('blocker')
+        await gate
+      },
+      { heavy: true }
+    )
+    const queued = manager.start(
+      'heavy.cancelled',
+      async () => {
+        order.push('cancelled')
+      },
+      { heavy: true }
+    )
+    const last = manager.start(
+      'heavy.last',
+      async () => {
+        order.push('last')
+      },
+      { heavy: true }
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const cancelled = waitForStatus(manager, queued, 'cancelled')
+    expect(manager.cancel(queued)).toBe(true)
+    await cancelled
+    release()
+    await waitForStatus(manager, last, 'done')
+    expect(order).toEqual(['blocker', 'last'])
+    expect(manager.get(first)?.status).toBe('done')
+  })
+
+  it('lets light jobs run while a heavy job is active', async () => {
+    const manager = new JobManager()
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    manager.start('heavy.blocker', async () => gate, { heavy: true })
+    const light = manager.start('light.job', async () => undefined)
+    await waitForStatus(manager, light, 'done')
+    release()
+  })
 })

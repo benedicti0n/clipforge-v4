@@ -21,6 +21,8 @@ interface JobRecord {
   type: string
   status: JobStatus
   progress: number
+  heavy: boolean
+  runner: JobRunner
   logs: string[]
   error: JobError | null
   createdAt: string
@@ -35,6 +37,10 @@ export interface JobManagerOptions {
   progressIntervalMs?: number
 }
 
+export interface StartJobOptions {
+  heavy?: boolean
+}
+
 /**
  * Tracks long-running main-process jobs. Emits a single `event` channel that main
  * forwards to the renderer (`job:event`). Progress is throttled to <= 10 events/s.
@@ -43,6 +49,7 @@ export class JobManager extends EventEmitter {
   private readonly jobs = new Map<string, JobRecord>()
   private readonly maxLogLines: number
   private readonly progressIntervalMs: number
+  private activeHeavy: JobRecord | null = null
 
   constructor(options: JobManagerOptions = {}) {
     super()
@@ -50,13 +57,15 @@ export class JobManager extends EventEmitter {
     this.progressIntervalMs = options.progressIntervalMs ?? 100
   }
 
-  start(type: string, runner: JobRunner): string {
+  start(type: string, runner: JobRunner, options: StartJobOptions = {}): string {
     const now = new Date().toISOString()
     const record: JobRecord = {
       id: nanoid(12),
       type,
       status: 'queued',
       progress: 0,
+      heavy: options.heavy ?? false,
+      runner,
       logs: [],
       error: null,
       createdAt: now,
@@ -69,7 +78,15 @@ export class JobManager extends EventEmitter {
     this.jobs.set(record.id, record)
     this.emitStatus(record)
 
-    void Promise.resolve().then(() => this.execute(record, runner))
+    if (record.heavy && this.activeHeavy) {
+      this.appendLog(record, `Waiting for ${this.activeHeavy.type} to finish`)
+      return record.id
+    }
+
+    if (record.heavy) {
+      this.activeHeavy = record
+    }
+    void Promise.resolve().then(() => this.execute(record))
     return record.id
   }
 
@@ -109,9 +126,10 @@ export class JobManager extends EventEmitter {
     }
   }
 
-  private async execute(record: JobRecord, runner: JobRunner): Promise<void> {
+  private async execute(record: JobRecord): Promise<void> {
     if (record.controller.signal.aborted) {
       if (record.status !== 'cancelled') this.finish(record, 'cancelled', null)
+      this.settleHeavy(record)
       return
     }
 
@@ -126,7 +144,7 @@ export class JobManager extends EventEmitter {
     }
 
     try {
-      await runner(context)
+      await record.runner(context)
       if (record.status === 'running') {
         this.emitProgress(record, 1, true)
         this.finish(record, 'done', null)
@@ -143,7 +161,20 @@ export class JobManager extends EventEmitter {
       this.finish(record, 'failed', { code, message })
     } finally {
       this.clearProgressTimer(record)
+      this.settleHeavy(record)
     }
+  }
+
+  /** Starts the next queued heavy job once the active heavy job has actually stopped. */
+  private settleHeavy(record: JobRecord): void {
+    if (!record.heavy || this.activeHeavy?.id !== record.id) return
+    this.activeHeavy = null
+    const next = [...this.jobs.values()].find(
+      (candidate) => candidate.heavy && candidate.status === 'queued'
+    )
+    if (!next) return
+    this.activeHeavy = next
+    void Promise.resolve().then(() => this.execute(next))
   }
 
   private reportProgress(record: JobRecord, progress: number): void {

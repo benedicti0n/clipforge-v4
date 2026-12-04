@@ -70,3 +70,5 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [x] **R0.1** MediaServer roots restricted to workspace, output, watermarks and thumbnails; secrets/settings return 403.
 - [x] **R0.2** IPC result envelopes preserved across contextBridge; renderer `call()` throws `ApiError` with code, with tests.
 - [x] **R0.3** Disk preflight (`freeBytes` + `ensureFreeSpace` → `DISK_FULL`) with tests, used by write jobs.
+- [x] **R1.1** YouTube size estimate uses requested formats / duration×tbr before the max-format fallback.
+- [x] **R1.2** JobManager heavy flag queues heavy jobs and prevents concurrent heavy work, with queue/cancel tests.

@@ -71,8 +71,10 @@ export class SourceService {
       throw new AppError('INVALID_FILE_TYPE', inspect.reason ?? 'Unsupported video type')
     }
     await this.deps.projects.get(projectId)
-    const jobId = this.deps.jobs.start('source.upload', (context) =>
-      this.runUpload(projectId, inspect, context)
+    const jobId = this.deps.jobs.start(
+      'source.upload',
+      (context) => this.runUpload(projectId, inspect, context),
+      { heavy: true }
     )
     return { jobId }
   }
@@ -80,8 +82,10 @@ export class SourceService {
   async startYoutube(projectId: string, url: string): Promise<{ jobId: string }> {
     parseYouTubeUrl(url)
     await this.deps.projects.get(projectId)
-    const jobId = this.deps.jobs.start('source.youtube', (context) =>
-      this.runYoutube(projectId, url, context)
+    const jobId = this.deps.jobs.start(
+      'source.youtube',
+      (context) => this.runYoutube(projectId, url, context),
+      { heavy: true }
     )
     return { jobId }
   }
@@ -99,16 +103,20 @@ export class SourceService {
   }
 
   startYtdlpInstall(): { jobId: string } {
-    const jobId = this.deps.jobs.start('ytdlp.install', async (context) => {
-      const destination = await installYtdlp({
-        userDataDir: this.deps.userDataDir,
-        signal: context.signal,
-        reportProgress: context.reportProgress,
-        log: context.log
-      })
-      const status = await getYtdlpStatus(this.deps.userDataDir)
-      context.log(`yt-dlp ready at ${destination} (${status.version ?? 'unknown version'})`)
-    })
+    const jobId = this.deps.jobs.start(
+      'ytdlp.install',
+      async (context) => {
+        const destination = await installYtdlp({
+          userDataDir: this.deps.userDataDir,
+          signal: context.signal,
+          reportProgress: context.reportProgress,
+          log: context.log
+        })
+        const status = await getYtdlpStatus(this.deps.userDataDir)
+        context.log(`yt-dlp ready at ${destination} (${status.version ?? 'unknown version'})`)
+      },
+      { heavy: true }
+    )
     return { jobId }
   }
 
@@ -124,15 +132,19 @@ export class SourceService {
       }
     }
 
-    const jobId = this.deps.jobs.start('ytdlp.update', async (context) => {
-      const updated = await updateManagedYtdlp({
-        userDataDir: this.deps.userDataDir,
-        signal: context.signal,
-        log: context.log
-      })
-      context.reportProgress(1)
-      context.log(`yt-dlp is now ${updated.version ?? 'updated'}`)
-    })
+    const jobId = this.deps.jobs.start(
+      'ytdlp.update',
+      async (context) => {
+        const updated = await updateManagedYtdlp({
+          userDataDir: this.deps.userDataDir,
+          signal: context.signal,
+          log: context.log
+        })
+        context.reportProgress(1)
+        context.log(`yt-dlp is now ${updated.version ?? 'updated'}`)
+      },
+      { heavy: true }
+    )
     return { jobId, command: null }
   }
 
