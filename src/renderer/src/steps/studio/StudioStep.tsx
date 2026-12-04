@@ -6,6 +6,8 @@ import {
   Check,
   Film,
   Loader2,
+  Maximize,
+  Minimize,
   Pause,
   Play,
   RefreshCw,
@@ -14,7 +16,9 @@ import {
   Settings2,
   Sparkles,
   Timer,
-  Type
+  Type,
+  Volume2,
+  VolumeX
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type {
@@ -125,6 +129,8 @@ export function StudioStep({ project }: StudioStepProps) {
   const [draftText, setDraftText] = useState<Record<string, string>>({})
   const [loop, setLoop] = useState(true)
   const [playing, setPlaying] = useState(false)
+  const [muted, setMuted] = useState(false)
+  const [fullscreen, setFullscreen] = useState(false)
   const [frame, setFrame] = useState(0)
   const playerRef = useRef<PlayerRef>(null)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -263,13 +269,21 @@ export function StudioStep({ project }: StudioStepProps) {
     const onFrame = (event: { detail: { frame: number } }): void => setFrame(event.detail.frame)
     const onPlay = (): void => setPlaying(true)
     const onPause = (): void => setPlaying(false)
+    const onMute = (event: { detail: { isMuted: boolean } }): void => setMuted(event.detail.isMuted)
+    const onFullscreen = (event: { detail: { isFullscreen: boolean } }): void =>
+      setFullscreen(event.detail.isFullscreen)
     player.addEventListener('frameupdate', onFrame)
     player.addEventListener('play', onPlay)
     player.addEventListener('pause', onPause)
+    player.addEventListener('mutechange', onMute)
+    player.addEventListener('fullscreenchange', onFullscreen)
+    setMuted(player.isMuted())
     return () => {
       player.removeEventListener('frameupdate', onFrame)
       player.removeEventListener('play', onPlay)
       player.removeEventListener('pause', onPause)
+      player.removeEventListener('mutechange', onMute)
+      player.removeEventListener('fullscreenchange', onFullscreen)
     }
   }, [selected?.id, videoUrl, durationInFrames])
 
@@ -593,35 +607,74 @@ export function StudioStep({ project }: StudioStepProps) {
                     fps={fps}
                     compositionWidth={width}
                     compositionHeight={height}
-                    controls
+                    controls={false}
                     loop={loop}
                     spaceKeyToPlayOrPause={false}
                     acknowledgeRemotionLicense
                     style={{ width: '100%', height: '100%' }}
                   />
                 </div>
-                <div className="flex flex-wrap items-center gap-2 border-t border-border/50 px-3 py-2">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={playing ? 'Pause' : 'Play'}
-                    onClick={() => playerRef.current?.toggle()}
-                  >
-                    {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-                  </Button>
-                  <span className="font-mono text-[9.5px] text-muted-foreground">
-                    {formatShort(currentMs)} / {formatShort(durationMs)}
-                  </span>
-                  <Button
-                    variant={loop ? 'outline' : 'ghost'}
-                    size="sm"
-                    className="ml-auto h-6 gap-1 px-1.5 text-[9px]"
-                    onClick={() => setLoop((value) => !value)}
-                  >
-                    <Repeat className="size-3" />
-                    Loop
-                  </Button>
-                  <span className="text-[8.5px] text-muted-foreground">Space · ←/→ 1s · J/K/L</span>
+                <div className="space-y-1.5 border-t border-border/50 px-3 py-2">
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(0, durationInFrames - 1)}
+                    value={Math.min(frame, Math.max(0, durationInFrames - 1))}
+                    onChange={(event) => seek(Number(event.target.value))}
+                    aria-label="Scrub video"
+                    className="h-1 w-full cursor-pointer accent-[var(--accent)]"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={playing ? 'Pause' : 'Play'}
+                      onClick={() => playerRef.current?.toggle()}
+                    >
+                      {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+                    </Button>
+                    <span className="font-mono text-[9.5px] text-muted-foreground">
+                      {formatShort(currentMs)} / {formatShort(durationMs)}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={muted ? 'Unmute' : 'Mute'}
+                      onClick={() => {
+                        if (muted) playerRef.current?.unmute()
+                        else playerRef.current?.mute()
+                      }}
+                    >
+                      {muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
+                    </Button>
+                    <Button
+                      variant={loop ? 'outline' : 'ghost'}
+                      size="sm"
+                      className="h-6 gap-1 px-1.5 text-[9px]"
+                      onClick={() => setLoop((value) => !value)}
+                    >
+                      <Repeat className="size-3" />
+                      Loop
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                      onClick={() => {
+                        if (fullscreen) playerRef.current?.exitFullscreen()
+                        else playerRef.current?.requestFullscreen()
+                      }}
+                    >
+                      {fullscreen ? (
+                        <Minimize className="size-3.5" />
+                      ) : (
+                        <Maximize className="size-3.5" />
+                      )}
+                    </Button>
+                    <span className="ml-auto text-[8.5px] text-muted-foreground">
+                      Space · ←/→ 1s · J/K/L
+                    </span>
+                  </div>
                 </div>
               </Card>
               <Card className="p-2.5">
