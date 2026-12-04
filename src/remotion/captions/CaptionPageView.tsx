@@ -21,6 +21,7 @@ function pageOpacity(style: CaptionStyle, frame: number): number {
 export function CaptionPageView({ page, caption }: { page: CaptionPage; caption: CaptionStyle }) {
   const frame = useCurrentFrame()
   const { fps, height } = useVideoConfig()
+  const scale = height / 1080
   const timeMs = page.startMs + (frame / fps) * 1000
   const found = page.words.findIndex((word) => timeMs >= word.startMs && timeMs < word.endMs)
   const activeIndex =
@@ -72,18 +73,18 @@ export function CaptionPageView({ page, caption }: { page: CaptionPage; caption:
     ...(caption.background
       ? {
           backgroundColor: hexToRgba(caption.background.color, caption.background.opacity),
-          borderRadius: `${caption.background.radius}px`,
-          padding: `${caption.background.paddingY}px ${caption.background.paddingX}px`
+          borderRadius: `${caption.background.radius * scale}px`,
+          padding: `${caption.background.paddingY * scale}px ${caption.background.paddingX * scale}px`
         }
       : {}),
     ...(caption.shadow
       ? {
-          textShadow: `${caption.shadow.offsetX}px ${caption.shadow.offsetY}px ${caption.shadow.blur}px ${caption.shadow.color}`
+          textShadow: `${caption.shadow.offsetX * scale}px ${caption.shadow.offsetY * scale}px ${caption.shadow.blur * scale}px ${caption.shadow.color}`
         }
       : {}),
     ...(caption.strokeWidth > 0
       ? {
-          WebkitTextStroke: `${caption.strokeWidth}px ${caption.strokeColor}`
+          WebkitTextStroke: `${caption.strokeWidth * scale}px ${caption.strokeColor}`
         }
       : {})
   }
@@ -124,8 +125,8 @@ export function CaptionPageView({ page, caption }: { page: CaptionPage; caption:
                 transform,
                 color: isBox ? caption.textColor : color,
                 backgroundColor: isBox ? caption.activeColor : undefined,
-                borderRadius: isBox ? '10px' : undefined,
-                padding: isBox ? '0 10px' : undefined,
+                borderRadius: isBox ? `${10 * scale}px` : undefined,
+                padding: isBox ? `0 ${10 * scale}px` : undefined,
                 WebkitTextStroke: isBox ? '0px transparent' : undefined
               }}
             >

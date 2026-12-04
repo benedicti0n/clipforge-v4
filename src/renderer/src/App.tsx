@@ -18,6 +18,7 @@ import { StepTabs } from '@renderer/components/step-tabs'
 import { SourceStep } from '@renderer/steps/source/SourceStep'
 import { TranscriptionStep } from '@renderer/steps/transcription/TranscriptionStep'
 import { ClipsStep } from '@renderer/steps/clips/ClipsStep'
+import { StudioStep } from '@renderer/steps/studio/StudioStep'
 import { Button } from '@renderer/components/ui/button'
 import { Toaster } from '@renderer/components/ui/sonner'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
@@ -157,6 +158,8 @@ export default function App() {
                     <TranscriptionStep project={project} />
                   ) : activeStep === 'clips' ? (
                     <ClipsStep project={project} />
+                  ) : activeStep === 'studio' ? (
+                    <StudioStep project={project} />
                   ) : (
                     <StepPanel project={project} step={activeStep} />
                   )}

@@ -23,7 +23,10 @@ import type {
   PromptBucket,
   PromptFile,
   PromptLibrary,
-  SecretSummary
+  SecretSummary,
+  CaptionPreset,
+  ClipEditsPatch,
+  StudioState
 } from '@shared/ipc-contract'
 import { furthestUnlockedStep, nextStepId } from '@shared/project-steps'
 import { handleClipsRunEnd, mergeClipsRunList } from '@shared/clips/run-refresh'
@@ -76,6 +79,8 @@ interface AppStore {
   clipsReasoning: string
   clipsFinishReason: string | null
   clipsStreaming: boolean
+  studioState: StudioState | null
+  studioLoading: boolean
 
   boot: () => Promise<void>
   refreshProjects: () => Promise<Project[]>
@@ -120,6 +125,17 @@ interface AppStore {
   continueClipsRun: (runId: string) => Promise<boolean>
   fixupClipsRun: (runId: string) => Promise<boolean>
   selectClipsRun: (runId: string) => Promise<boolean>
+  refreshStudioState: (projectId?: string) => Promise<StudioState | null>
+  ensureStudioCuts: () => Promise<boolean>
+  recutClip: (clipId: string, paddingSec?: number) => Promise<boolean>
+  saveClipEdits: (clipId: string, patch: ClipEditsPatch) => Promise<boolean>
+  saveCaptionPreset: (input: {
+    id?: string | null
+    name: string
+    style: CaptionPreset['style']
+  }) => Promise<CaptionPreset | null>
+  deleteCaptionPreset: (id: string) => Promise<boolean>
+  setDefaultCaptionPreset: (id: string) => Promise<boolean>
   updateClip: (
     index: number,
     patch: {
@@ -217,6 +233,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   clipsReasoning: '',
   clipsFinishReason: null,
   clipsStreaming: false,
+  studioState: null,
+  studioLoading: false,
 
   boot: async () => {
     if (get().booting || get().booted) return
@@ -250,6 +268,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         activeStep,
         transcriptionOutput: null,
         clipsState: null,
+        studioState: null,
         currentClipsRunId: null,
         clipsRaw: '',
         clipsReasoning: '',
@@ -624,6 +643,119 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }
   },
 
+  refreshStudioState: async (projectId) => {
+    const id = projectId ?? get().project?.id
+    if (!id) return null
+    set({ studioLoading: true })
+    try {
+      const studioState = await call(window.api.studio.state(id))
+      set({ studioState, studioLoading: false })
+      return studioState
+    } catch (error) {
+      set({ studioLoading: false })
+      toast.error(errorMessage(error))
+      return null
+    }
+  },
+
+  ensureStudioCuts: async () => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const result = await call(window.api.studio.ensureCuts(project.id))
+      if (!result.jobId) {
+        await get().refreshStudioState(project.id)
+        return false
+      }
+      set({ currentJob: newJob(result.jobId, 'studio.cut', project.id) })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  recutClip: async (clipId, paddingSec) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const result = await call(window.api.studio.recut(project.id, clipId, paddingSec))
+      if (result.jobId) {
+        set({ currentJob: newJob(result.jobId, 'studio.cut', project.id) })
+      }
+      return result.jobId !== null
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  saveClipEdits: async (clipId, patch) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const edits = await call(window.api.studio.saveEdits(project.id, clipId, patch))
+      const current = get().studioState
+      if (current) {
+        set({
+          studioState: {
+            ...current,
+            edits: { ...current.edits, [clipId]: edits }
+          }
+        })
+      }
+      await get().refreshProject(project.id)
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  saveCaptionPreset: async (input) => {
+    try {
+      const preset = await call(window.api.studio.savePreset(input))
+      await get().refreshStudioState()
+      toast.success(`Saved “${preset.name}”`)
+      return preset
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return null
+    }
+  },
+
+  deleteCaptionPreset: async (id) => {
+    try {
+      const presets = await call(window.api.studio.deletePreset(id))
+      const current = get().studioState
+      if (current) {
+        set({
+          studioState: {
+            ...current,
+            presets,
+            defaultPresetId: current.defaultPresetId === id ? 'bold-pop' : current.defaultPresetId
+          }
+        })
+      }
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  setDefaultCaptionPreset: async (id) => {
+    try {
+      const presets = await call(window.api.studio.setDefaultPreset(id))
+      const current = get().studioState
+      if (current) set({ studioState: { ...current, presets, defaultPresetId: id } })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
   updateClip: async (index, patch) => {
     const project = get().project
     if (!project) return false
@@ -724,6 +856,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         activeStep: furthestUnlockedStep(project.steps),
         transcriptionOutput: null,
         clipsState: null,
+        studioState: null,
         currentClipsRunId: null,
         clipsRaw: '',
         clipsReasoning: '',
@@ -746,6 +879,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         activeStep: furthestUnlockedStep(project.steps),
         transcriptionOutput: null,
         clipsState: null,
+        studioState: null,
         currentClipsRunId: null,
         clipsRaw: '',
         clipsReasoning: '',
@@ -786,6 +920,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         activeStep: 'source',
         transcriptionOutput: null,
         clipsState: null,
+        studioState: null,
         currentClipsRunId: null,
         clipsRaw: '',
         clipsReasoning: '',
@@ -1186,6 +1321,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         const isYtdlp = event.type.startsWith('ytdlp.')
         const isWhisper = event.type.startsWith('whisper.')
         const isClips = event.type === 'clips.llm'
+        const isStudio = event.type === 'studio.cut'
         if (event.status === 'failed') {
           toast.error(event.error?.message ?? 'Job failed')
           set({ logsOpen: true })
@@ -1198,6 +1334,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
             toast.success('Whisper model downloaded')
           else if (event.type === 'whisper.transcribe') toast.success('Transcription ready')
           else if (isClips) toast.success('Clips ready')
+          else if (isStudio) toast.success('Clips cut')
           else toast.success('Job finished')
         } else if (event.status === 'cancelled') {
           toast.message('Job cancelled')
@@ -1262,6 +1399,21 @@ export const useAppStore = create<AppStore>()((set, get) => ({
               void get().refreshClipsRuns(projectId)
             }
           })
+        }
+
+        if (isStudio) {
+          const projectId = next.projectId ?? get().project?.id ?? undefined
+          if (
+            event.status === 'done' ||
+            event.status === 'failed' ||
+            event.status === 'cancelled'
+          ) {
+            set({ studioLoading: false })
+            void get().refreshStudioState(projectId)
+          }
+          if (event.status === 'done') {
+            void get().refreshProject(projectId)
+          }
         }
       }
       return
