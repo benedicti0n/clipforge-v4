@@ -26,6 +26,7 @@ import type {
   SecretSummary
 } from '@shared/ipc-contract'
 import { furthestUnlockedStep, nextStepId } from '@shared/project-steps'
+import { handleClipsRunEnd, mergeClipsRunList } from '@shared/clips/run-refresh'
 import { call } from '@renderer/lib/api'
 import { errorMessage } from '@renderer/lib/format'
 import { applyTheme } from '@renderer/lib/theme'
@@ -511,9 +512,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     if (!id) return
     try {
       const state = await call(window.api.clips.state(id))
-      const current = get().clipsState
-      if (!current) return
-      set({ clipsState: { ...current, runs: state.runs } })
+      const merged = mergeClipsRunList(get().clipsState, state.runs)
+      if (merged) set({ clipsState: merged })
     } catch {
       // The next full state refresh will pick up the run list.
     }
@@ -1252,19 +1252,16 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
         if (isClips) {
           const projectId = next.projectId ?? get().project?.id ?? undefined
-          if (
-            event.status === 'done' ||
-            event.status === 'failed' ||
-            event.status === 'cancelled'
-          ) {
-            set({ clipsStreaming: false })
-          }
-          if (event.status === 'done') {
-            void get().refreshClipsState(projectId)
-            void get().refreshProject(projectId)
-          } else if (event.status === 'failed' || event.status === 'cancelled') {
-            void get().refreshClipsRuns(projectId)
-          }
+          handleClipsRunEnd(event.status, {
+            stopStreaming: () => set({ clipsStreaming: false }),
+            onDone: () => {
+              void get().refreshClipsState(projectId)
+              void get().refreshProject(projectId)
+            },
+            onFailure: () => {
+              void get().refreshClipsRuns(projectId)
+            }
+          })
         }
       }
       return

@@ -1,16 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ClipsRunSummary, ClipsState } from '@shared/clips/schema'
-
-vi.mock('sonner', () => ({
-  toast: {
-    success: vi.fn(),
-    error: vi.fn(),
-    message: vi.fn(),
-    warning: vi.fn()
-  }
-}))
-
-import { useAppStore } from '@renderer/stores/app-store'
+import { handleClipsRunEnd, mergeClipsRunList } from '@shared/clips/run-refresh'
 
 function runSummary(id: string): ClipsRunSummary {
   return {
@@ -25,72 +15,61 @@ function runSummary(id: string): ClipsRunSummary {
     origin: 'openrouter',
     costUsd: 0.0001,
     durationMs: 10,
-    clipCount: 1
+    clipCount: 1,
+    finishReason: 'stop'
   }
 }
 
-function clipsState(runs: ClipsRunSummary[]): ClipsState {
+function clipsState(): ClipsState {
   return {
     clips: [],
     meta: { runId: null, items: [] },
     runId: null,
     run: null,
-    runs
+    runs: [runSummary('old-run')]
   }
 }
 
-function resetStore(runs: ClipsRunSummary[]): void {
-  useAppStore.setState({
-    project: { id: 'proj1', name: 'Test' } as never,
-    currentJob: {
-      id: 'job1',
-      type: 'clips.llm',
-      projectId: 'proj1',
-      status: 'running',
-      progress: 0.5,
-      logs: [],
-      error: null
-    },
-    clipsState: clipsState(runs),
-    clipsRaw: 'live raw response',
-    currentClipsRunId: 'live-run',
-    clipsStreaming: true
-  })
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
-
 describe('clips run history refresh (R3.1)', () => {
-  it.each(['failed', 'cancelled'] as const)(
-    'refreshes the run list when a clips job ends as %s',
-    async (status) => {
-      const refreshed = clipsState([runSummary('saved-run')])
-      vi.stubGlobal('window', {
-        api: {
-          clips: {
-            state: vi.fn(async () => ({ ok: true, data: refreshed }))
-          }
-        }
-      })
-      resetStore([runSummary('old-run')])
-
-      useAppStore.getState().handleJobEvent({
-        kind: 'status',
-        jobId: 'job1',
-        type: 'clips.llm',
-        status,
-        error: status === 'failed' ? { code: 'PARSE', message: 'bad response' } : null,
-        at: new Date().toISOString()
-      } as never)
-
-      await vi.waitFor(() => {
-        expect(useAppStore.getState().clipsState?.runs.map((run) => run.id)).toEqual(['saved-run'])
-      })
-      expect(useAppStore.getState().clipsRaw).toBe('live raw response')
-      expect(useAppStore.getState().currentClipsRunId).toBe('live-run')
-      expect(useAppStore.getState().clipsStreaming).toBe(false)
+  it.each(['done', 'failed', 'cancelled'])(
+    'dispatches a refresh when a run ends as %s',
+    (status) => {
+      const actions = {
+        stopStreaming: vi.fn(),
+        onDone: vi.fn(),
+        onFailure: vi.fn()
+      }
+      handleClipsRunEnd(status, actions)
+      expect(actions.stopStreaming).toHaveBeenCalledOnce()
+      if (status === 'done') {
+        expect(actions.onDone).toHaveBeenCalledOnce()
+        expect(actions.onFailure).not.toHaveBeenCalled()
+      } else {
+        expect(actions.onFailure).toHaveBeenCalledOnce()
+        expect(actions.onDone).not.toHaveBeenCalled()
+      }
     }
   )
+
+  it.each(['queued', 'running'])('does nothing while a run is %s', (status) => {
+    const actions = {
+      stopStreaming: vi.fn(),
+      onDone: vi.fn(),
+      onFailure: vi.fn()
+    }
+    handleClipsRunEnd(status, actions)
+    expect(actions.stopStreaming).not.toHaveBeenCalled()
+    expect(actions.onDone).not.toHaveBeenCalled()
+    expect(actions.onFailure).not.toHaveBeenCalled()
+  })
+
+  it('merges only the run list into the current clips state', () => {
+    const current = clipsState()
+    const merged = mergeClipsRunList(current, [runSummary('saved-run')])
+    expect(merged?.runs.map((run) => run.id)).toEqual(['saved-run'])
+    expect(merged?.clips).toBe(current.clips)
+    expect(merged?.meta).toBe(current.meta)
+    expect(merged?.runId).toBe(current.runId)
+    expect(mergeClipsRunList(null, [])).toBeNull()
+  })
 })
