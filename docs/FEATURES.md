@@ -18,12 +18,12 @@ post captions.
 - ✅ **F0.7** Floating bottom-right buttons: open project folder, theme toggle (like v3).
 
 ## F1 — Step 1: Source
-- ⬜ **F1.1** Drag & drop or browse a local video (mp4, mov, mkv, webm). Max size shown (no hard 2 GB limit; warn above 4 GB).
-- ⬜ **F1.2** Paste a YouTube link → download best ≤1080p mp4 (video+audio merged) with yt-dlp; live progress (%, speed, ETA); cancel.
-- ⬜ **F1.3** Save YouTube metadata (title, channel, duration, thumbnail, URL) to the project.
-- ⬜ **F1.4** ffprobe the source (duration, resolution, fps, codecs); show a preview player and info card.
-- ⬜ **F1.5** Replace / remove the source (clears downstream steps after confirm).
-- ⬜ **F1.6** yt-dlp managed binary: download + "Update yt-dlp" button (YouTube breaks old versions).
+- ✅ **F1.1** Drag & drop or browse a local video (mp4, mov, mkv, webm). Max size shown (no hard 2 GB limit; warn above 4 GB).
+- ✅ **F1.2** Paste a YouTube link → download best ≤1080p mp4 (video+audio merged) with yt-dlp; live progress (%, speed, ETA); cancel.
+- ✅ **F1.3** Save YouTube metadata (title, channel, duration, thumbnail, URL) to the project.
+- ✅ **F1.4** ffprobe the source (duration, resolution, fps, codecs); show a preview player and info card.
+- ✅ **F1.5** Replace / remove the source (clears downstream steps after confirm).
+- ✅ **F1.6** yt-dlp managed binary: download + "Update yt-dlp" button (YouTube breaks old versions).
 
 ## F2 — Step 2: Transcription
 - ⬜ **F2.1** 6 Whisper model cards: Tiny 75 MB, Base 142 MB, Small 466 MB, Medium 1.5 GB, Large-V2 2.9 GB, Large-V3 2.9 GB, with speed/accuracy hint.

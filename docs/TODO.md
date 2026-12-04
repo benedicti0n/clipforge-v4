@@ -20,11 +20,11 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [x] README dev setup (Node 22, `brew install ffmpeg yt-dlp`, `xcode-select --install`)
 
 ## Phase 1 — Source
-- [ ] Drop zone + file picker; copy/reference per setting with progress for big files
-- [ ] ffprobe service + `meta.json`; info card; preview via MediaServer
-- [ ] YouTube URL validation; yt-dlp service (managed binary or Homebrew), progress parsing, cancel, metadata JSON
-- [ ] yt-dlp update button
-- [ ] Replace/remove source → confirm → reset downstream steps
+- [x] Drop zone + file picker; copy/reference per setting with progress for big files
+- [x] ffprobe service + `meta.json`; info card; preview via MediaServer
+- [x] YouTube URL validation; yt-dlp service (managed binary or Homebrew), progress parsing, cancel, metadata JSON
+- [x] yt-dlp update button
+- [x] Replace/remove source → confirm → reset downstream steps
 
 ## Phase 2 — Transcription
 - [ ] whisper.cpp install via `installWhisperCpp` (pinned version) with log streaming
