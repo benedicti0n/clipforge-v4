@@ -16,6 +16,7 @@ import { SettingsDialog } from '@renderer/components/settings-dialog'
 import { StepPanel } from '@renderer/components/step-panel'
 import { StepTabs } from '@renderer/components/step-tabs'
 import { SourceStep } from '@renderer/steps/source/SourceStep'
+import { TranscriptionStep } from '@renderer/steps/transcription/TranscriptionStep'
 import { Button } from '@renderer/components/ui/button'
 import { Toaster } from '@renderer/components/ui/sonner'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
@@ -144,6 +145,8 @@ export default function App() {
                 <div className="mx-auto w-full max-w-[1200px] px-5 pb-28 pt-5">
                   {activeStep === 'source' ? (
                     <SourceStep project={project} />
+                  ) : activeStep === 'transcription' ? (
+                    <TranscriptionStep project={project} />
                   ) : (
                     <StepPanel project={project} step={activeStep} />
                   )}

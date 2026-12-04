@@ -18,6 +18,8 @@ const JOB_LABELS: Record<string, string> = {
   'source.probe': 'Source · ffprobe',
   'ytdlp.install': 'yt-dlp · install',
   'ytdlp.update': 'yt-dlp · update',
+  'whisper.install': 'Whisper · engine build',
+  'whisper.transcribe': 'Whisper · transcription',
   'transcription.whisper': 'Transcription · whisper.cpp',
   'clips.llm': 'Clips JSON · OpenRouter'
 }
@@ -30,6 +32,13 @@ const STATUS_VARIANT: Record<JobStatus, 'default' | 'success' | 'danger' | 'warn
     failed: 'danger',
     cancelled: 'warning'
   }
+
+function jobLabel(type: string): string {
+  if (type.startsWith('whisper.model.')) {
+    return `Whisper · ${type.slice('whisper.model.'.length)} model`
+  }
+  return JOB_LABELS[type] ?? type
+}
 
 function timeOf(iso: string): string {
   const date = new Date(iso)
@@ -100,7 +109,7 @@ export function LogsDrawer() {
             )}
           </div>
           <div className="truncate text-[10px] text-muted-foreground">
-            {job ? (JOB_LABELS[job.type] ?? job.type) : 'No job yet — run the demo from Doctor'}
+            {job ? jobLabel(job.type) : 'No job yet — run the demo from Doctor'}
           </div>
         </div>
 

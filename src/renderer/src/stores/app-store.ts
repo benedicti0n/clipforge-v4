@@ -10,6 +10,10 @@ import type {
   StepId,
   StepStatus,
   Theme,
+  TranscriptionOutput,
+  WhisperLanguage,
+  WhisperModel,
+  WhisperState,
   YtdlpStatus
 } from '@shared/ipc-contract'
 import { furthestUnlockedStep, nextStepId } from '@shared/project-steps'
@@ -46,11 +50,15 @@ interface AppStore {
   doctorReport: DoctorReport | null
   doctorLoading: boolean
   ytdlpStatus: YtdlpStatus | null
+  whisperState: WhisperState | null
+  transcriptionOutput: TranscriptionOutput | null
 
   boot: () => Promise<void>
   refreshProjects: () => Promise<Project[]>
   refreshProject: (id?: string) => Promise<Project | null>
   refreshYtdlpStatus: () => Promise<YtdlpStatus | null>
+  refreshWhisperState: () => Promise<WhisperState | null>
+  refreshTranscriptionOutput: (projectId?: string) => Promise<TranscriptionOutput | null>
   createProject: (name: string) => Promise<boolean>
   openProject: (id: string) => Promise<boolean>
   renameProject: (name: string) => Promise<boolean>
@@ -62,6 +70,16 @@ interface AppStore {
   removeSource: () => Promise<boolean>
   installYtdlp: () => Promise<boolean>
   updateYtdlp: () => Promise<string | null>
+  installWhisper: () => Promise<boolean>
+  downloadWhisperModel: (model: WhisperModel) => Promise<boolean>
+  deleteWhisperModel: (model: WhisperModel) => Promise<boolean>
+  selectWhisperModel: (model: WhisperModel) => Promise<boolean>
+  setTranscriptionLanguage: (language: WhisperLanguage) => Promise<boolean>
+  startTranscription: (disableGpu?: boolean) => Promise<boolean>
+  uploadSrt: (path: string) => Promise<string[] | null>
+  removeTranscript: () => Promise<boolean>
+  exportTranscript: (format: 'txt' | 'srt') => Promise<void>
+  openModelsFolder: () => Promise<void>
   updateSettings: (patch: SettingsPatch) => Promise<boolean>
   toggleTheme: () => Promise<void>
   openProjectFolder: () => Promise<void>
@@ -105,6 +123,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   doctorReport: null,
   doctorLoading: false,
   ytdlpStatus: null,
+  whisperState: null,
+  transcriptionOutput: null,
 
   boot: async () => {
     if (get().booting || get().booted) return
@@ -128,7 +148,16 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         }
       }
 
-      set({ booting: false, booted: true, appInfo, settings, projects, project, activeStep })
+      set({
+        booting: false,
+        booted: true,
+        appInfo,
+        settings,
+        projects,
+        project,
+        activeStep,
+        transcriptionOutput: null
+      })
     } catch (error) {
       set({ booting: false, bootError: errorMessage(error) })
     }
@@ -168,6 +197,31 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }
   },
 
+  refreshWhisperState: async () => {
+    try {
+      const whisperState = await call(window.api.transcription.state())
+      set({ whisperState })
+      return whisperState
+    } catch {
+      return null
+    }
+  },
+
+  refreshTranscriptionOutput: async (projectId) => {
+    const id = projectId ?? get().project?.id
+    if (!id) {
+      set({ transcriptionOutput: null })
+      return null
+    }
+    try {
+      const transcriptionOutput = await call(window.api.transcription.output(id))
+      set({ transcriptionOutput })
+      return transcriptionOutput
+    } catch {
+      return null
+    }
+  },
+
   createProject: async (name) => {
     try {
       const project = await call(window.api.projects.create(name))
@@ -175,7 +229,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       set({
         projects,
         project,
-        activeStep: furthestUnlockedStep(project.steps)
+        activeStep: furthestUnlockedStep(project.steps),
+        transcriptionOutput: null
       })
       toast.success(`Created “${project.name}”`)
       return true
@@ -188,7 +243,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   openProject: async (id) => {
     try {
       const project = await call(window.api.projects.open(id))
-      set({ project, activeStep: furthestUnlockedStep(project.steps) })
+      set({ project, activeStep: furthestUnlockedStep(project.steps), transcriptionOutput: null })
       return true
     } catch (error) {
       toast.error(errorMessage(error))
@@ -217,7 +272,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     try {
       await call(window.api.projects.delete(project.id))
       const projects = await call(window.api.projects.list())
-      set({ project: null, projects, activeStep: 'source' })
+      set({ project: null, projects, activeStep: 'source', transcriptionOutput: null })
       toast.success(`Moved “${project.name}” to Trash`)
       return true
     } catch (error) {
@@ -324,6 +379,151 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     } catch (error) {
       toast.error(errorMessage(error))
       return null
+    }
+  },
+
+  installWhisper: async () => {
+    try {
+      const { jobId } = await call(window.api.transcription.install())
+      const existing = get().currentJob
+      set({
+        currentJob: existing?.id === jobId ? existing : newJob(jobId, 'whisper.install')
+      })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  downloadWhisperModel: async (model) => {
+    try {
+      const { jobId } = await call(window.api.transcription.downloadModel(model))
+      const existing = get().currentJob
+      set({
+        currentJob: existing?.id === jobId ? existing : newJob(jobId, `whisper.model.${model}`)
+      })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  deleteWhisperModel: async (model) => {
+    try {
+      const whisperState = await call(window.api.transcription.deleteModel(model))
+      const settings = await call(window.api.settings.get())
+      set({ whisperState, settings })
+      toast.success(`Deleted ${model}`)
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  selectWhisperModel: async (model) => {
+    try {
+      const settings = await call(window.api.transcription.selectModel(model))
+      set({ settings })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  setTranscriptionLanguage: async (language) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const updated = await call(window.api.transcription.setLanguage(project.id, language))
+      const projects = await call(window.api.projects.list())
+      set({ project: updated, projects })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  startTranscription: async (disableGpu = false) => {
+    const project = get().project
+    const settings = get().settings
+    if (!project || !settings) return false
+    try {
+      const { jobId } = await call(
+        window.api.transcription.start(
+          project.id,
+          settings.whisperModel,
+          project.transcriptionLanguage,
+          disableGpu
+        )
+      )
+      const existing = get().currentJob
+      set({
+        currentJob:
+          existing?.id === jobId
+            ? { ...existing, projectId: project.id }
+            : newJob(jobId, 'whisper.transcribe', project.id)
+      })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  uploadSrt: async (path) => {
+    const project = get().project
+    if (!project) return null
+    try {
+      const result = await call(window.api.transcription.uploadSrt(project.id, path))
+      const projects = await call(window.api.projects.list())
+      set({ project: result.project, projects })
+      await get().refreshTranscriptionOutput(project.id)
+      toast.success('SRT uploaded — caption timing is approximate')
+      return result.warnings
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return null
+    }
+  },
+
+  removeTranscript: async () => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const updated = await call(window.api.transcription.remove(project.id))
+      const projects = await call(window.api.projects.list())
+      set({ project: updated, projects, transcriptionOutput: null })
+      toast.success('Transcript removed')
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  exportTranscript: async (format) => {
+    const project = get().project
+    if (!project) return
+    try {
+      const result = await call(window.api.transcription.export(project.id, format))
+      if (result.saved && result.path) {
+        toast.success(`Saved ${format.toUpperCase()} transcript`, { description: result.path })
+      }
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  },
+
+  openModelsFolder: async () => {
+    try {
+      await call(window.api.transcription.revealModels())
+    } catch (error) {
+      toast.error(errorMessage(error))
     }
   },
 
@@ -471,6 +671,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       if (current && sameJob) {
         const isSource = event.type.startsWith('source.')
         const isYtdlp = event.type.startsWith('ytdlp.')
+        const isWhisper = event.type.startsWith('whisper.')
         if (event.status === 'failed') {
           toast.error(event.error?.message ?? 'Job failed')
           set({ logsOpen: true })
@@ -478,6 +679,10 @@ export const useAppStore = create<AppStore>()((set, get) => ({
           if (event.type === 'demo.sleep') toast.success('Demo job finished')
           else if (isSource) toast.success('Source ready')
           else if (isYtdlp) toast.success('yt-dlp updated')
+          else if (event.type === 'whisper.install') toast.success('Whisper engine installed')
+          else if (event.type.startsWith('whisper.model.'))
+            toast.success('Whisper model downloaded')
+          else if (event.type === 'whisper.transcribe') toast.success('Transcription ready')
           else toast.success('Job finished')
         } else if (event.status === 'cancelled') {
           toast.message('Job cancelled')
@@ -502,6 +707,32 @@ export const useAppStore = create<AppStore>()((set, get) => ({
               })
           }
           void get().refreshYtdlpStatus()
+        }
+
+        if (isWhisper) {
+          const projectId = next.projectId ?? get().project?.id ?? undefined
+          if (event.type === 'whisper.transcribe') {
+            void get().refreshProject(projectId)
+            void get().refreshTranscriptionOutput(projectId)
+          }
+          void (async () => {
+            const state = await get().refreshWhisperState()
+            if (event.status === 'done' && event.type.startsWith('whisper.model.') && state) {
+              const downloaded = event.type.slice('whisper.model.'.length) as WhisperModel
+              const preferred = get().settings?.whisperModel
+              const preferredCached = state.models.some(
+                (model) => model.id === preferred && model.cached
+              )
+              if (!preferredCached) {
+                try {
+                  const settings = await call(window.api.transcription.selectModel(downloaded))
+                  set({ settings })
+                } catch {
+                  // The UI can still select a cached model manually.
+                }
+              }
+            }
+          })()
         }
       }
       return
