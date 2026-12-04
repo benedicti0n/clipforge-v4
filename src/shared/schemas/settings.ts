@@ -20,7 +20,8 @@ export const SettingsSchema = z.object({
   whisperModel: WhisperModelSchema.default('base'),
   keepAudio: z.boolean().default(false),
   openrouterModel: z.string().nullable().default(null),
-  favoriteOpenRouterModels: z.array(z.string()).default([])
+  favoriteOpenRouterModels: z.array(z.string()).default([]),
+  defaultCaptionPresetId: z.string().min(1).default('bold-pop')
 })
 
 export const SettingsPatchSchema = z.object({
@@ -33,7 +34,8 @@ export const SettingsPatchSchema = z.object({
   whisperModel: WhisperModelSchema.optional(),
   keepAudio: z.boolean().optional(),
   openrouterModel: z.string().nullable().optional(),
-  favoriteOpenRouterModels: z.array(z.string()).optional()
+  favoriteOpenRouterModels: z.array(z.string()).optional(),
+  defaultCaptionPresetId: z.string().min(1).optional()
 })
 
 export type Settings = z.infer<typeof SettingsSchema>

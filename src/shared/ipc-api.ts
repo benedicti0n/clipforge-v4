@@ -22,7 +22,12 @@ import type {
   OpenRouterModels,
   PromptBucket,
   PromptFile,
-  PromptLibrary
+  PromptLibrary,
+  CaptionPreset,
+  ClipEdits,
+  ClipEditsPatch,
+  StudioCutResult,
+  StudioState
 } from './ipc-contract'
 
 export interface PickFolderInput {
@@ -132,6 +137,19 @@ export interface ClipForgeApi {
     remove(projectId: string): Result<ClipsState>
     export(projectId: string): Result<{ saved: boolean; path: string | null }>
     onEvent(callback: (event: ClipsStreamEvent) => void): () => void
+  }
+  readonly studio: {
+    state(projectId: string): Result<StudioState>
+    ensureCuts(projectId: string): Result<StudioCutResult>
+    recut(projectId: string, clipId: string, paddingSec?: number): Result<StudioCutResult>
+    saveEdits(projectId: string, clipId: string, patch: ClipEditsPatch): Result<ClipEdits>
+    savePreset(input: {
+      id?: string | null
+      name: string
+      style: import('./schemas/studio').CaptionStyle
+    }): Result<CaptionPreset>
+    deletePreset(id: string): Result<CaptionPreset[]>
+    setDefaultPreset(id: string): Result<CaptionPreset[]>
   }
   readonly openrouter: {
     models(force?: boolean): Result<OpenRouterModels>

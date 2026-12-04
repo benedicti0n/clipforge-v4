@@ -11,6 +11,7 @@ export interface AppPaths {
   promptsDir: string
   watermarksDir: string
   thumbnailsDir: string
+  captionPresetsDir: string
   cacheDir: string
   remotionBundleDir: string
   settingsFile: string
@@ -43,6 +44,7 @@ export function buildAppPaths({ homeDir, appDataDir }: PathInputs): AppPaths {
     promptsDir: join(userDataDir, 'prompts'),
     watermarksDir: join(userDataDir, 'watermarks'),
     thumbnailsDir: join(userDataDir, 'thumbnails'),
+    captionPresetsDir: join(userDataDir, 'caption-presets'),
     cacheDir: join(userDataDir, 'cache'),
     remotionBundleDir: join(userDataDir, 'remotion-bundle'),
     settingsFile: join(userDataDir, 'settings.json'),
@@ -60,6 +62,7 @@ export async function ensureAppPaths(paths: AppPaths): Promise<void> {
     paths.promptsDir,
     paths.watermarksDir,
     paths.thumbnailsDir,
+    paths.captionPresetsDir,
     paths.cacheDir,
     paths.remotionBundleDir
   ]

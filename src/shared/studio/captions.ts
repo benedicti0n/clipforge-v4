@@ -1,6 +1,8 @@
 import { createTikTokStyleCaptions } from '@remotion/captions'
 import type { Word } from '../schemas/transcription'
 
+export type WordWithIndex = Word & { index?: number }
+
 export interface CaptionWord extends Word {
   index: number
 }
@@ -13,21 +15,24 @@ export interface CaptionPage {
 }
 
 /** Words that overlap the clip, shifted so 0 ms is the clip start. */
-export function wordsForClip(words: Word[], clipStartMs: number, clipEndMs: number): Word[] {
+export function wordsForClip<T extends Word>(
+  words: T[],
+  clipStartMs: number,
+  clipEndMs: number
+): T[] {
   const durationMs = clipEndMs - clipStartMs
   return words
     .filter((word) => word.endMs > clipStartMs && word.startMs < clipEndMs)
     .map((word) => ({
-      text: word.text,
+      ...word,
       startMs: Math.max(0, word.startMs - clipStartMs),
-      endMs: Math.min(durationMs, word.endMs - clipStartMs),
-      confidence: word.confidence
+      endMs: Math.min(durationMs, word.endMs - clipStartMs)
     }))
     .filter((word) => word.endMs > word.startMs)
 }
 
 /** Every word except the first gets exactly one leading space. */
-export function normalizeCaptionTexts(words: Word[]): Word[] {
+export function normalizeCaptionTexts<T extends Word>(words: T[]): T[] {
   return words.map((word, index) => {
     const text = word.text.trim()
     return { ...word, text: index === 0 ? text : ` ${text}` }
@@ -36,17 +41,18 @@ export function normalizeCaptionTexts(words: Word[]): Word[] {
 
 /** Applies per-word text edits keyed by the word's index inside the clip. */
 export function applyCaptionTextOverrides(
-  words: Word[],
+  words: WordWithIndex[],
   overrides: Record<string, string>
-): Word[] {
+): WordWithIndex[] {
   const replaced = words.map((word, index) => {
-    const override = overrides[String(index)]
+    const key = String(word.index ?? index)
+    const override = overrides[key]
     return override === undefined ? word : { ...word, text: override }
   })
   return normalizeCaptionTexts(replaced)
 }
 
-function manualPages(words: Word[], maxWords: number, combineMs: number): CaptionPage[] {
+function manualPages(words: WordWithIndex[], maxWords: number, combineMs: number): CaptionPage[] {
   const pages: CaptionPage[] = []
   let page: CaptionWord[] = []
   const flush = (): void => {
@@ -62,7 +68,7 @@ function manualPages(words: Word[], maxWords: number, combineMs: number): Captio
   words.forEach((word, index) => {
     const pageStart = page[0]?.startMs ?? word.startMs
     if (page.length >= maxWords || word.startMs - pageStart > combineMs) flush()
-    page.push({ ...word, index })
+    page.push({ ...word, index: word.index ?? index })
   })
   flush()
   return pages
@@ -73,7 +79,7 @@ function manualPages(words: Word[], maxWords: number, combineMs: number): Captio
  * longer than the preset's word limit. Word indices stay stable for text edits.
  */
 export function buildCaptionPages(
-  words: Word[],
+  words: WordWithIndex[],
   maxWords: number,
   combineMs: number
 ): CaptionPage[] {
@@ -96,15 +102,15 @@ export function buildCaptionPages(
         const chunk = page.tokens.slice(start, start + limit)
         if (chunk.length === 0) continue
         const pageWords: CaptionWord[] = chunk.map((token) => {
-          const index = cursor
+          const position = cursor
           cursor += 1
-          const source = normalized[index]
+          const source = normalized[position]
           return {
             text: token.text,
             startMs: token.fromMs,
             endMs: token.toMs,
             confidence: source?.confidence ?? null,
-            index
+            index: source?.index ?? position
           }
         })
         result.push({

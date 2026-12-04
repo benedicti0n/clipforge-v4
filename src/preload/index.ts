@@ -127,6 +127,17 @@ const api: ClipForgeApi = {
       }
     }
   },
+  studio: {
+    state: (projectId) => invoke(IPC.studioState, { projectId }),
+    ensureCuts: (projectId) => invoke(IPC.studioEnsureCuts, { projectId }),
+    recut: (projectId, clipId, paddingSec) =>
+      invoke(IPC.studioRecut, { projectId, clipId, paddingSec }),
+    saveEdits: (projectId, clipId, patch) =>
+      invoke(IPC.studioSaveEdits, { projectId, clipId, patch }),
+    savePreset: (preset) => invoke(IPC.studioSavePreset, { preset }),
+    deletePreset: (id) => invoke(IPC.studioDeletePreset, { id }),
+    setDefaultPreset: (id) => invoke(IPC.studioSetDefaultPreset, { id })
+  },
   openrouter: {
     models: (force) => invoke(IPC.openrouterModels, { force }),
     testKey: () => invoke(IPC.openrouterTestKey, undefined),

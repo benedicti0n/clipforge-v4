@@ -7,6 +7,8 @@ import { JobManager } from './jobs/job-manager'
 import { MediaServer } from './media-server'
 import { buildAppPaths, ensureAppPaths } from './paths'
 import { ClipsService } from './services/clips'
+import { CutterService } from './services/cutter'
+import { StudioService } from './services/studio'
 import { findPromptsDir, PromptStore } from './services/prompt-store'
 import { OpenRouterClient } from './services/openrouter'
 import { SourceService } from './services/source'
@@ -112,6 +114,16 @@ async function bootstrap(): Promise<void> {
       mainWindow.webContents.send(IPC.clipsEvent, event)
     }
   })
+  const cutter = new CutterService({ userDataDir: paths.userDataDir, settings })
+  const studio = new StudioService({
+    userDataDir: paths.userDataDir,
+    settings,
+    projects,
+    clips,
+    cutter,
+    jobs,
+    presetsDir: paths.captionPresetsDir
+  })
 
   registerIpcHandlers({
     paths,
@@ -126,6 +138,7 @@ async function bootstrap(): Promise<void> {
     clips,
     openrouter,
     prompts,
+    studio,
     isDev
   })
 

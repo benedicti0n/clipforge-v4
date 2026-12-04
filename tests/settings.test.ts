@@ -32,7 +32,8 @@ describe('SettingsSchema defaults', () => {
       whisperModel: 'base',
       keepAudio: false,
       openrouterModel: null,
-      favoriteOpenRouterModels: []
+      favoriteOpenRouterModels: [],
+      defaultCaptionPresetId: 'bold-pop'
     })
   })
 

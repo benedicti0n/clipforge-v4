@@ -115,6 +115,15 @@ export const ClipEditsSchema = z.object({
 export type ClipEdits = z.infer<typeof ClipEditsSchema>
 export type ClipTrim = z.infer<typeof ClipTrimSchema>
 
+export const ClipEditsPatchSchema = z.object({
+  presetId: z.string().min(1).optional(),
+  styleOverrides: CaptionStylePatchSchema.optional(),
+  textOverrides: z.record(z.string(), z.string()).optional(),
+  trim: ClipTrimSchema.nullable().optional()
+})
+
+export type ClipEditsPatch = z.infer<typeof ClipEditsPatchSchema>
+
 export const CaptionOverridesSchema = z.object({
   style: CaptionStylePatchSchema,
   text: z.record(z.string(), z.string())
@@ -122,15 +131,22 @@ export const CaptionOverridesSchema = z.object({
 
 export type CaptionOverrides = z.infer<typeof CaptionOverridesSchema>
 
+export const StudioWordSchema = WordSchema.extend({
+  index: z.number().int().nonnegative()
+})
+
+export type StudioWord = z.infer<typeof StudioWordSchema>
+
 export const StudioClipSchema = z.object({
   id: z.string(),
   index: z.number().int().nonnegative(),
   selected: z.boolean(),
   clip: ClipContractSchema,
+  words: z.array(StudioWordSchema),
   cut: CutInfoSchema.nullable(),
   cutState: ClipCutStateSchema,
   cutError: z.string().nullable(),
-  thumbnailUrl: z.string().nullable()
+  thumbnailPath: z.string().nullable()
 })
 
 export type StudioClip = z.infer<typeof StudioClipSchema>

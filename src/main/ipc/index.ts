@@ -31,6 +31,7 @@ import type { WhisperService } from '../services/whisper'
 import type { ClipsService } from '../services/clips'
 import type { OpenRouterClient } from '../services/openrouter'
 import type { PromptStore } from '../services/prompt-store'
+import type { StudioService } from '../services/studio'
 
 export interface IpcServices {
   paths: AppPaths
@@ -45,6 +46,7 @@ export interface IpcServices {
   clips: ClipsService
   openrouter: OpenRouterClient
   prompts: PromptStore
+  studio: StudioService
   isDev: boolean
 }
 
@@ -75,6 +77,7 @@ export function registerIpcHandlers(services: IpcServices): void {
     clips,
     openrouter,
     prompts,
+    studio,
     paths,
     isDev
   } = services
@@ -211,6 +214,14 @@ export function registerIpcHandlers(services: IpcServices): void {
         content
       )
     },
+    'studio:state': async (input) => studio.getState(input.projectId),
+    'studio:ensureCuts': async (input) => studio.ensureCuts(input.projectId),
+    'studio:recut': async (input) => studio.recut(input.projectId, input.clipId, input.paddingSec),
+    'studio:saveEdits': async (input) =>
+      studio.saveEdits(input.projectId, input.clipId, input.patch),
+    'studio:savePreset': async (input) => studio.savePreset(input.preset),
+    'studio:deletePreset': async (input) => studio.deletePreset(input.id),
+    'studio:setDefaultPreset': async (input) => studio.setDefaultPreset(input.id),
     'openrouter:models': async (input) => openrouter.getModels(input.force ?? false),
     'openrouter:testKey': async () => {
       const active = await secrets.getActive()

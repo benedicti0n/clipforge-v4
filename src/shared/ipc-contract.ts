@@ -29,6 +29,14 @@ import {
   WhisperStateSchema
 } from './schemas/transcription'
 import { SettingsPatchSchema, SettingsSchema } from './schemas/settings'
+import {
+  CaptionPresetInputSchema,
+  CaptionPresetSchema,
+  ClipEditsPatchSchema,
+  ClipEditsSchema,
+  StudioCutResultSchema,
+  StudioStateSchema
+} from './schemas/studio'
 
 const invoke = <I extends z.ZodType, O extends z.ZodType>(input: I, output: O) => ({
   kind: 'invoke' as const,
@@ -206,6 +214,31 @@ export const ipcContract = {
   ),
   [IPC.promptsDelete]: invoke(zod.object({ id: zod.string().min(1) }), PromptLibrarySchema),
   [IPC.promptsImport]: invoke(zod.object({ path: zod.string().min(1) }), PromptFileSchema),
+  [IPC.studioState]: invoke(SourceProjectIdSchema, StudioStateSchema),
+  [IPC.studioEnsureCuts]: invoke(SourceProjectIdSchema, StudioCutResultSchema),
+  [IPC.studioRecut]: invoke(
+    SourceProjectIdSchema.extend({
+      clipId: zod.string().min(1),
+      paddingSec: zod.number().min(0).max(60).optional()
+    }),
+    StudioCutResultSchema
+  ),
+  [IPC.studioSaveEdits]: invoke(
+    SourceProjectIdSchema.extend({ clipId: zod.string().min(1), patch: ClipEditsPatchSchema }),
+    ClipEditsSchema
+  ),
+  [IPC.studioSavePreset]: invoke(
+    zod.object({ preset: CaptionPresetInputSchema }),
+    CaptionPresetSchema
+  ),
+  [IPC.studioDeletePreset]: invoke(
+    zod.object({ id: zod.string().min(1) }),
+    zod.array(CaptionPresetSchema)
+  ),
+  [IPC.studioSetDefaultPreset]: invoke(
+    zod.object({ id: zod.string().min(1) }),
+    zod.array(CaptionPresetSchema)
+  ),
   [IPC.clipsEvent]: { kind: 'event' as const, payload: ClipsStreamEventSchema },
   [IPC.jobsStartDemo]: invoke(zod.void(), zod.object({ jobId: zod.string() })),
   [IPC.jobsCancel]: invoke(ProjectIdSchema, zod.object({ cancelled: zod.boolean() })),
@@ -278,4 +311,14 @@ export type {
   PromptLibrary,
   PromptSummary
 } from './clips/schema'
+export type {
+  CaptionPreset,
+  CaptionStyle,
+  ClipEdits,
+  ClipEditsPatch,
+  CutInfo,
+  StudioClip,
+  StudioCutResult,
+  StudioState
+} from './schemas/studio'
 export type { StepId, StepState, StepStatus } from './project-steps'
