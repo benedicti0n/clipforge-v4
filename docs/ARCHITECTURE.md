@@ -245,9 +245,10 @@ App-only fields (`id`, `index`, `selected`, `warnings`) live in a wrapper, so th
 
 ## 9. Clip Studio (Remotion)
 
-**Cutting.** After clips.json is accepted, a CutJob cuts every selected clip:
-`ffmpeg -ss <start-padding> -i source -t <dur+2·padding> -c:v h264_videotoolbox -b:v 12M -c:a aac -b:a 192k -movflags +faststart`
-(fallback `libx264 -crf 18 -preset veryfast`). Frame-accurate because `-ss` before `-i` with re-encode.
+**Cutting (smart cut, decided in Phase 4).** After clips.json is accepted, a CutJob stream-copies each selected clip
+(`-c copy`) starting at the last keyframe before `start − padding`, with no re-encode, so it's fast and small. The exact clip
+start is then applied in Remotion with `trimBefore = (clipStart − cutStart) × fps`. A VideoToolbox re-encode is used only
+as a fallback when stream copy fails or the codec/container isn't playable in Chromium. The only full encode happens at export.
 
 **Composition** `ClipComposition` props:
 ```ts
