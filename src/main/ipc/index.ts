@@ -1,5 +1,3 @@
-import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import {
   app,
   BrowserWindow,
@@ -20,6 +18,7 @@ import {
 } from '@shared/ipc-contract'
 import { demoSleepRunner } from '../jobs/demo-job'
 import { pickFolder } from './folder-picker'
+import { saveTranscriptFile } from './export-save'
 import type { JobManager } from '../jobs/job-manager'
 import type { MediaServer } from '../media-server'
 import type { Doctor } from '../doctor'
@@ -139,22 +138,24 @@ export function registerIpcHandlers(services: IpcServices): void {
     'transcription:export': async (input, event) => {
       const { content, fileName } = await whisper.buildExport(input.projectId, input.format)
       const parent = BrowserWindow.fromWebContents(event.sender)
-      const options = {
-        title: `Save ${input.format.toUpperCase()} transcript`,
-        defaultPath: join(app.getPath('downloads'), fileName),
-        filters: [
-          {
-            name: input.format === 'srt' ? 'SubRip subtitles' : 'Text',
-            extensions: [input.format]
-          }
-        ]
-      }
-      const result = parent
-        ? await dialog.showSaveDialog(parent, options)
-        : await dialog.showSaveDialog(options)
-      if (result.canceled || !result.filePath) return { saved: false, path: null }
-      await writeFile(result.filePath, content, 'utf8')
-      return { saved: true, path: result.filePath }
+      return saveTranscriptFile(
+        async (parentWindow, options) =>
+          parentWindow
+            ? dialog.showSaveDialog(parentWindow as BrowserWindow, options)
+            : dialog.showSaveDialog(options),
+        parent,
+        {
+          title: `Save ${input.format.toUpperCase()} transcript`,
+          defaultPath: `${app.getPath('downloads')}/${fileName}`,
+          filters: [
+            {
+              name: input.format === 'srt' ? 'SubRip subtitles' : 'Text',
+              extensions: [input.format]
+            }
+          ]
+        },
+        content
+      )
     },
     'transcription:uploadSrt': async (input) => whisper.uploadSrt(input.projectId, input.path),
     'transcription:remove': async (input) => whisper.removeTranscription(input.projectId),
