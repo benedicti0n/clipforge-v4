@@ -18,7 +18,8 @@ const PROGRESS_TEMPLATE =
 const RawFormatSchema = z
   .object({
     filesize: z.number().nullable().optional(),
-    filesize_approx: z.number().nullable().optional()
+    filesize_approx: z.number().nullable().optional(),
+    tbr: z.number().nullable().optional()
   })
   .passthrough()
 
@@ -29,9 +30,11 @@ const RawYoutubeSchema = z
     channel: z.string().optional(),
     uploader: z.string().optional(),
     duration: z.number().optional(),
+    tbr: z.number().optional(),
     thumbnail: z.string().optional(),
     webpage_url: z.string().optional(),
     filesize_approx: z.number().nullable().optional(),
+    requested_formats: z.array(RawFormatSchema).optional(),
     formats: z.array(RawFormatSchema).optional()
   })
   .passthrough()
@@ -52,15 +55,30 @@ export function parseYoutubeMetadata(raw: unknown): YoutubeMetadata {
     throw new AppError('YOUTUBE_METADATA_INVALID', 'yt-dlp returned unexpected video metadata')
   }
   const data = parsed.data
+  const requested = data.requested_formats ?? []
+  const requestedSizes = requested
+    .map((format) => format.filesize ?? format.filesize_approx)
+    .filter((size): size is number => typeof size === 'number' && size > 0)
   const formatSizes = (data.formats ?? [])
     .map((format) => format.filesize_approx ?? format.filesize ?? 0)
     .filter((size) => size > 0)
-  const filesizeApprox =
-    data.filesize_approx && data.filesize_approx > 0
-      ? data.filesize_approx
-      : formatSizes.length > 0
-        ? Math.max(...formatSizes)
-        : null
+
+  let filesizeApprox: number | null = null
+  if (requested.length > 0 && requestedSizes.length === requested.length) {
+    // Best case: yt-dlp ran with the same -f selector and reports the exact requested formats.
+    filesizeApprox = requestedSizes.reduce((sum, size) => sum + size, 0)
+  } else {
+    const requestedTbr = requested.reduce((sum, format) => sum + (format.tbr ?? 0), 0)
+    const tbr = requestedTbr > 0 ? requestedTbr : (data.tbr ?? 0)
+    if (tbr > 0 && data.duration && data.duration > 0) {
+      // kbit/s → bytes for the whole duration.
+      filesizeApprox = Math.round(((tbr * 1000) / 8) * data.duration)
+    } else if (data.filesize_approx && data.filesize_approx > 0) {
+      filesizeApprox = data.filesize_approx
+    } else if (formatSizes.length > 0) {
+      filesizeApprox = Math.max(...formatSizes)
+    }
+  }
 
   return {
     videoId: data.id,
@@ -140,7 +158,7 @@ export async function probeYoutube(
   const started = performance.now()
   const result = await runProcess(
     status.path,
-    ['-J', '--no-playlist', '--no-warnings', ref.canonicalUrl],
+    ['-f', YOUTUBE_FORMAT, '-J', '--no-playlist', '--no-warnings', ref.canonicalUrl],
     {
       signal: context.signal,
       timeoutMs: 120_000,

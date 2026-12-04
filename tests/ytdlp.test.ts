@@ -77,6 +77,40 @@ describe('YouTube metadata parser', () => {
     })
   })
 
+  it('sums the formats requested by the download selector', () => {
+    const meta = parseYoutubeMetadata({
+      id: 'dQw4w9WgXcQ',
+      duration: 117,
+      requested_formats: [
+        { format_id: '136', filesize: 2_991_122, tbr: 204.521 },
+        { format_id: '140', filesize_approx: 1_895_911, tbr: 129.526 }
+      ],
+      formats: [{ filesize_approx: 50_000_000 }]
+    })
+    expect(meta.filesizeApprox).toBe(4_887_033)
+  })
+
+  it('falls back to duration × tbr when requested sizes are missing', () => {
+    const meta = parseYoutubeMetadata({
+      id: 'dQw4w9WgXcQ',
+      duration: 100,
+      tbr: 800,
+      requested_formats: [
+        { format_id: '136', tbr: 600 },
+        { format_id: '140', tbr: 200 }
+      ]
+    })
+    expect(meta.filesizeApprox).toBe(10_000_000)
+  })
+
+  it('only uses the max format as a last resort', () => {
+    const meta = parseYoutubeMetadata({
+      id: 'dQw4w9WgXcQ',
+      formats: [{ filesize: 3_000_000 }, { filesize_approx: 4_000_000 }]
+    })
+    expect(meta.filesizeApprox).toBe(4_000_000)
+  })
+
   it('rejects unexpected metadata', () => {
     expect(() => parseYoutubeMetadata({ title: 'no id' })).toThrow('unexpected')
   })
