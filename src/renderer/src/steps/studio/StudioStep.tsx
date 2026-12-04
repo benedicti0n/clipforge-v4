@@ -63,7 +63,7 @@ function styleDiff(preset: CaptionStyle, style: CaptionStyle): Partial<CaptionSt
 }
 
 function ClipThumb({ clip }: { clip: StudioClip }) {
-  const url = useMediaUrl(clip.thumbnailPath)
+  const url = useMediaUrl(clip.thumbnailPath, clip.cut?.createdAt)
   return (
     <div className="relative h-10 w-[68px] shrink-0 overflow-hidden rounded-md border border-border/50 bg-secondary/40">
       {url ? (
@@ -151,7 +151,7 @@ export function StudioStep({ project }: StudioStepProps) {
   const width = project.source?.width ?? 1920
   const height = project.source?.height ?? 1080
   const cut = selected?.cut ?? null
-  const videoUrl = useMediaUrl(cut?.path)
+  const videoUrl = useMediaUrl(cut?.path, cut?.createdAt)
   const cutting =
     currentJob?.type === 'studio.cut' &&
     (currentJob.status === 'running' || currentJob.status === 'queued')

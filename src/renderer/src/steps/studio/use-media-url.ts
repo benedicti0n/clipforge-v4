@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { call } from '@renderer/lib/api'
 
-export function useMediaUrl(path: string | null | undefined): string | null {
+export function useMediaUrl(
+  path: string | null | undefined,
+  version?: string | null
+): string | null {
   const [resolved, setResolved] = useState<{ path: string; url: string } | null>(null)
 
   useEffect(() => {
@@ -19,5 +22,7 @@ export function useMediaUrl(path: string | null | undefined): string | null {
     }
   }, [path])
 
-  return path && resolved?.path === path ? resolved.url : null
+  if (!path || resolved?.path !== path) return null
+  if (!version) return resolved.url
+  return `${resolved.url}${resolved.url.includes('?') ? '&' : '?'}v=${encodeURIComponent(version)}`
 }
