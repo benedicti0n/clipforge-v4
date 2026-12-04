@@ -14,7 +14,16 @@ import type {
   WhisperLanguage,
   WhisperModel,
   WhisperState,
-  YtdlpStatus
+  YtdlpStatus,
+  ClipsEstimate,
+  ClipsState,
+  ClipsStreamEvent,
+  KeyTestResult,
+  OpenRouterModels,
+  PromptBucket,
+  PromptFile,
+  PromptLibrary,
+  SecretSummary
 } from '@shared/ipc-contract'
 import { furthestUnlockedStep, nextStepId } from '@shared/project-steps'
 import { call } from '@renderer/lib/api'
@@ -52,6 +61,20 @@ interface AppStore {
   ytdlpStatus: YtdlpStatus | null
   whisperState: WhisperState | null
   transcriptionOutput: TranscriptionOutput | null
+  secrets: SecretSummary[]
+  envKeyAvailable: boolean
+  keyTest: KeyTestResult | null
+  keyTesting: boolean
+  openrouterModels: OpenRouterModels | null
+  modelsLoading: boolean
+  promptLibrary: PromptLibrary | null
+  clipsState: ClipsState | null
+  clipsEstimate: ClipsEstimate | null
+  currentClipsRunId: string | null
+  clipsRaw: string
+  clipsReasoning: string
+  clipsFinishReason: string | null
+  clipsStreaming: boolean
 
   boot: () => Promise<void>
   refreshProjects: () => Promise<Project[]>
@@ -59,6 +82,59 @@ interface AppStore {
   refreshYtdlpStatus: () => Promise<YtdlpStatus | null>
   refreshWhisperState: () => Promise<WhisperState | null>
   refreshTranscriptionOutput: (projectId?: string) => Promise<TranscriptionOutput | null>
+  refreshSecrets: () => Promise<SecretSummary[]>
+  refreshEnvKeyStatus: () => Promise<boolean>
+  addSecret: (name: string, value: string) => Promise<boolean>
+  removeSecret: (name: string) => Promise<boolean>
+  setActiveSecret: (name: string) => Promise<boolean>
+  testActiveKey: () => Promise<boolean>
+  importEnvKey: () => Promise<boolean>
+  refreshOpenRouterModels: (force?: boolean) => Promise<OpenRouterModels | null>
+  toggleFavoriteModel: (modelId: string) => Promise<void>
+  refreshPromptLibrary: () => Promise<PromptLibrary | null>
+  saveCustomPrompt: (input: {
+    id?: string | null
+    name: string
+    bucket: PromptBucket
+    content: string
+  }) => Promise<PromptFile | null>
+  deleteCustomPrompt: (id: string) => Promise<boolean>
+  importPrompt: (path: string) => Promise<PromptFile | null>
+  refreshClipsState: (projectId?: string) => Promise<ClipsState | null>
+  estimateClips: (input: {
+    projectId: string
+    model: string
+    promptId: string
+    bucket: PromptBucket
+    maxClips: number
+  }) => Promise<ClipsEstimate | null>
+  startClipsRun: (input: {
+    projectId: string
+    model: string
+    promptId: string
+    bucket: PromptBucket
+    maxClips: number
+  }) => Promise<boolean>
+  continueClipsRun: (runId: string) => Promise<boolean>
+  fixupClipsRun: (runId: string) => Promise<boolean>
+  selectClipsRun: (runId: string) => Promise<boolean>
+  updateClip: (
+    index: number,
+    patch: {
+      startTime: string
+      endTime: string
+      topic: string
+      contentType: string
+      viewerValue: string
+      viralityScore: number
+      valueScore: number
+    }
+  ) => Promise<boolean>
+  setClipSelection: (indices: number[]) => Promise<boolean>
+  uploadClipsJson: (path: string, bucket: PromptBucket) => Promise<boolean>
+  removeClips: () => Promise<boolean>
+  exportClips: () => Promise<void>
+  handleClipsEvent: (event: ClipsStreamEvent) => void
   createProject: (name: string) => Promise<boolean>
   openProject: (id: string) => Promise<boolean>
   renameProject: (name: string) => Promise<boolean>
@@ -125,6 +201,20 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   ytdlpStatus: null,
   whisperState: null,
   transcriptionOutput: null,
+  secrets: [],
+  envKeyAvailable: false,
+  keyTest: null,
+  keyTesting: false,
+  openrouterModels: null,
+  modelsLoading: false,
+  promptLibrary: null,
+  clipsState: null,
+  clipsEstimate: null,
+  currentClipsRunId: null,
+  clipsRaw: '',
+  clipsReasoning: '',
+  clipsFinishReason: null,
+  clipsStreaming: false,
 
   boot: async () => {
     if (get().booting || get().booted) return
@@ -156,7 +246,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         projects,
         project,
         activeStep,
-        transcriptionOutput: null
+        transcriptionOutput: null,
+        clipsState: null,
+        currentClipsRunId: null,
+        clipsRaw: '',
+        clipsReasoning: '',
+        clipsFinishReason: null,
+        clipsStreaming: false
       })
     } catch (error) {
       set({ booting: false, bootError: errorMessage(error) })
@@ -222,6 +318,388 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }
   },
 
+  refreshSecrets: async () => {
+    try {
+      const secrets = await call(window.api.secrets.list())
+      set({ secrets })
+      return secrets
+    } catch {
+      return []
+    }
+  },
+
+  refreshEnvKeyStatus: async () => {
+    try {
+      const { available } = await call(window.api.openrouter.envStatus())
+      set({ envKeyAvailable: available })
+      return available
+    } catch {
+      return false
+    }
+  },
+
+  addSecret: async (name, value) => {
+    try {
+      const secrets = await call(window.api.secrets.add(name, value))
+      set({ secrets, keyTest: null })
+      toast.success('API key saved')
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  removeSecret: async (name) => {
+    try {
+      const secrets = await call(window.api.secrets.remove(name))
+      set({ secrets, keyTest: null })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  setActiveSecret: async (name) => {
+    try {
+      const secrets = await call(window.api.secrets.setActive(name))
+      set({ secrets, keyTest: null })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  testActiveKey: async () => {
+    set({ keyTesting: true })
+    try {
+      const keyTest = await call(window.api.openrouter.testKey())
+      set({ keyTest })
+      toast.success(`Key works${keyTest.label ? ` — ${keyTest.label}` : ''}`)
+      return true
+    } catch (error) {
+      set({ keyTest: null })
+      toast.error(errorMessage(error))
+      return false
+    } finally {
+      set({ keyTesting: false })
+    }
+  },
+
+  importEnvKey: async () => {
+    try {
+      const secrets = await call(window.api.openrouter.importEnv())
+      set({ secrets, envKeyAvailable: false })
+      toast.success('Imported OPENROUTER_API_KEY as “env”')
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  refreshOpenRouterModels: async (force = false) => {
+    set({ modelsLoading: true })
+    try {
+      const openrouterModels = await call(window.api.openrouter.models(force))
+      set({ openrouterModels })
+      return openrouterModels
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return null
+    } finally {
+      set({ modelsLoading: false })
+    }
+  },
+
+  toggleFavoriteModel: async (modelId) => {
+    const settings = get().settings
+    if (!settings) return
+    const favorites = settings.favoriteOpenRouterModels.includes(modelId)
+      ? settings.favoriteOpenRouterModels.filter((id) => id !== modelId)
+      : [...settings.favoriteOpenRouterModels, modelId]
+    try {
+      const updated = await call(
+        window.api.settings.update({ favoriteOpenRouterModels: favorites })
+      )
+      set({ settings: updated })
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  },
+
+  refreshPromptLibrary: async () => {
+    try {
+      const promptLibrary = await call(window.api.prompts.list())
+      set({ promptLibrary })
+      return promptLibrary
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return null
+    }
+  },
+
+  saveCustomPrompt: async (input) => {
+    try {
+      const prompt = await call(window.api.prompts.save(input))
+      await get().refreshPromptLibrary()
+      toast.success('Prompt saved')
+      return prompt
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return null
+    }
+  },
+
+  deleteCustomPrompt: async (id) => {
+    try {
+      const promptLibrary = await call(window.api.prompts.delete(id))
+      set({ promptLibrary })
+      toast.success('Prompt deleted')
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  importPrompt: async (path) => {
+    try {
+      const prompt = await call(window.api.prompts.import(path))
+      await get().refreshPromptLibrary()
+      toast.success(`Imported “${prompt.name}”`)
+      return prompt
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return null
+    }
+  },
+
+  refreshClipsState: async (projectId) => {
+    const id = projectId ?? get().project?.id
+    if (!id) return null
+    try {
+      const clipsState = await call(window.api.clips.state(id))
+      const current = get()
+      if (clipsState.run) {
+        set({
+          clipsState,
+          currentClipsRunId: clipsState.run.id,
+          clipsRaw: clipsState.run.rawResponse,
+          clipsReasoning: clipsState.run.reasoning,
+          clipsFinishReason: clipsState.run.finishReason
+        })
+      } else {
+        set({
+          clipsState,
+          currentClipsRunId: current.currentClipsRunId,
+          clipsRaw: current.clipsRaw,
+          clipsReasoning: current.clipsReasoning
+        })
+      }
+      return clipsState
+    } catch {
+      return null
+    }
+  },
+
+  estimateClips: async (input) => {
+    try {
+      const clipsEstimate = await call(window.api.clips.estimate(input))
+      set({ clipsEstimate })
+      return clipsEstimate
+    } catch {
+      return null
+    }
+  },
+
+  startClipsRun: async (input) => {
+    set({
+      currentClipsRunId: null,
+      clipsRaw: '',
+      clipsReasoning: '',
+      clipsFinishReason: null,
+      clipsStreaming: true
+    })
+    try {
+      const { jobId, runId } = await call(window.api.clips.start(input))
+      const existing = get().currentJob
+      set({
+        currentClipsRunId: get().currentClipsRunId ?? runId,
+        currentJob: existing?.id === jobId ? existing : newJob(jobId, 'clips.llm', input.projectId)
+      })
+      return true
+    } catch (error) {
+      set({ clipsStreaming: false })
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  continueClipsRun: async (runId) => {
+    const project = get().project
+    if (!project) return false
+    set({
+      currentClipsRunId: null,
+      clipsRaw: '',
+      clipsReasoning: '',
+      clipsFinishReason: null,
+      clipsStreaming: true
+    })
+    try {
+      const result = await call(window.api.clips.continueRun(project.id, runId))
+      const existing = get().currentJob
+      set({
+        currentClipsRunId: get().currentClipsRunId ?? result.runId,
+        currentJob:
+          existing?.id === result.jobId ? existing : newJob(result.jobId, 'clips.llm', project.id)
+      })
+      return true
+    } catch (error) {
+      set({ clipsStreaming: false })
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  fixupClipsRun: async (runId) => {
+    const project = get().project
+    if (!project) return false
+    set({
+      currentClipsRunId: null,
+      clipsRaw: '',
+      clipsReasoning: '',
+      clipsFinishReason: null,
+      clipsStreaming: true
+    })
+    try {
+      const result = await call(window.api.clips.fixup(project.id, runId))
+      const existing = get().currentJob
+      set({
+        currentClipsRunId: get().currentClipsRunId ?? result.runId,
+        currentJob:
+          existing?.id === result.jobId ? existing : newJob(result.jobId, 'clips.llm', project.id)
+      })
+      return true
+    } catch (error) {
+      set({ clipsStreaming: false })
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  selectClipsRun: async (runId) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const clipsState = await call(window.api.clips.selectRun(project.id, runId))
+      set({
+        clipsState,
+        currentClipsRunId: runId,
+        clipsRaw: clipsState.run?.rawResponse ?? '',
+        clipsReasoning: clipsState.run?.reasoning ?? '',
+        clipsFinishReason: clipsState.run?.finishReason ?? null
+      })
+      await get().refreshProject(project.id)
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  updateClip: async (index, patch) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const clipsState = await call(window.api.clips.update(project.id, index, patch))
+      set({ clipsState })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  setClipSelection: async (indices) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const clipsState = await call(window.api.clips.setSelection(project.id, indices))
+      set({ clipsState })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  uploadClipsJson: async (path, bucket) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const clipsState = await call(window.api.clips.upload(project.id, path, bucket))
+      set({ clipsState })
+      await get().refreshProject(project.id)
+      toast.success('Clips JSON uploaded')
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  removeClips: async () => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const clipsState = await call(window.api.clips.remove(project.id))
+      set({
+        clipsState,
+        clipsRaw: '',
+        clipsReasoning: '',
+        clipsFinishReason: null,
+        currentClipsRunId: null
+      })
+      await get().refreshProject(project.id)
+      toast.success('Clips removed')
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  exportClips: async () => {
+    const project = get().project
+    if (!project) return
+    try {
+      const result = await call(window.api.clips.export(project.id))
+      if (result.saved && result.path) {
+        toast.success('Saved clips.json', { description: result.path })
+      }
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  },
+
+  handleClipsEvent: (event) => {
+    const currentRun = get().currentClipsRunId
+    if (currentRun && event.runId !== currentRun) return
+    if (!currentRun) set({ currentClipsRunId: event.runId })
+    if (event.kind === 'delta') {
+      if (event.reasoning) {
+        set({ clipsReasoning: get().clipsReasoning + event.text })
+      } else {
+        set({ clipsRaw: get().clipsRaw + event.text })
+      }
+    } else if (event.kind === 'finish') {
+      set({ clipsFinishReason: event.finishReason })
+    }
+  },
+
   createProject: async (name) => {
     try {
       const project = await call(window.api.projects.create(name))
@@ -230,7 +708,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         projects,
         project,
         activeStep: furthestUnlockedStep(project.steps),
-        transcriptionOutput: null
+        transcriptionOutput: null,
+        clipsState: null,
+        currentClipsRunId: null,
+        clipsRaw: '',
+        clipsReasoning: '',
+        clipsFinishReason: null,
+        clipsStreaming: false
       })
       toast.success(`Created “${project.name}”`)
       return true
@@ -243,7 +727,17 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   openProject: async (id) => {
     try {
       const project = await call(window.api.projects.open(id))
-      set({ project, activeStep: furthestUnlockedStep(project.steps), transcriptionOutput: null })
+      set({
+        project,
+        activeStep: furthestUnlockedStep(project.steps),
+        transcriptionOutput: null,
+        clipsState: null,
+        currentClipsRunId: null,
+        clipsRaw: '',
+        clipsReasoning: '',
+        clipsFinishReason: null,
+        clipsStreaming: false
+      })
       return true
     } catch (error) {
       toast.error(errorMessage(error))
@@ -272,7 +766,18 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     try {
       await call(window.api.projects.delete(project.id))
       const projects = await call(window.api.projects.list())
-      set({ project: null, projects, activeStep: 'source', transcriptionOutput: null })
+      set({
+        project: null,
+        projects,
+        activeStep: 'source',
+        transcriptionOutput: null,
+        clipsState: null,
+        currentClipsRunId: null,
+        clipsRaw: '',
+        clipsReasoning: '',
+        clipsFinishReason: null,
+        clipsStreaming: false
+      })
       toast.success(`Moved “${project.name}” to Trash`)
       return true
     } catch (error) {
@@ -666,6 +1171,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         const isSource = event.type.startsWith('source.')
         const isYtdlp = event.type.startsWith('ytdlp.')
         const isWhisper = event.type.startsWith('whisper.')
+        const isClips = event.type === 'clips.llm'
         if (event.status === 'failed') {
           toast.error(event.error?.message ?? 'Job failed')
           set({ logsOpen: true })
@@ -677,6 +1183,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
           else if (event.type.startsWith('whisper.model.'))
             toast.success('Whisper model downloaded')
           else if (event.type === 'whisper.transcribe') toast.success('Transcription ready')
+          else if (isClips) toast.success('Clips ready')
           else toast.success('Job finished')
         } else if (event.status === 'cancelled') {
           toast.message('Job cancelled')
@@ -727,6 +1234,21 @@ export const useAppStore = create<AppStore>()((set, get) => ({
               }
             }
           })()
+        }
+
+        if (isClips) {
+          const projectId = next.projectId ?? get().project?.id ?? undefined
+          if (
+            event.status === 'done' ||
+            event.status === 'failed' ||
+            event.status === 'cancelled'
+          ) {
+            set({ clipsStreaming: false })
+          }
+          if (event.status === 'done') {
+            void get().refreshClipsState(projectId)
+            void get().refreshProject(projectId)
+          }
         }
       }
       return

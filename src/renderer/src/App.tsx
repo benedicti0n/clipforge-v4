@@ -17,6 +17,7 @@ import { StepPanel } from '@renderer/components/step-panel'
 import { StepTabs } from '@renderer/components/step-tabs'
 import { SourceStep } from '@renderer/steps/source/SourceStep'
 import { TranscriptionStep } from '@renderer/steps/transcription/TranscriptionStep'
+import { ClipsStep } from '@renderer/steps/clips/ClipsStep'
 import { Button } from '@renderer/components/ui/button'
 import { Toaster } from '@renderer/components/ui/sonner'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
@@ -88,6 +89,13 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    const unsubscribe = window.api.clips.onEvent((event) => {
+      useAppStore.getState().handleClipsEvent(event)
+    })
+    return unsubscribe
+  }, [])
+
+  useEffect(() => {
     applyTheme(theme)
   }, [theme])
 
@@ -147,6 +155,8 @@ export default function App() {
                     <SourceStep project={project} />
                   ) : activeStep === 'transcription' ? (
                     <TranscriptionStep project={project} />
+                  ) : activeStep === 'clips' ? (
+                    <ClipsStep project={project} />
                   ) : (
                     <StepPanel project={project} step={activeStep} />
                   )}
