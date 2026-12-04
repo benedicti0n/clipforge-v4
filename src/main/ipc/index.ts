@@ -17,6 +17,7 @@ import {
   type IpcResult
 } from '@shared/ipc-contract'
 import { demoSleepRunner } from '../jobs/demo-job'
+import { pickFolder } from './folder-picker'
 import type { JobManager } from '../jobs/job-manager'
 import type { MediaServer } from '../media-server'
 import type { Doctor } from '../doctor'
@@ -71,17 +72,17 @@ export function registerIpcHandlers(services: IpcServices): void {
     'settings:update': async (input) => settings.update(input),
     'settings:pickFolder': async (input, event) => {
       const parent = BrowserWindow.fromWebContents(event.sender)
-      const options = {
-        title: input.title ?? 'Choose a folder',
-        defaultPath: input.defaultPath ?? settings.get().workspaceDir,
-        properties: ['openDirectory', 'createDirectory'] as Array<
-          'openDirectory' | 'createDirectory'
-        >
-      }
-      const result = parent
-        ? await dialog.showOpenDialog(parent, options)
-        : await dialog.showOpenDialog(options)
-      return { path: result.canceled ? null : (result.filePaths[0] ?? null) }
+      return pickFolder(
+        async (parentWindow, options) => {
+          const electronOptions = { ...options, properties: [...options.properties] }
+          return parentWindow
+            ? dialog.showOpenDialog(parentWindow as BrowserWindow, electronOptions)
+            : dialog.showOpenDialog(electronOptions)
+        },
+        parent,
+        input,
+        settings.get().workspaceDir
+      )
     },
     'projects:list': async () => projects.list(),
     'projects:get': async (input) => projects.get(input.id),
