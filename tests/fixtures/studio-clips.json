@@ -1,0 +1,35 @@
+[
+  {
+    "startTime": "00:00:02,000",
+    "endTime": "00:00:32,000",
+    "totalDuration": "00:00:30,000",
+    "topic": "Creative Commons in one minute",
+    "transcriptionPart": "This video will introduce you to creative commons licenses",
+    "viralityScore": 8,
+    "valueScore": 9,
+    "contentType": "education",
+    "viewerValue": "Understand how Creative Commons licenses make copyright easier to use."
+  },
+  {
+    "startTime": "00:00:38,000",
+    "endTime": "00:01:03,000",
+    "totalDuration": "00:00:25,000",
+    "topic": "Getting permission",
+    "transcriptionPart": "When you are the copyright holder people have to ask you for permission",
+    "viralityScore": 7,
+    "valueScore": 8,
+    "contentType": "business",
+    "viewerValue": "Know when people need to ask before reusing your work."
+  },
+  {
+    "startTime": "00:01:08,000",
+    "endTime": "00:01:48,000",
+    "totalDuration": "00:00:40,000",
+    "topic": "Six Creative Commons icons",
+    "transcriptionPart": "Creative commons licenses use icons and simple language",
+    "viralityScore": 9,
+    "valueScore": 9,
+    "contentType": "education",
+    "viewerValue": "Read the six license icons and know what each one permits."
+  }
+]
