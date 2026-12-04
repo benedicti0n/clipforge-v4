@@ -41,6 +41,7 @@ export class ProjectStore {
       updatedAt: now,
       source: null,
       transcription: null,
+      transcriptionLanguage: 'auto',
       clipsRunId: null,
       uploadModeUsed: null,
       steps: createInitialSteps()
@@ -153,6 +154,44 @@ export class ProjectStore {
       source: null,
       uploadModeUsed: null,
       steps,
+      updatedAt: new Date().toISOString()
+    }
+    await this.save(updated)
+    return updated
+  }
+
+  async updateTranscription(id: string, transcription: Project['transcription']): Promise<Project> {
+    const project = await this.read(id)
+    const updated: Project = {
+      ...project,
+      transcription,
+      updatedAt: new Date().toISOString()
+    }
+    await this.save(updated)
+    return updated
+  }
+
+  async clearTranscription(id: string): Promise<Project> {
+    const project = await this.read(id)
+    const steps = applyStepStatus(project.steps, 'transcription', 'ready')
+    const updated: Project = {
+      ...project,
+      transcription: null,
+      steps,
+      updatedAt: new Date().toISOString()
+    }
+    await this.save(updated)
+    return updated
+  }
+
+  async setTranscriptionLanguage(
+    id: string,
+    language: Project['transcriptionLanguage']
+  ): Promise<Project> {
+    const project = await this.read(id)
+    const updated: Project = {
+      ...project,
+      transcriptionLanguage: language,
       updatedAt: new Date().toISOString()
     }
     await this.save(updated)

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { WhisperModelSchema } from './transcription'
 
 export const SETTINGS_SCHEMA_VERSION = 1
 
@@ -15,7 +16,9 @@ export const SettingsSchema = z.object({
   uploadMode: UploadModeSchema.default('copy'),
   cutPaddingSec: z.number().min(0).max(30).default(0),
   theme: ThemeSchema.default('dark'),
-  lastProjectId: z.string().min(1).nullable().default(null)
+  lastProjectId: z.string().min(1).nullable().default(null),
+  whisperModel: WhisperModelSchema.default('base'),
+  keepAudio: z.boolean().default(false)
 })
 
 export const SettingsPatchSchema = z.object({
@@ -24,7 +27,9 @@ export const SettingsPatchSchema = z.object({
   uploadMode: UploadModeSchema.optional(),
   cutPaddingSec: z.number().min(0).max(30).optional(),
   theme: ThemeSchema.optional(),
-  lastProjectId: z.string().min(1).nullable().optional()
+  lastProjectId: z.string().min(1).nullable().optional(),
+  whisperModel: WhisperModelSchema.optional(),
+  keepAudio: z.boolean().optional()
 })
 
 export type Settings = z.infer<typeof SettingsSchema>

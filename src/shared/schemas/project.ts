@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { STEP_IDS, STEP_STATUSES } from '../project-steps'
+import { WhisperLanguageSchema, WhisperModelSchema } from './transcription'
 
 export const StepStatusSchema = z.enum(STEP_STATUSES)
 export const StepIdSchema = z.enum(STEP_IDS)
@@ -11,15 +12,6 @@ export const StepStateSchema = z.object({
   studio: StepStatusSchema,
   captions: StepStatusSchema
 })
-
-export const WhisperModelSchema = z.enum([
-  'tiny',
-  'base',
-  'small',
-  'medium',
-  'large-v2',
-  'large-v3'
-])
 
 export const SourceSchema = z.object({
   kind: z.enum(['upload', 'youtube']),
@@ -44,7 +36,13 @@ export const TranscriptionSchema = z.object({
   language: z.union([z.string().min(1), z.literal('auto')]),
   srtPath: z.string().min(1),
   wordsPath: z.string().nullable(),
-  origin: z.enum(['whisper', 'uploaded-srt'])
+  origin: z.enum(['whisper', 'uploaded-srt']),
+  wordCount: z.number().int().nonnegative().optional(),
+  elapsedMs: z.number().nonnegative().optional(),
+  realtimeFactor: z.number().nonnegative().optional(),
+  metalLine: z.string().optional(),
+  whisperVersion: z.string().optional(),
+  approximate: z.boolean().optional()
 })
 
 export const ProjectSchema = z.object({
@@ -54,6 +52,7 @@ export const ProjectSchema = z.object({
   updatedAt: z.string().datetime(),
   source: SourceSchema.nullable(),
   transcription: TranscriptionSchema.nullable(),
+  transcriptionLanguage: WhisperLanguageSchema.default('auto'),
   clipsRunId: z.string().nullable(),
   uploadModeUsed: z.enum(['copy', 'reference']).nullable().default(null),
   steps: StepStateSchema

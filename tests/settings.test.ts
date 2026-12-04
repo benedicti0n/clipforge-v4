@@ -28,7 +28,9 @@ describe('SettingsSchema defaults', () => {
       uploadMode: 'copy',
       cutPaddingSec: 0,
       theme: 'dark',
-      lastProjectId: null
+      lastProjectId: null,
+      whisperModel: 'base',
+      keepAudio: false
     })
   })
 
