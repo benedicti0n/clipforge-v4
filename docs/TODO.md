@@ -67,4 +67,6 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [ ] Bug-fix pass from review findings; README final
 
 ## Review findings (added by Claude)
-- (none yet)
+- [x] **R0.1** MediaServer roots restricted to workspace, output, watermarks and thumbnails; secrets/settings return 403.
+- [x] **R0.2** IPC result envelopes preserved across contextBridge; renderer `call()` throws `ApiError` with code, with tests.
+- [x] **R0.3** Disk preflight (`freeBytes` + `ensureFreeSpace` → `DISK_FULL`) with tests, used by write jobs.
