@@ -296,7 +296,24 @@ creator not a brand. Editable results, copy buttons, regenerate per platform, sa
 
 ---
 
-## 12. Error handling & safety
+## 12. Apple Silicon (M1) performance
+
+The app is built for M-series Macs, M1 first. See also AGENTS.md → performance mandate.
+
+| Area | Fast path on M1 | Fallback |
+|---|---|---|
+| Binaries | arm64 Node/Electron, Homebrew `/opt/homebrew` ffmpeg & yt-dlp | — (never Rosetta) |
+| Whisper | whisper.cpp + **Metal**, flash attention, threads = 4 P-cores; optional Core ML encoder for the ANE | CPU only, with a warning |
+| Audio extract | `ffmpeg -vn -ac 1 -ar 16000 -c:a pcm_s16le` (no video decode) | — |
+| Cutting | `-hwaccel videotoolbox` decode + `h264_videotoolbox` encode | `libx264 -preset veryfast -crf 18` |
+| Remotion render | `hardwareAcceleration: 'if-possible'`, `concurrency` ≈ 4 (measured), JPEG frames, cached bundle, pre-cut inputs | software x264 |
+| Preview | Player plays the pre-cut clip (small file) over the local MediaServer | — |
+| Memory | streams only; one heavy job at a time (8–16 GB unified memory) | queue |
+| UI | virtualized transcript/clip lists, throttled job events | — |
+
+Default model suggestion on M1: **small** or **medium** for speed/accuracy balance; large-v3 for best accuracy when time allows.
+
+## 13. Error handling & safety
 
 - All IPC payloads validated with zod in main. Paths from the renderer are resolved and must stay inside the workspace,
   userData or the chosen output folder.

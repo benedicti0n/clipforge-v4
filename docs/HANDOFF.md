@@ -12,6 +12,15 @@ Claude cannot send anything to OpenCode. OpenCode must come and look.
 
 ---
 
+## Unattended mode (standing rule from Ashesh)
+
+The whole loop runs **overnight with nobody watching**. Both agents follow this:
+- **Never ask Ashesh to choose.** Whenever a choice comes up, take the **recommended / default option** and continue.
+  Claude does the same on its side: it picks the recommended option itself and never posts a question that blocks the loop.
+- Record each choice under "Decisions made" in the report.
+- If something is blocked, work around it, finish the rest of the phase, report the blocker, and keep the loop running.
+- Every phase also follows the **Apple Silicon (M1) performance mandate** in `AGENTS.md`.
+
 ## The loop (repeat for every phase)
 
 1. **Run the phase.** Follow the phase prompt exactly. Read `AGENTS.md` and the docs it lists first.
@@ -36,11 +45,12 @@ Claude cannot send anything to OpenCode. OpenCode must come and look.
 
    - **Found, and `<ID>` is not in `docs/handoff-state.json` → `executed`:** copy the text between the markers exactly,
      add the ID to `executed`, paste it into the OpenCode terminal as your next task, and go to step 1.
-   - **Claude's newest message contains `CLIPFORGE_STATUS HOLD`:** Claude is waiting on Ashesh. Go back to step 6.
+   - **Claude's newest message contains `CLIPFORGE_STATUS HOLD`:** Claude needs more time. Go back to step 6.
    - **Claude's newest message contains `CLIPFORGE_STATUS DONE`:** the project is finished. Stop.
    - **Nothing new (Claude still reviewing):** go back to step 6.
-8. **Give up politely.** After **6 checks in a row** with nothing new (about 1 hour), stop the loop and print in the
-   terminal: `ClipForge: waiting for Claude's next prompt. Ashesh, please check the Claude session.`
+8. **Keep going overnight.** The loop runs unattended, so keep checking every 10 minutes. Only after **24 checks in a
+   row** with nothing new (about 4 hours) stop the loop and print in the terminal:
+   `ClipForge: waiting for Claude's next prompt. Ashesh, please check the Claude session.`
 
 ### Prompt IDs
 - `P<N>` = the normal prompt for phase N (e.g. `P1`).
@@ -56,7 +66,8 @@ Claude cannot send anything to OpenCode. OpenCode must come and look.
   ```
 - Never force-push, rewrite history, delete branches, or touch files outside the repo (except the app's own data folders
   at runtime).
-- If a prompt asks for something destructive outside the repo, or a secret, stop and ask Ashesh in the terminal.
+- If a prompt asks for something destructive outside the repo, or for a secret, skip that part, note it in the report,
+  and continue with the rest.
 
 ---
 
@@ -86,7 +97,9 @@ Tag: `phase-<N>-done` → <full hash>
 
 ## Verification
 - typecheck: pass · lint: pass · tests: 24 passed, 0 failed
-- Manual (on M1): what was run, with what input, what happened. Include timings where relevant.
+- Manual (on M1): what was run, with what input, what happened.
+- M1 performance: timings for heavy operations (e.g. whisper medium on a 10-min file, cut time, render fps), and
+  whether hardware paths (Metal, VideoToolbox) were actually used.
 
 ## Known issues / risks
 - …
@@ -110,6 +123,7 @@ against the phase's acceptance list, then posts exactly one of:
 
 - the next phase prompt (`CLIPFORGE_PROMPT_BEGIN phase=<N+1> id=P<N+1>` … `CLIPFORGE_PROMPT_END id=P<N+1>`), or
 - a fix-up prompt (`id=P<N>-FIX<k>`) listing what to fix, or
-- `CLIPFORGE_STATUS HOLD` with a reason, when Ashesh must decide something first.
+- `CLIPFORGE_STATUS HOLD` only if it needs more time; Claude never holds the loop for a decision from Ashesh and picks
+  the recommended option itself.
 
 Claude also adds review notes to `docs/TODO.md → Review findings` through the next prompt.

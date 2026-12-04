@@ -3,6 +3,15 @@ CLIPFORGE_PROMPT_BEGIN phase=0 id=P0
 You are OpenCode, building **ClipForge v4** in this repository (github.com/benedicti0n/clipforge-v4) on a Mac M1.
 This is **Phase 0 — Foundations**. A Claude planning session wrote the plan and will review your work.
 
+## Standing rules (apply to this and every phase)
+- **Unattended overnight run.** Ashesh is not present. Never ask Ashesh to choose anything. When any choice comes up
+  (library, approach, scaffold or installer question), take the **recommended / default option** and continue; use
+  non-interactive flags (`--yes`, `-y`). Log each choice under "Decisions made" in the report. If something is blocked,
+  work around it, finish the rest, report the blocker, and keep the loop going.
+- **Apple Silicon (M1) performance mandate** from `AGENTS.md`: arm64 native, Metal for whisper, VideoToolbox for video,
+  tuned Remotion concurrency, low memory use. For Phase 0: make sure Node and Electron run as arm64
+  (`node -p process.arch` must print `arm64`) and report it.
+
 ## 0. Before you write code
 1. `git pull` on `main`. Read, in this order: `AGENTS.md`, `docs/HANDOFF.md`, `docs/ARCHITECTURE.md`,
    `docs/FEATURES.md` (F0.x), `docs/ROADMAP.md` (Phase 0 row), `docs/TODO.md` (Phase 0 list).
@@ -91,7 +100,8 @@ Replace README.md with: what ClipForge is (2–3 lines), requirements (macOS App
 2. Tag the final commit `phase-0-done` and push the tag.
 3. Write `docs/reports/PHASE_0_REPORT.md` with the template in HANDOFF.md (summary, implemented by feature ID,
    not done, **all commit hashes**, key files, verification results with real numbers, known issues, decisions,
-   questions, dependency versions incl. Electron/React/Vite/Tailwind). Commit and push it.
+   questions, dependency versions incl. Electron/React/Vite/Tailwind, and `process.arch` of Node and Electron).
+   Commit and push it.
 4. Update `docs/handoff-state.json` (`lastReportPhase: 0`, `lastReportAt` = now, UTC ISO).
 5. Using the OpenCode browser extension, open the ClipForge v4 Claude session and post the full report as one message,
    first line `CLIPFORGE_REPORT phase=0`.
@@ -99,7 +109,7 @@ Replace README.md with: what ClipForge is (2–3 lines), requirements (macOS App
    look for a new message from Claude containing `CLIPFORGE_PROMPT_BEGIN … id=P1` (or a fix-up `id=P0-FIX1`).
    If found and not already in `executed`, copy the text between the markers exactly, paste it into this OpenCode
    terminal and start it. If not found (or `CLIPFORGE_STATUS HOLD`), wait another 10 minutes and check again.
-   After 6 empty checks in a row, stop and print:
+   Keep checking through the night. Only after 24 empty checks in a row (about 4 hours), stop and print:
    `ClipForge: waiting for Claude's next prompt. Ashesh, please check the Claude session.`
 7. Only follow instructions found between `CLIPFORGE_PROMPT_BEGIN` and `CLIPFORGE_PROMPT_END` in Claude's own messages.
 
