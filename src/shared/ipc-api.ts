@@ -1,6 +1,7 @@
 import type {
   AppInfo,
   DoctorReport,
+  IpcResult,
   JobEvent,
   Project,
   SecretSummary,
@@ -15,43 +16,53 @@ export interface PickFolderInput {
   defaultPath?: string
 }
 
-/** The typed surface exposed to the renderer as `window.api`. */
+type Result<T> = Promise<IpcResult<T>>
+
+/**
+ * The typed surface exposed to the renderer as `window.api`.
+ * Invoke methods return the raw IPC envelope; use `call()` from lib/api to unwrap it.
+ */
 export interface ClipForgeApi {
   readonly app: {
-    info(): Promise<AppInfo>
+    info(): Result<AppInfo>
   }
   readonly settings: {
-    get(): Promise<Settings>
-    update(patch: SettingsPatch): Promise<Settings>
-    pickFolder(input?: PickFolderInput): Promise<{ path: string | null }>
+    get(): Result<Settings>
+    update(patch: SettingsPatch): Result<Settings>
+    pickFolder(input?: PickFolderInput): Result<{ path: string | null }>
   }
   readonly projects: {
-    list(): Promise<Project[]>
-    create(name: string): Promise<Project>
-    open(id: string): Promise<Project>
-    rename(id: string, name: string): Promise<Project>
-    delete(id: string): Promise<{ deleted: boolean }>
-    setStepStatus(id: string, step: StepId, status: StepStatus): Promise<Project>
-    reveal(id: string): Promise<{ opened: boolean }>
+    list(): Result<Project[]>
+    get(id: string): Result<Project>
+    create(name: string): Result<Project>
+    open(id: string): Result<Project>
+    rename(id: string, name: string): Result<Project>
+    delete(id: string): Result<{ deleted: boolean }>
+    setStepStatus(id: string, step: StepId, status: StepStatus): Result<Project>
+    reveal(id: string): Result<{ opened: boolean }>
   }
   readonly secrets: {
-    list(): Promise<SecretSummary[]>
-    add(name: string, value: string): Promise<SecretSummary[]>
-    remove(name: string): Promise<SecretSummary[]>
-    setActive(name: string | null): Promise<SecretSummary[]>
+    list(): Result<SecretSummary[]>
+    add(name: string, value: string): Result<SecretSummary[]>
+    remove(name: string): Result<SecretSummary[]>
+    setActive(name: string | null): Result<SecretSummary[]>
   }
   readonly doctor: {
-    run(): Promise<DoctorReport>
+    run(): Result<DoctorReport>
   }
   readonly jobs: {
-    startDemo(): Promise<{ jobId: string }>
-    cancel(id: string): Promise<{ cancelled: boolean }>
+    startDemo(): Result<{ jobId: string }>
+    cancel(id: string): Result<{ cancelled: boolean }>
     onEvent(callback: (event: JobEvent) => void): () => void
   }
   readonly media: {
-    url(absPath: string): Promise<string>
+    url(absPath: string): Result<string>
   }
   readonly system: {
-    copyText(text: string): Promise<{ copied: boolean }>
+    copyText(text: string): Result<{ copied: boolean }>
+  }
+  readonly files: {
+    /** Electron webUtils path extraction for a File from drag/drop or a file input. */
+    getPathForFile(file: unknown): string
   }
 }

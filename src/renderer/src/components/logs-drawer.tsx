@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDownToLine, Copy, Square, TerminalSquare, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { JobStatus } from '@shared/ipc-contract'
+import { call } from '@renderer/lib/api'
 import { cn } from '@renderer/lib/utils'
 import { useAppStore } from '@renderer/stores/app-store'
 import { Badge } from '@renderer/components/ui/badge'
@@ -67,7 +68,7 @@ export function LogsDrawer() {
       job && job.logs.length > 0
         ? job.logs.map((entry) => `[${timeOf(entry.at)}] ${entry.line}`).join('\n')
         : 'No job output yet.'
-    await window.api.system.copyText(text)
+    await call(window.api.system.copyText(text))
     toast.success('Log copied to clipboard')
   }
 

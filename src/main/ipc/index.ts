@@ -84,6 +84,7 @@ export function registerIpcHandlers(services: IpcServices): void {
       return { path: result.canceled ? null : (result.filePaths[0] ?? null) }
     },
     'projects:list': async () => projects.list(),
+    'projects:get': async (input) => projects.get(input.id),
     'projects:create': async (input) => projects.create(input.name),
     'projects:open': async (input) => projects.open(input.id),
     'projects:rename': async (input) => projects.rename(input.id, input.name),

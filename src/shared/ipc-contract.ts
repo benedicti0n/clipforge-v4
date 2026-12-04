@@ -54,6 +54,7 @@ export const ipcContract = {
   [IPC.settingsUpdate]: invoke(SettingsPatchSchema, SettingsSchema),
   [IPC.settingsPickFolder]: invoke(PickFolderInputSchema, PickFolderOutputSchema),
   [IPC.projectsList]: invoke(zod.void(), zod.array(ProjectSchema)),
+  [IPC.projectsGet]: invoke(ProjectIdSchema, ProjectSchema),
   [IPC.projectsCreate]: invoke(ProjectNameSchema, ProjectSchema),
   [IPC.projectsOpen]: invoke(ProjectIdSchema, ProjectSchema),
   [IPC.projectsRename]: invoke(

@@ -12,6 +12,7 @@ import type {
   Theme
 } from '@shared/ipc-contract'
 import { furthestUnlockedStep, nextStepId } from '@shared/project-steps'
+import { call } from '@renderer/lib/api'
 import { errorMessage } from '@renderer/lib/format'
 import { applyTheme } from '@renderer/lib/theme'
 
@@ -87,9 +88,9 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     set({ booting: true, bootError: null })
     try {
       const [appInfo, settings, projects] = await Promise.all([
-        window.api.app.info(),
-        window.api.settings.get(),
-        window.api.projects.list()
+        call(window.api.app.info()),
+        call(window.api.settings.get()),
+        call(window.api.projects.list())
       ])
       applyTheme(settings.theme)
 
@@ -97,7 +98,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       let activeStep: StepId = 'source'
       if (settings.lastProjectId) {
         try {
-          project = await window.api.projects.open(settings.lastProjectId)
+          project = await call(window.api.projects.open(settings.lastProjectId))
           activeStep = furthestUnlockedStep(project.steps)
         } catch {
           // The last project may have been moved or trashed outside the app.
@@ -111,15 +112,15 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   },
 
   refreshProjects: async () => {
-    const projects = await window.api.projects.list()
+    const projects = await call(window.api.projects.list())
     set({ projects, project: mergeProject(projects, get().project) })
     return projects
   },
 
   createProject: async (name) => {
     try {
-      const project = await window.api.projects.create(name)
-      const projects = await window.api.projects.list()
+      const project = await call(window.api.projects.create(name))
+      const projects = await call(window.api.projects.list())
       set({
         projects,
         project,
@@ -135,7 +136,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
   openProject: async (id) => {
     try {
-      const project = await window.api.projects.open(id)
+      const project = await call(window.api.projects.open(id))
       set({ project, activeStep: furthestUnlockedStep(project.steps) })
       return true
     } catch (error) {
@@ -148,8 +149,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const project = get().project
     if (!project) return false
     try {
-      const updated = await window.api.projects.rename(project.id, name)
-      const projects = await window.api.projects.list()
+      const updated = await call(window.api.projects.rename(project.id, name))
+      const projects = await call(window.api.projects.list())
       set({ project: updated, projects })
       toast.success('Project renamed')
       return true
@@ -163,8 +164,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const project = get().project
     if (!project) return false
     try {
-      await window.api.projects.delete(project.id)
-      const projects = await window.api.projects.list()
+      await call(window.api.projects.delete(project.id))
+      const projects = await call(window.api.projects.list())
       set({ project: null, projects, activeStep: 'source' })
       toast.success(`Moved “${project.name}” to Trash`)
       return true
@@ -180,8 +181,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const project = get().project
     if (!project) return false
     try {
-      const updated = await window.api.projects.setStepStatus(project.id, step, status)
-      const projects = await window.api.projects.list()
+      const updated = await call(window.api.projects.setStepStatus(project.id, step, status))
+      const projects = await call(window.api.projects.list())
       const activeStep = status === 'done' ? (nextStepId(step) ?? step) : step
       set({ project: updated, projects, activeStep })
       return true
@@ -194,12 +195,12 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   updateSettings: async (patch) => {
     const previous = get().settings
     try {
-      const settings = await window.api.settings.update(patch)
+      const settings = await call(window.api.settings.update(patch))
       set({ settings })
       applyTheme(settings.theme)
 
       if (patch.workspaceDir && patch.workspaceDir !== previous?.workspaceDir) {
-        const projects = await window.api.projects.list()
+        const projects = await call(window.api.projects.list())
         const current = get().project
         if (current && !projects.some((candidate) => candidate.id === current.id)) {
           set({ projects, project: null, activeStep: 'source' })
@@ -223,7 +224,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     applyTheme(theme)
     set({ settings: { ...settings, theme } })
     try {
-      const updated = await window.api.settings.update({ theme })
+      const updated = await call(window.api.settings.update({ theme }))
       set({ settings: updated })
     } catch (error) {
       applyTheme(settings.theme)
@@ -236,7 +237,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const project = get().project
     if (!project) return
     try {
-      await window.api.projects.reveal(project.id)
+      await call(window.api.projects.reveal(project.id))
       toast.success('Opened project folder in Finder')
     } catch (error) {
       toast.error(errorMessage(error))
@@ -246,7 +247,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   runDoctor: async () => {
     set({ doctorLoading: true })
     try {
-      const doctorReport = await window.api.doctor.run()
+      const doctorReport = await call(window.api.doctor.run())
       set({ doctorReport })
     } catch (error) {
       toast.error(errorMessage(error))
@@ -257,7 +258,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
   startDemoJob: async () => {
     try {
-      const { jobId } = await window.api.jobs.startDemo()
+      const { jobId } = await call(window.api.jobs.startDemo())
       const existing = get().currentJob
       if (existing?.id === jobId) {
         set({ logsOpen: true })
@@ -285,7 +286,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const job = get().currentJob
     if (!job || (job.status !== 'running' && job.status !== 'queued')) return
     try {
-      const { cancelled } = await window.api.jobs.cancel(job.id)
+      const { cancelled } = await call(window.api.jobs.cancel(job.id))
       if (cancelled) {
         set({ currentJob: { ...job, status: 'cancelled' } })
       }

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import { IPC, JOB_EVENT_CHANNEL } from '../shared/ipc-channels'
 import type { ClipForgeApi } from '../shared/ipc-api'
@@ -10,28 +10,11 @@ import type {
   JobEvent
 } from '../shared/ipc-contract'
 
-class RendererApiError extends Error {
-  readonly code: string
-
-  constructor(code: string, message: string) {
-    super(message)
-    this.name = 'ApiError'
-    this.code = code
-  }
-}
-
 async function invoke<K extends IpcInvokeChannel>(
   channel: K,
   input: IpcInput<K>
-): Promise<IpcOutput<K>> {
-  const result = (await ipcRenderer.invoke(channel, input)) as IpcResult<IpcOutput<K>>
-  if (!result || typeof result !== 'object' || !('ok' in result)) {
-    throw new RendererApiError('BAD_RESPONSE', `Invalid IPC response for ${channel}`)
-  }
-  if (!result.ok) {
-    throw new RendererApiError(result.error.code, result.error.message)
-  }
-  return result.data
+): Promise<IpcResult<IpcOutput<K>>> {
+  return (await ipcRenderer.invoke(channel, input)) as IpcResult<IpcOutput<K>>
 }
 
 const eventListeners = new Map<
@@ -50,6 +33,7 @@ const api: ClipForgeApi = {
   },
   projects: {
     list: () => invoke(IPC.projectsList, undefined),
+    get: (id) => invoke(IPC.projectsGet, { id }),
     create: (name) => invoke(IPC.projectsCreate, { name }),
     open: (id) => invoke(IPC.projectsOpen, { id }),
     rename: (id, name) => invoke(IPC.projectsRename, { id, name }),
@@ -89,6 +73,10 @@ const api: ClipForgeApi = {
   },
   system: {
     copyText: (text) => invoke(IPC.systemCopyText, { text })
+  },
+  files: {
+    getPathForFile: (file) =>
+      webUtils.getPathForFile(file as Parameters<typeof webUtils.getPathForFile>[0])
   }
 }
 

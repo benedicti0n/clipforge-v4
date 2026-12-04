@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { DoctorCheck } from '@shared/ipc-contract'
+import { call } from '@renderer/lib/api'
 import { formatDateTime } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { useAppStore } from '@renderer/stores/app-store'
@@ -76,7 +77,7 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
 
   const copyFix = async (command: string): Promise<void> => {
     try {
-      await window.api.system.copyText(command)
+      await call(window.api.system.copyText(command))
       toast.success('Fix command copied')
     } catch {
       toast.error('Could not copy the command')

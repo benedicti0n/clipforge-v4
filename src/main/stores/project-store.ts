@@ -72,9 +72,13 @@ export class ProjectStore {
   }
 
   async open(id: string): Promise<Project> {
-    const project = await this.read(id)
+    const project = await this.get(id)
     await this.options.setLastProjectId?.(id)
     return project
+  }
+
+  async get(id: string): Promise<Project> {
+    return this.read(id)
   }
 
   async rename(id: string, name: string): Promise<Project> {

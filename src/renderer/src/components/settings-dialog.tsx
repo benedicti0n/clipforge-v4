@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, FolderOpen, Moon, Settings2, Sun } from 'lucide-react'
 import type { Settings } from '@shared/ipc-contract'
+import { call } from '@renderer/lib/api'
 import { cn } from '@renderer/lib/utils'
 import { useAppStore } from '@renderer/stores/app-store'
 import { Button } from '@renderer/components/ui/button'
@@ -89,7 +90,7 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
   const chooseFolder = async (field: 'workspaceDir' | 'outputDir'): Promise<void> => {
     const title =
       field === 'workspaceDir' ? 'Choose the projects workspace' : 'Choose the output folder'
-    const result = await window.api.settings.pickFolder({ title, defaultPath: form[field] })
+    const result = await call(window.api.settings.pickFolder({ title, defaultPath: form[field] }))
     if (result.path) {
       setForm((current) => (current ? { ...current, [field]: result.path as string } : current))
     }

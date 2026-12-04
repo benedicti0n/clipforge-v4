@@ -5,6 +5,7 @@ export const IPC = {
   settingsUpdate: 'settings:update',
   settingsPickFolder: 'settings:pickFolder',
   projectsList: 'projects:list',
+  projectsGet: 'projects:get',
   projectsCreate: 'projects:create',
   projectsOpen: 'projects:open',
   projectsRename: 'projects:rename',
