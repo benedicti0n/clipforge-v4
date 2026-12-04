@@ -38,17 +38,17 @@ post captions.
 - ✅ **F2.10** "→ Clips JSON" continue button.
 
 ## F3 — Step 3: Clips JSON (OpenRouter)
-- ⬜ **F3.1** OpenRouter API keys: add (named), select, delete; stored encrypted; "Test key" button.
-- ⬜ **F3.2** Model picker from OpenRouter's live model list: search, favorites, context length, price per 1M in/out.
-- ⬜ **F3.3** Prompt library ("the Bible"): built-in prompts for **short / medium / long** clips, versioned (v1, v2…); custom prompts (create, edit, duplicate, import .md/.txt, delete).
-- ⬜ **F3.4** The clips JSON contract is appended automatically and can't be edited away, so the format is always exact.
-- ⬜ **F3.5** Length bucket selector (short / medium / long) and optional "max clips" number.
-- ⬜ **F3.6** Token + cost estimate before sending; warning when the transcript won't fit the model context.
-- ⬜ **F3.7** Send → streamed response shown live in the response panel; cancel.
-- ⬜ **F3.8** Robust parse (fences, prose, trailing commas) + zod validation + semantic checks (§6 of ARCHITECTURE); per-clip warnings; "Retry with fix-up".
-- ⬜ **F3.9** Clips table: index, time range, duration, topic, virality, value, content type, viewer value, warnings; sort and filter; select / deselect; edit start/end/topic inline.
-- ⬜ **F3.10** Download JSON, Upload JSON (validated the same way), Remove; View Transcript side drawer.
-- ⬜ **F3.11** Run history: every LLM run kept with model, prompt version, tokens, cost; switch between runs.
+- ✅ **F3.1** OpenRouter API keys: add (named), select, delete; stored encrypted; "Test key" button.
+- ✅ **F3.2** Model picker from OpenRouter's live model list: search, favorites, context length, price per 1M in/out.
+- ✅ **F3.3** Prompt library ("the Bible"): built-in prompts for **short / medium / long** clips, versioned (v1, v2…); custom prompts (create, edit, duplicate, import .md/.txt, delete).
+- ✅ **F3.4** The clips JSON contract is appended automatically and can't be edited away, so the format is always exact.
+- ✅ **F3.5** Length bucket selector (short / medium / long) and optional "max clips" number.
+- ✅ **F3.6** Token + cost estimate before sending; warning when the transcript won't fit the model context.
+- ✅ **F3.7** Send → streamed response shown live in the response panel; cancel.
+- ✅ **F3.8** Robust parse (fences, prose, trailing commas) + zod validation + semantic checks (§6 of ARCHITECTURE); per-clip warnings; "Retry with fix-up".
+- ✅ **F3.9** Clips table: index, time range, duration, topic, virality, value, content type, viewer value, warnings; sort and filter; select / deselect; edit start/end/topic inline.
+- ✅ **F3.10** Download JSON, Upload JSON (validated the same way), Remove; View Transcript side drawer.
+- ✅ **F3.11** Run history: every LLM run kept with model, prompt version, tokens, cost; switch between runs.
 
 ## F4 — Step 4: Clip Studio (Remotion)
 - ⬜ **F4.1** Auto-cut every selected clip from the source with ffmpeg (padding setting applied), progress per clip.

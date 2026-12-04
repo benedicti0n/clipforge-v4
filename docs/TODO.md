@@ -35,13 +35,13 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [x] Output panel (virtualized, search); TXT/SRT download; SRT upload + word approximation; remove cache
 
 ## Phase 3 — Clips JSON
-- [ ] SecretStore keys UI (add/select/delete/test)
-- [ ] OpenRouter client: models (24 h cache), streaming chat, usage, errors (401/402/429/5xx)
-- [ ] Bible prompts in `resources/prompts/` (short/medium/long v1) + contract file; custom prompt CRUD + import
-- [ ] Token/cost estimate + context warning
-- [ ] Parser: fences, slice, JSON.parse, jsonrepair, zod, semantic checks; fixtures incl. trailing-comma sample
-- [ ] Retry with fix-up; run history
-- [ ] Clips table: sort, filter, select, inline edit; JSON download/upload/remove; transcript drawer
+- [x] SecretStore keys UI (add/select/delete/test)
+- [x] OpenRouter client: models (24 h cache), streaming chat, usage, errors (401/402/429/5xx)
+- [x] Bible prompts in `resources/prompts/` (short/medium/long v1) + contract file; custom prompt CRUD + import
+- [x] Token/cost estimate + context warning
+- [x] Parser: fences, slice, JSON.parse, jsonrepair, zod, semantic checks; fixtures incl. trailing-comma sample
+- [x] Retry with fix-up; run history
+- [x] Clips table: sort, filter, select, inline edit; JSON download/upload/remove; transcript drawer
 
 ## Phase 4 — Clip Studio (cut, preview, captions)
 - [ ] CutJob (videotoolbox, fallback libx264), padding, thumbnails
