@@ -101,6 +101,7 @@ interface AppStore {
   deleteCustomPrompt: (id: string) => Promise<boolean>
   importPrompt: (path: string) => Promise<PromptFile | null>
   refreshClipsState: (projectId?: string) => Promise<ClipsState | null>
+  refreshClipsRuns: (projectId?: string) => Promise<void>
   estimateClips: (input: {
     projectId: string
     model: string
@@ -502,6 +503,19 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       return clipsState
     } catch {
       return null
+    }
+  },
+
+  refreshClipsRuns: async (projectId) => {
+    const id = projectId ?? get().project?.id
+    if (!id) return
+    try {
+      const state = await call(window.api.clips.state(id))
+      const current = get().clipsState
+      if (!current) return
+      set({ clipsState: { ...current, runs: state.runs } })
+    } catch {
+      // The next full state refresh will pick up the run list.
     }
   },
 
@@ -1248,6 +1262,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
           if (event.status === 'done') {
             void get().refreshClipsState(projectId)
             void get().refreshProject(projectId)
+          } else if (event.status === 'failed' || event.status === 'cancelled') {
+            void get().refreshClipsRuns(projectId)
           }
         }
       }
