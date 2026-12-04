@@ -13,7 +13,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui
 const JOB_LABELS: Record<string, string> = {
   'demo.sleep': 'Demo · 10 second sleep',
   'source.download': 'Source · YouTube download',
+  'source.upload': 'Source · local upload',
+  'source.youtube': 'Source · YouTube download',
   'source.probe': 'Source · ffprobe',
+  'ytdlp.install': 'yt-dlp · install',
+  'ytdlp.update': 'yt-dlp · update',
   'transcription.whisper': 'Transcription · whisper.cpp',
   'clips.llm': 'Clips JSON · OpenRouter'
 }
