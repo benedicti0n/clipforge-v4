@@ -1,5 +1,5 @@
 /* global process */
-import { existsSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { bundle } from '@remotion/bundler'
 import { ensureBrowser, makeCancelSignal, renderMedia, selectComposition } from '@remotion/renderer'
@@ -52,9 +52,21 @@ async function renderJob(job) {
       log(`Remotion bundle built in ${bundleMs} ms.`)
     }
 
+    if (job.browserRoot) {
+      mkdirSync(job.browserRoot, { recursive: true })
+      const packageFile = join(job.browserRoot, 'package.json')
+      if (!existsSync(packageFile)) {
+        writeFileSync(
+          packageFile,
+          JSON.stringify({ name: 'clipforge-remotion-browser', private: true })
+        )
+      }
+      process.chdir(job.browserRoot)
+    }
     log('Ensuring Chrome Headless Shell is available…')
     const browserStart = Date.now()
-    await ensureBrowser()
+    const browserStatus = await ensureBrowser()
+    const browserExecutable = browserStatus.path
     const ensureBrowserMs = Date.now() - browserStart
     log(`Browser ready in ${ensureBrowserMs} ms.`)
 
@@ -63,7 +75,8 @@ async function renderJob(job) {
     const composition = await selectComposition({
       serveUrl: job.bundleDir,
       id: job.compositionId,
-      inputProps: job.inputProps
+      inputProps: job.inputProps,
+      browserExecutable
     })
 
     const renderStart = Date.now()
@@ -77,6 +90,8 @@ async function renderJob(job) {
       imageFormat: 'jpeg',
       jpegQuality: 90,
       chromiumOptions: { gl: 'angle' },
+      browserExecutable,
+      binariesDirectory: job.compositorDir ?? undefined,
       concurrency: job.concurrency,
       offthreadVideoCacheSizeInBytes: 512 * 1024 * 1024,
       cancelSignal,

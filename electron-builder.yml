@@ -1,0 +1,39 @@
+appId: dev.clipforge.app
+productName: ClipForge
+copyright: ClipForge
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - '!out/remotion-bundle/**'
+  - package.json
+extraResources:
+  - from: resources/prompts
+    to: prompts
+  - from: out/remotion-bundle
+    to: remotion-bundle
+  - from: scripts/whisper-install.mjs
+    to: scripts/whisper-install.mjs
+  - from: scripts/whisper-transcribe.mjs
+    to: scripts/whisper-transcribe.mjs
+  - from: node_modules/@remotion/compositor-darwin-arm64
+    to: compositor
+asar: true
+npmRebuild: false
+mac:
+  target:
+    - target: dmg
+      arch:
+        - arm64
+    - target: zip
+      arch:
+        - arm64
+  category: public.app-category.video
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  notarize: false
+dmg:
+  title: ClipForge ${version}
+  artifactName: ClipForge-${version}-${arch}.${ext}

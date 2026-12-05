@@ -43,6 +43,7 @@ const WhisperResultSchema = z.object({
 export interface WhisperServiceDeps {
   userDataDir: string
   appPath: string
+  scriptsDir?: string
   settings: SettingsStore
   projects: ProjectStore
   jobs: JobManager
@@ -131,7 +132,10 @@ export class WhisperService {
     const jobId = this.deps.jobs.start(
       'whisper.install',
       async (context) => {
-        const scriptPath = join(this.deps.appPath, 'scripts', 'whisper-install.mjs')
+        const scriptPath = join(
+          this.deps.scriptsDir ?? join(this.deps.appPath, 'scripts'),
+          'whisper-install.mjs'
+        )
         if (!(await pathExists(scriptPath))) {
           throw new AppError('WHISPER_INSTALL_FAILED', `Missing installer script at ${scriptPath}`)
         }
@@ -335,7 +339,10 @@ export class WhisperService {
       context.reportProgress(0.15)
 
       const whisperStarted = performance.now()
-      const scriptPath = join(this.deps.appPath, 'scripts', 'whisper-transcribe.mjs')
+      const scriptPath = join(
+        this.deps.scriptsDir ?? join(this.deps.appPath, 'scripts'),
+        'whisper-transcribe.mjs'
+      )
       if (!(await pathExists(scriptPath))) {
         throw new AppError('WHISPER_INSTALL_FAILED', `Missing transcriber script at ${scriptPath}`)
       }

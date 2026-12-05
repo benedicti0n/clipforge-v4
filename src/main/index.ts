@@ -12,6 +12,7 @@ import { StudioService } from './services/studio'
 import { ExportService } from './services/export'
 import { CaptionsService } from './services/captions'
 import { recoverProjects } from './recovery'
+import { runtimeResources } from './resources'
 import { AppLogger } from './logger'
 import { WatermarkStore } from './services/watermark'
 import { findPromptsDir, PromptStore } from './services/prompt-store'
@@ -90,15 +91,17 @@ async function bootstrap(): Promise<void> {
     projects,
     jobs
   })
+  const resources = runtimeResources(app, paths, findPromptsDir)
   const whisper = new WhisperService({
     userDataDir: paths.userDataDir,
     appPath: app.getAppPath(),
+    scriptsDir: resources.scriptsDir,
     settings,
     projects,
     jobs
   })
   const prompts = new PromptStore({
-    builtinDir: findPromptsDir(app.getAppPath(), process.resourcesPath),
+    builtinDir: resources.promptsDir,
     customDir: join(paths.promptsDir, 'custom')
   })
   const openrouter = new OpenRouterClient({
@@ -155,6 +158,10 @@ async function bootstrap(): Promise<void> {
   const exporter = new ExportService({
     userDataDir: paths.userDataDir,
     appPath: app.getAppPath(),
+    workerPath: resources.renderWorkerPath,
+    bundleDirOverride: resources.remotionBundleDir,
+    browserRoot: resources.browserRoot,
+    compositorDir: resources.compositorDir,
     settings,
     projects,
     studio,

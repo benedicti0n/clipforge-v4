@@ -51,6 +51,10 @@ interface WorkerMessage {
 export interface ExportServiceDeps {
   userDataDir: string
   appPath: string
+  workerPath?: string
+  bundleDirOverride?: string | null
+  browserRoot?: string | null
+  compositorDir?: string | null
   settings: SettingsStore
   projects: ProjectStore
   studio: StudioService
@@ -194,6 +198,8 @@ export class ExportService {
           entryPoint: join(this.deps.appPath, 'src', 'remotion', 'index.ts'),
           appPath: this.deps.appPath,
           bundleDir: input.bundleDir,
+          browserRoot: this.deps.browserRoot ?? null,
+          compositorDir: this.deps.compositorDir ?? null,
           compositionId: 'ClipComposition',
           inputProps: input.built.props,
           outputLocation: input.tempPath,
@@ -248,7 +254,7 @@ export class ExportService {
   private runWorker(payload: Record<string, unknown>, context: JobContext): Promise<WorkerDone> {
     return new Promise((resolve, reject) => {
       const worker: UtilityProcess = utilityProcess.fork(
-        join(this.deps.appPath, 'src', 'render-worker', 'index.mjs'),
+        this.deps.workerPath ?? join(this.deps.appPath, 'src', 'render-worker', 'index.mjs'),
         [],
         { serviceName: 'ClipForge Remotion Render' }
       )
@@ -316,6 +322,7 @@ export class ExportService {
   }
 
   private async prepareBundle(): Promise<string> {
+    if (this.deps.bundleDirOverride) return this.deps.bundleDirOverride
     const entries: BundleEntry[] = []
     const root = this.deps.appPath
     await readTree(join(root, 'src', 'remotion'), root, entries)

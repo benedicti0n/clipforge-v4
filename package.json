@@ -1,7 +1,7 @@
 {
   "name": "clipforge-v4",
   "version": "0.1.0",
-  "description": "ClipForge v4 — a local-first podcast clip studio for Apple Silicon",
+  "description": "ClipForge v4 \u2014 a local-first podcast clip studio for Apple Silicon",
   "main": "./out/main/index.js",
   "private": true,
   "author": "Ashesh",
@@ -18,7 +18,10 @@
     "preflight": "node scripts/preflight.mjs",
     "predev": "node scripts/preflight.mjs",
     "pretest": "node scripts/preflight.mjs",
-    "prebuild": "node scripts/preflight.mjs"
+    "prebuild": "node scripts/preflight.mjs",
+    "bundle:remotion": "node scripts/bundle-remotion.mjs",
+    "prebuild:app": "npm run build && npm run bundle:remotion",
+    "dist:mac": "npm run prebuild:app && electron-builder --mac dmg zip --arm64"
   },
   "engines": {
     "node": ">=22 <23"
@@ -60,6 +63,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
     "electron": "45.6.1",
+    "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
