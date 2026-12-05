@@ -8,6 +8,15 @@ export const JobErrorSchema = z.object({
   message: z.string()
 })
 
+export const JobProgressDetailSchema = z.object({
+  stage: z.enum(['Preparing', 'Bundling', 'Rendering', 'Encoding', 'Done', 'Failed']).optional(),
+  renderedFrames: z.number().int().nonnegative().optional(),
+  encodedFrames: z.number().int().nonnegative().optional(),
+  etaMs: z.number().int().nonnegative().nullable().optional()
+})
+
+export type JobProgressDetail = z.infer<typeof JobProgressDetailSchema>
+
 export const JobEventSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('status'),
@@ -21,6 +30,7 @@ export const JobEventSchema = z.discriminatedUnion('kind', [
     kind: z.literal('progress'),
     jobId: z.string(),
     progress: z.number().min(0).max(1),
+    detail: JobProgressDetailSchema.optional(),
     at: z.string()
   }),
   z.object({
@@ -36,6 +46,7 @@ export const JobSnapshotSchema = z.object({
   type: z.string(),
   status: JobStatusSchema,
   progress: z.number(),
+  detail: JobProgressDetailSchema.optional(),
   logs: z.array(z.string()),
   error: JobErrorSchema.nullable(),
   createdAt: z.string(),

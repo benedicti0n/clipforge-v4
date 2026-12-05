@@ -40,10 +40,10 @@ export function EmptyState({ onNewProject }: EmptyStateProps) {
         >
           Phase 0 · Foundations
         </Badge>
-        <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[42px]">
+        <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.035em] sm:text-4xl">
           Your first clip starts here.
         </h1>
-        <p className="mx-auto mt-3 max-w-[470px] text-[13.5px] leading-relaxed text-muted-foreground">
+        <p className="mx-auto mt-3 max-w-[470px] text-xs leading-relaxed text-muted-foreground">
           ClipForge turns long podcasts into short, captioned clips without sending your media to a
           cloud. Create a project and it will be waiting for you after a restart.
         </p>
@@ -64,7 +64,7 @@ export function EmptyState({ onNewProject }: EmptyStateProps) {
           </Button>
         </div>
 
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[10.5px] text-muted-foreground">
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-2xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <Laptop className="size-3.5 text-accent/80" />
             macOS · Apple Silicon
@@ -81,7 +81,7 @@ export function EmptyState({ onNewProject }: EmptyStateProps) {
 
         {projects.length > 0 && (
           <div className="mx-auto mt-9 max-w-[560px] text-left">
-            <div className="mb-2.5 px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <div className="mb-2.5 px-1 text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Recent projects
             </div>
             <div className="grid gap-2">
@@ -103,10 +103,8 @@ export function EmptyState({ onNewProject }: EmptyStateProps) {
                       <Clapperboard className="size-4 text-muted-foreground" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12.5px] font-medium">
-                        {project.name}
-                      </span>
-                      <span className="block text-[10.5px] text-muted-foreground">
+                      <span className="block truncate text-xs font-medium">{project.name}</span>
+                      <span className="block text-2xs text-muted-foreground">
                         {formatRelative(project.updatedAt)} · next: {STEP_LABELS[furthest]} · {done}
                         /5 done
                       </span>

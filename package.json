@@ -1,7 +1,7 @@
 {
   "name": "clipforge-v4",
   "version": "0.1.0",
-  "description": "ClipForge v4 \u2014 a local-first podcast clip studio for Apple Silicon",
+  "description": "ClipForge v4 — a local-first podcast clip studio for Apple Silicon",
   "main": "./out/main/index.js",
   "private": true,
   "author": "Ashesh",
@@ -39,6 +39,7 @@
     "@remotion/captions": "4.0.548",
     "@remotion/google-fonts": "4.0.548",
     "@remotion/install-whisper-cpp": "4.0.548",
+    "@remotion/layout-utils": "4.0.548",
     "@remotion/player": "4.0.548",
     "@remotion/renderer": "4.0.548",
     "@tanstack/react-virtual": "3.14.32",

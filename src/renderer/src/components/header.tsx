@@ -16,6 +16,7 @@ import { cn } from '@renderer/lib/utils'
 import { formatRelative } from '@renderer/lib/format'
 import { useAppStore } from '@renderer/stores/app-store'
 import { Button } from '@renderer/components/ui/button'
+import { Progress } from '@renderer/components/ui/progress'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -81,6 +82,12 @@ export function Header({
   const jobRunning = useAppStore(
     (state) => state.currentJob?.status === 'running' || state.currentJob?.status === 'queued'
   )
+  const exportJob = useAppStore((state) =>
+    state.currentJob?.type === 'studio.export' &&
+    (state.currentJob.status === 'running' || state.currentJob.status === 'queued')
+      ? state.currentJob
+      : null
+  )
 
   const doneSteps = project ? Object.values(project.steps).filter((s) => s === 'done').length : 0
 
@@ -91,8 +98,8 @@ export function Header({
           <img src={logo} alt="ClipForge logo" className="size-full object-cover" />
         </div>
         <div className="flex items-baseline gap-1.5">
-          <span className="text-[15px] font-semibold tracking-tight">ClipForge</span>
-          <span className="rounded-full border border-border/80 px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.08em] text-muted-foreground">
+          <span className="text-base font-semibold tracking-tight">ClipForge</span>
+          <span className="rounded-full border border-border/80 px-1.5 py-0.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground">
             V4
           </span>
         </div>
@@ -112,10 +119,10 @@ export function Header({
             >
               <FolderKanban className="size-4 shrink-0 text-accent" />
               <span className="flex min-w-0 flex-col justify-center leading-none">
-                <span className="mb-1 text-[8.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                <span className="mb-1 text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                   Project
                 </span>
-                <span className="max-w-[230px] truncate text-[13px] font-medium">
+                <span className="max-w-[230px] truncate text-xs font-medium">
                   {project?.name ?? 'No project open'}
                 </span>
               </span>
@@ -143,8 +150,8 @@ export function Header({
                     <Folder className="size-3.5 text-muted-foreground" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium">{candidate.name}</span>
-                    <span className="block text-[11px] text-muted-foreground">
+                    <span className="block truncate text-xs font-medium">{candidate.name}</span>
+                    <span className="block text-2xs text-muted-foreground">
                       {formatRelative(candidate.updatedAt)} · {completed}/5 steps
                     </span>
                   </span>
@@ -156,7 +163,7 @@ export function Header({
             <DropdownMenuItem onSelect={onNewProject}>
               <Plus />
               New project…
-              <span className="ml-auto rounded border border-border/60 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              <span className="ml-auto rounded border border-border/60 px-1.5 py-0.5 text-2xs text-muted-foreground">
                 ⌘N
               </span>
             </DropdownMenuItem>
@@ -177,8 +184,14 @@ export function Header({
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
+        {exportJob && (
+          <div className="mr-1 hidden items-center gap-2 rounded-full border border-primary/30 bg-[var(--accent-soft)] px-2.5 py-1 text-2xs text-accent sm:flex">
+            <Progress value={exportJob.progress * 100} className="h-1 w-16" />
+            <span className="font-mono">{Math.round(exportJob.progress * 100)}%</span>
+          </div>
+        )}
         {appInfo && (
-          <div className="mr-1 hidden items-center gap-1.5 rounded-full border border-border/60 bg-card/30 px-2.5 py-1 text-[10px] text-muted-foreground xl:flex">
+          <div className="mr-1 hidden items-center gap-1.5 rounded-full border border-border/60 bg-card/30 px-2.5 py-1 text-2xs text-muted-foreground xl:flex">
             <span className="size-1.5 rounded-full bg-[var(--success)]" />
             {appInfo.arch === 'arm64' ? 'Apple Silicon' : appInfo.arch} · local-first
           </div>

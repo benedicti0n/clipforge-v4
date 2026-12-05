@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent
+} from 'react'
 import { Player, type PlayerRef } from '@remotion/player'
 import {
   AlertTriangle,
@@ -16,10 +24,7 @@ import {
   RefreshCw,
   Repeat,
   Scissors,
-  Settings2,
-  Sparkles,
   Timer,
-  Type,
   X,
   Volume2,
   VolumeX
@@ -37,7 +42,8 @@ import type {
 import { DEFAULT_FORMAT, mergeCaptionStyle } from '@shared/schemas/studio'
 import { outputSizeFor } from '@shared/export'
 import { clampPlayerFrame, formatPlayerClock } from '@shared/studio/player'
-import { buildCaptionPages, wordsForClip, applyCaptionTextOverrides } from '@shared/studio/captions'
+import { buildCaptionPages, wordsForTrim, applyCaptionTextOverrides } from '@shared/studio/captions'
+import { chooseVideoSource } from '@shared/studio/sync'
 import { formatShort, parseTimestamp } from '@shared/time'
 import { cn } from '@renderer/lib/utils'
 import { useAppStore } from '@renderer/stores/app-store'
@@ -87,7 +93,7 @@ function ClipThumb({ clip }: { clip: StudioClip }) {
           <Film className="size-4" />
         </div>
       )}
-      <span className="absolute bottom-0 right-0 rounded-tl bg-black/70 px-1 font-mono text-[8px] text-white/80">
+      <span className="absolute bottom-0 right-0 rounded-tl bg-black/70 px-1 font-mono text-2xs text-white/80">
         {formatShort(parseTimestamp(clip.clip.endTime) - parseTimestamp(clip.clip.startTime))}
       </span>
     </div>
@@ -97,7 +103,7 @@ function ClipThumb({ clip }: { clip: StudioClip }) {
 function CutStatusPill({ clip, cutting }: { clip: StudioClip; cutting: boolean }) {
   if (cutting && clip.cutState !== 'ready') {
     return (
-      <span className="inline-flex items-center gap-1 text-[8.5px] text-accent">
+      <span className="inline-flex items-center gap-1 text-2xs text-accent">
         <Loader2 className="size-2.5 animate-spin" />
         Cutting
       </span>
@@ -107,7 +113,7 @@ function CutStatusPill({ clip, cutting }: { clip: StudioClip; cutting: boolean }
   return (
     <span
       className={cn(
-        'text-[8.5px]',
+        'text-2xs',
         clip.cutState === 'ready' && 'text-[var(--success)]',
         clip.cutState === 'error' && 'text-[var(--danger)]',
         clip.cutState === 'stale' && 'text-[var(--warning)]',
@@ -156,6 +162,12 @@ export function StudioStep({ project }: StudioStepProps) {
     undefined
   )
   const [loop, setLoop] = useState(true)
+  const [queueMinimized, setQueueMinimized] = useState(false)
+  const [clock, setClock] = useState(() => Date.now())
+  const [panelWidth, setPanelWidth] = useState(() => {
+    const stored = Number(localStorage.getItem('clipforge.studioPanelWidth'))
+    return Number.isFinite(stored) && stored >= 340 && stored <= 460 ? stored : 380
+  })
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
@@ -190,6 +202,31 @@ export function StudioStep({ project }: StudioStepProps) {
   const height = output.height
   const cut = selected?.cut ?? null
   const videoUrl = useMediaUrl(cut?.path, cut?.createdAt)
+  const sourceUrl = useMediaUrl(project.source?.path, project.updatedAt)
+  const videoChoice = useMemo(() => {
+    try {
+      return chooseVideoSource({
+        sourceUrl,
+        sourceCodec: project.source?.videoCodec ?? null,
+        cutUrl: videoUrl,
+        cutStartMs: cut?.cutStartMs ?? clipStartMs,
+        cutMode: cut?.mode ?? null,
+        clipStartMs: trim.startMs
+      })
+    } catch {
+      return null
+    }
+  }, [
+    sourceUrl,
+    project.source?.videoCodec,
+    videoUrl,
+    cut?.cutStartMs,
+    cut?.mode,
+    clipStartMs,
+    trim.startMs
+  ])
+  const videoSrc = videoChoice?.videoSrc ?? null
+  const videoCutStartMs = videoChoice?.cutStartMs ?? 0
   const watermarkConfig = draftWatermark === undefined ? (edits?.watermark ?? null) : draftWatermark
   const watermarkEnabled =
     draftWatermarkEnabled === undefined ? (edits?.watermarkEnabled ?? true) : draftWatermarkEnabled
@@ -205,7 +242,7 @@ export function StudioStep({ project }: StudioStepProps) {
 
   const compositionWords = useMemo(() => {
     if (!selected) return []
-    return wordsForClip(selected.words, trim.startMs - clipStartMs, trim.endMs - clipStartMs)
+    return wordsForTrim(selected.words, clipStartMs, trim.startMs, trim.endMs)
   }, [selected, trim.startMs, trim.endMs, clipStartMs])
   const captionWords = useMemo(
     () => applyCaptionTextOverrides(compositionWords, draftText),
@@ -225,6 +262,31 @@ export function StudioStep({ project }: StudioStepProps) {
   useEffect(() => {
     void refreshStudioState(project.id)
   }, [project.id, refreshStudioState])
+
+  useEffect(() => {
+    if (!exportQueue.some((item) => item.status === 'running' || item.status === 'queued')) return
+    const timer = setInterval(() => setClock(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [exportQueue])
+
+  useEffect(() => {
+    localStorage.setItem('clipforge.studioPanelWidth', String(panelWidth))
+  }, [panelWidth])
+
+  const startPanelResize = (event: ReactMouseEvent): void => {
+    event.preventDefault()
+    const startX = event.clientX
+    const startWidth = panelWidth
+    const move = (moveEvent: MouseEvent): void => {
+      setPanelWidth(Math.max(340, Math.min(460, startWidth - (moveEvent.clientX - startX))))
+    }
+    const up = (): void => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+    }
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
 
   useEffect(() => {
     if (!studioState || autoCutRef.current === project.id) return
@@ -508,23 +570,36 @@ export function StudioStep({ project }: StudioStepProps) {
   }
 
   const startExport = (): void => {
+    flushPending()
     if (selected) void exportClip(selected.id)
   }
 
+  const startExportAll = (): void => {
+    flushPending()
+    void exportAll()
+  }
+
+  const applyAllToSelected = async (): Promise<void> => {
+    flushPending()
+    await applyStyleToAll()
+    await applyWatermarkToAll()
+    await applyFormatToAll()
+  }
+
   const inputProps = useMemo(() => {
-    const rawWatermark = edits?.watermarkEnabled ? edits.watermark : null
+    const rawWatermark = watermarkEnabled ? watermarkConfig : null
     const watermark =
       rawWatermark && (rawWatermark.type !== 'image' || watermarkUrl)
         ? { ...rawWatermark, imagePath: watermarkUrl }
         : null
     return {
-      videoSrc: videoUrl ?? '',
+      videoSrc: videoSrc ?? '',
       fps,
       width,
       height,
       sourceWidth,
       sourceHeight,
-      cutStartMs: cut?.cutStartMs ?? clipStartMs,
+      cutStartMs: videoCutStartMs,
       clipStartMs: trim.startMs,
       clipEndMs: trim.endMs,
       words: compositionWords,
@@ -534,21 +609,20 @@ export function StudioStep({ project }: StudioStepProps) {
       format
     }
   }, [
-    videoUrl,
+    videoSrc,
+    videoCutStartMs,
     fps,
     width,
     height,
     sourceWidth,
     sourceHeight,
-    cut?.cutStartMs,
-    clipStartMs,
     trim.startMs,
     trim.endMs,
     compositionWords,
     style,
     draftText,
-    edits?.watermark,
-    edits?.watermarkEnabled,
+    watermarkConfig,
+    watermarkEnabled,
     watermarkUrl,
     format
   ])
@@ -566,12 +640,12 @@ export function StudioStep({ project }: StudioStepProps) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Step 04 of 05
             </span>
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-medium',
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-medium',
                 project.steps.studio === 'done'
                   ? 'border-[rgba(117,199,154,0.25)] bg-[rgba(117,199,154,0.12)] text-[var(--success)]'
                   : cutting
@@ -583,20 +657,20 @@ export function StudioStep({ project }: StudioStepProps) {
               {project.steps.studio === 'done' && !cutting && <Check className="size-3" />}
               {cutting ? 'Cutting' : project.steps.studio === 'done' ? 'Done' : 'Ready'}
             </span>
-            <span className="rounded-full border border-border/60 px-2.5 py-1 text-[10px] text-muted-foreground">
+            <span className="rounded-full border border-border/60 px-2.5 py-1 text-2xs text-muted-foreground">
               Phase 4
             </span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-2xs text-muted-foreground">
               {selectedClips.length} selected clip{selectedClips.length === 1 ? '' : 's'} ·{' '}
               {project.source
                 ? `${sourceWidth}×${sourceHeight} → ${width}×${height} · ${fps.toFixed(2)} fps`
                 : 'no source'}
             </span>
           </div>
-          <h1 className="mt-2.5 text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">
+          <h1 className="mt-2.5 text-xl font-semibold leading-tight tracking-[-0.02em] sm:text-xl">
             Shape every clip for the feed
           </h1>
-          <p className="mt-1 max-w-[760px] text-[12px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 max-w-[760px] text-xs leading-relaxed text-muted-foreground">
             Smart cuts stay stream-copied; Remotion trims precisely to the spoken start. Style
             word-synced captions, fine-trim inside the cut, and keep every edit per clip.
           </p>
@@ -605,7 +679,7 @@ export function StudioStep({ project }: StudioStepProps) {
           <Button
             variant="outline"
             size="sm"
-            className="h-8 gap-1.5 px-2.5 text-[10px]"
+            className="h-8 gap-1.5 px-2.5 text-2xs"
             onClick={() => void openOutputFolder()}
           >
             <FolderOpen className="size-3.5" />
@@ -614,17 +688,17 @@ export function StudioStep({ project }: StudioStepProps) {
           <Button
             variant="outline"
             size="sm"
-            className="h-8 gap-1.5 px-2.5 text-[10px]"
+            className="h-8 gap-1.5 px-2.5 text-2xs"
             disabled={selectedClips.length === 0}
-            onClick={() => void exportAll()}
+            onClick={startExportAll}
           >
             <Download className="size-3.5" />
             Export all
           </Button>
           <Button
             size="sm"
-            className="h-8 gap-1.5 px-2.5 text-[10px]"
-            disabled={!selected || !selected.cut || selected.cutState !== 'ready'}
+            className="h-8 gap-1.5 px-2.5 text-2xs"
+            disabled={!selected}
             onClick={startExport}
           >
             <Download className="size-3.5" />
@@ -640,41 +714,39 @@ export function StudioStep({ project }: StudioStepProps) {
       </div>
 
       {cutFailed && currentJob?.error && (
-        <div className="flex items-start gap-2 rounded-xl border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-3 py-2 text-[10px] text-[var(--danger)]">
+        <div className="flex items-start gap-2 rounded-xl border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-3 py-2 text-2xs text-[var(--danger)]">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
           <div className="flex-1">
             <div className="font-medium">Cut job failed</div>
             <div className="mt-0.5 leading-relaxed">{currentJob.error}</div>
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-6 text-[9px]"
-            onClick={() => recut(false)}
-          >
+          <Button size="sm" variant="outline" className="h-6 text-2xs" onClick={() => recut(false)}>
             <RefreshCw className="size-2.5" /> Retry cuts
           </Button>
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[238px_minmax(0,1fr)_355px]">
-        <Card className="flex max-h-[calc(100vh-250px)] min-h-[420px] flex-col overflow-hidden">
+      <div
+        className="grid gap-3 xl:grid-cols-[220px_minmax(0,1fr)_6px_var(--studio-panel-width)]"
+        style={{ '--studio-panel-width': `${panelWidth}px` } as CSSProperties}
+      >
+        <Card className="flex max-h-[calc(100vh-390px)] min-h-[420px] flex-col overflow-hidden">
           <div className="flex items-center justify-between border-b border-border/50 px-3 py-2">
             <div>
-              <div className="text-[11px] font-semibold">Clips</div>
-              <div className="text-[9px] text-muted-foreground">
+              <div className="text-2xs font-semibold">Clips</div>
+              <div className="text-2xs text-muted-foreground">
                 {selectedClips.length} selected · auto-cut on open
               </div>
             </div>
             {cutting && (
-              <span className="font-mono text-[9px] text-accent">
+              <span className="font-mono text-2xs text-accent">
                 {Math.round((currentJob?.progress ?? 0) * 100)}%
               </span>
             )}
           </div>
           <div className="min-h-0 flex-1 space-y-1 overflow-auto p-1.5">
             {selectedClips.length === 0 ? (
-              <div className="px-3 py-6 text-center text-[10px] text-muted-foreground">
+              <div className="px-3 py-6 text-center text-2xs text-muted-foreground">
                 Select clips in the Clips JSON step first.
               </div>
             ) : (
@@ -693,20 +765,20 @@ export function StudioStep({ project }: StudioStepProps) {
                   <ClipThumb clip={clip} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
-                      <span className="font-mono text-[8.5px] text-muted-foreground">
+                      <span className="font-mono text-2xs text-muted-foreground">
                         {String(clip.index + 1).padStart(2, '0')}
                       </span>
-                      <span className="truncate text-[10px] font-medium">{clip.clip.topic}</span>
+                      <span className="truncate text-2xs font-medium">{clip.clip.topic}</span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <CutStatusPill clip={clip} cutting={cutting} />
-                      <span className="text-[8.5px] text-muted-foreground">
+                      <span className="text-2xs text-muted-foreground">
                         V{clip.clip.viralityScore} · Val{clip.clip.valueScore}
                       </span>
                       {clip.exportRecord && (
                         <span
                           className={cn(
-                            'text-[8px]',
+                            'text-2xs',
                             clip.exportStale ? 'text-[var(--warning)]' : 'text-[var(--success)]'
                           )}
                           title={clip.exportRecord.file}
@@ -746,7 +818,7 @@ export function StudioStep({ project }: StudioStepProps) {
               ))
             )}
           </div>
-          <div className="border-t border-border/50 px-3 py-2 text-[8.5px] leading-relaxed text-muted-foreground">
+          <div className="border-t border-border/50 px-3 py-2 text-2xs leading-relaxed text-muted-foreground">
             {studioState?.paddingSec
               ? `Cut padding ${studioState.paddingSec}s · stale after clips.json changes`
               : 'No cut padding · stale after clips.json changes'}
@@ -755,24 +827,24 @@ export function StudioStep({ project }: StudioStepProps) {
 
         <div className="space-y-2">
           {!selected ? (
-            <Card className="flex min-h-[520px] items-center justify-center text-[11px] text-muted-foreground">
+            <Card className="flex min-h-[520px] items-center justify-center text-2xs text-muted-foreground">
               No selected clips.
             </Card>
-          ) : !cut || !videoUrl ? (
+          ) : !videoSrc ? (
             <Card className="flex min-h-[520px] flex-col items-center justify-center gap-2 p-6 text-center">
               {cutting ? (
                 <Loader2 className="size-6 animate-spin text-accent" />
               ) : (
                 <Scissors className="size-6 text-muted-foreground/50" />
               )}
-              <div className="text-[12px] font-medium">
+              <div className="text-xs font-medium">
                 {cutting ? 'Cutting this clip…' : 'This clip has no cut yet'}
               </div>
-              <p className="max-w-[340px] text-[10px] leading-relaxed text-muted-foreground">
+              <p className="max-w-[340px] text-2xs leading-relaxed text-muted-foreground">
                 {cutting
-                  ? 'The smart cut starts at the last keyframe before the spoken start. Preview appears as soon as it is ready.'
+                  ? 'The smart cut is preparing a fallback preview. The original source is used when Chromium can play it.'
                   : (clipErrorMessage(selected) ??
-                    'Run a cut to build the local preview file. Stream copy is used first.')}
+                    'Add a playable source or run a cut to build the preview.')}
               </p>
               {cutting && (
                 <div className="w-56">
@@ -794,8 +866,7 @@ export function StudioStep({ project }: StudioStepProps) {
                   onKeyDown={onKeyDown}
                   className="relative mx-auto overflow-hidden bg-black outline-none"
                   style={{
-                    width: '100%',
-                    maxWidth: `${Math.round((560 * width) / height)}px`,
+                    width: `min(100%, calc((100vh - 430px) * ${width / height}))`,
                     aspectRatio: `${width} / ${height}`
                   }}
                 >
@@ -833,7 +904,7 @@ export function StudioStep({ project }: StudioStepProps) {
                     >
                       {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
                     </Button>
-                    <span className="font-mono text-[9.5px] text-muted-foreground">
+                    <span className="font-mono text-2xs text-muted-foreground">
                       {formatPlayerClock(currentMs)} / {formatPlayerClock(durationMs)}
                     </span>
                     <Button
@@ -850,7 +921,7 @@ export function StudioStep({ project }: StudioStepProps) {
                     <Button
                       variant={loop ? 'outline' : 'ghost'}
                       size="sm"
-                      className="h-6 gap-1 px-1.5 text-[9px]"
+                      className="h-6 gap-1 px-1.5 text-2xs"
                       onClick={() => setLoop((value) => !value)}
                     >
                       <Repeat className="size-3" />
@@ -871,7 +942,7 @@ export function StudioStep({ project }: StudioStepProps) {
                         <Maximize className="size-3.5" />
                       )}
                     </Button>
-                    <span className="ml-auto text-[8.5px] text-muted-foreground">
+                    <span className="ml-auto text-2xs text-muted-foreground">
                       Space · ←/→ 1s · J/K/L
                     </span>
                   </div>
@@ -879,7 +950,7 @@ export function StudioStep({ project }: StudioStepProps) {
               </Card>
               <Card className="p-2.5">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <div className="text-[9.5px] text-muted-foreground">
+                  <div className="text-2xs text-muted-foreground">
                     Caption pages ({pages.length}) · double-click to edit text
                   </div>
                   <Badge variant="outline">word-synced</Badge>
@@ -902,21 +973,29 @@ export function StudioStep({ project }: StudioStepProps) {
           )}
         </div>
 
-        <Card className="flex max-h-[calc(100vh-250px)] min-h-[420px] flex-col overflow-hidden">
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          title="Drag to resize the panel"
+          onMouseDown={startPanelResize}
+          className="hidden cursor-col-resize rounded-full bg-border/60 transition hover:bg-primary/50 xl:block"
+        />
+
+        <Card className="flex h-[calc(100vh-390px)] min-h-[460px] w-full flex-col overflow-hidden">
           <Tabs defaultValue="captions" className="flex min-h-0 flex-1 flex-col">
             <div className="border-b border-border/50 px-2 pt-2">
-              <TabsList className="w-full justify-start gap-0.5 bg-transparent p-0">
-                <TabsTrigger value="captions" className="h-7 gap-1 px-2 text-[9.5px]">
-                  <Type className="size-3" /> Captions
+              <TabsList className="grid w-full grid-cols-4 gap-1 bg-transparent p-0">
+                <TabsTrigger value="captions" className="h-9 px-2 text-sm">
+                  Captions
                 </TabsTrigger>
-                <TabsTrigger value="clip" className="h-7 gap-1 px-2 text-[9.5px]">
-                  <Scissors className="size-3" /> Clip
+                <TabsTrigger value="style" className="h-9 px-2 text-sm">
+                  Style
                 </TabsTrigger>
-                <TabsTrigger value="watermark" className="h-7 gap-1 px-2 text-[9.5px]">
-                  <Settings2 className="size-3" /> Watermark
+                <TabsTrigger value="watermark" className="h-9 px-2 text-sm">
+                  Watermark
                 </TabsTrigger>
-                <TabsTrigger value="format" className="h-7 gap-1 px-2 text-[9.5px]">
-                  <Sparkles className="size-3" /> Format
+                <TabsTrigger value="format" className="h-9 px-2 text-sm">
+                  Format
                 </TabsTrigger>
               </TabsList>
             </div>
@@ -943,12 +1022,12 @@ export function StudioStep({ project }: StudioStepProps) {
                   }}
                 />
               ) : (
-                <div className="p-4 text-[10px] text-muted-foreground">
+                <div className="p-4 text-2xs text-muted-foreground">
                   The caption editor appears when a clip and its cut are ready.
                 </div>
               )}
             </TabsContent>
-            <TabsContent value="clip" className="min-h-0 flex-1 overflow-auto">
+            <TabsContent value="style" className="min-h-0 flex-1 overflow-auto">
               {selected && edits ? (
                 <ClipPanel
                   clip={selected}
@@ -991,105 +1070,138 @@ export function StudioStep({ project }: StudioStepProps) {
                 onApplyAll={applyFormatToAll}
               />
             </TabsContent>
+            <div className="mt-auto grid grid-cols-2 gap-2 border-t border-border/50 p-3">
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={selectedClips.length === 0}
+                onClick={() => void applyAllToSelected()}
+              >
+                Apply to selected clips
+              </Button>
+              <Button className="w-full gap-2" disabled={!selected} onClick={startExport}>
+                <Download className="size-4" /> Export
+              </Button>
+            </div>
           </Tabs>
         </Card>
       </div>
 
       {exportQueue.length > 0 && (
-        <Card className="overflow-hidden">
+        <Card className="fixed bottom-4 right-4 z-40 w-[min(430px,calc(100vw-2rem))] overflow-hidden border-border/80 bg-card/95 shadow-2xl backdrop-blur-xl">
           <div className="flex items-center justify-between border-b border-border/50 px-3 py-2">
             <div>
-              <div className="text-[11px] font-semibold">Export queue</div>
-              <div className="text-[9px] text-muted-foreground">
-                Heavy jobs render one at a time · outputs go to the project folder
+              <div className="text-xs font-semibold">Export queue</div>
+              <div className="text-2xs text-muted-foreground">
+                {
+                  exportQueue.filter(
+                    (item) => item.status === 'running' || item.status === 'queued'
+                  ).length
+                }{' '}
+                running · {exportQueue.filter((item) => item.status === 'done').length} done
               </div>
             </div>
             <Button
               variant="ghost"
-              size="sm"
-              className="h-7 gap-1 px-2 text-[9px]"
-              onClick={() => void openOutputFolder()}
+              size="icon-sm"
+              aria-label={queueMinimized ? 'Expand export queue' : 'Minimize export queue'}
+              onClick={() => setQueueMinimized((value) => !value)}
             >
-              <FolderOpen className="size-3" /> Open output
+              {queueMinimized ? (
+                <Maximize className="size-3.5" />
+              ) : (
+                <Minimize className="size-3.5" />
+              )}
             </Button>
           </div>
-          <div className="divide-y divide-border/30">
-            {exportQueue.map((item) => {
-              const clip = studioState?.clips.find((entry) => entry.id === item.clipId)
-              const done = item.status === 'done'
-              const failed = item.status === 'failed' || item.status === 'cancelled'
-              return (
-                <div key={item.jobId} className="flex items-center gap-2 px-3 py-2">
-                  <div className="flex size-6 items-center justify-center rounded-full bg-background/40">
-                    {done ? (
-                      <Check className="size-3.5 text-[var(--success)]" />
-                    ) : failed ? (
-                      <AlertTriangle className="size-3.5 text-[var(--danger)]" />
-                    ) : (
-                      <Loader2 className="size-3.5 animate-spin text-accent" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
+          {!queueMinimized && (
+            <div className="max-h-[55vh] divide-y divide-border/30 overflow-auto">
+              {exportQueue.map((item) => {
+                const clip = studioState?.clips.find((entry) => entry.id === item.clipId)
+                const done = item.status === 'done'
+                const failed = item.status === 'failed' || item.status === 'cancelled'
+                const elapsed = Math.max(0, clock - Date.parse(item.startedAt))
+                return (
+                  <div key={item.jobId} className="space-y-1.5 px-3 py-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-[10px] font-medium">
+                      <div className="flex size-5 items-center justify-center rounded-full bg-background/40">
+                        {done ? (
+                          <Check className="size-3 text-[var(--success)]" />
+                        ) : failed ? (
+                          <AlertTriangle className="size-3 text-[var(--danger)]" />
+                        ) : (
+                          <Loader2 className="size-3 animate-spin text-accent" />
+                        )}
+                      </div>
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium">
                         {clip
                           ? `${String(clip.index + 1).padStart(2, '0')} · ${clip.clip.topic}`
                           : item.clipId}
                       </span>
-                      <span className="text-[8.5px] text-muted-foreground">
-                        {item.status === 'queued'
-                          ? 'Queued'
-                          : item.status === 'running'
-                            ? `${Math.round(item.progress * 100)}%`
-                            : item.status}
-                      </span>
+                      <span className="text-2xs text-muted-foreground">{item.stage}</span>
                     </div>
-                    {!done && !failed && (
-                      <Progress value={item.progress * 100} className="mt-1 h-1" />
-                    )}
+                    <Progress value={item.progress * 100} className="h-1.5" />
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
+                      <span>{Math.round(item.progress * 100)}%</span>
+                      <span>{item.renderedFrames} rendered</span>
+                      <span>{item.encodedFrames} encoded</span>
+                      <span>{formatShort(elapsed)} elapsed</span>
+                      <span>ETA {item.etaMs === null ? '—' : formatShort(item.etaMs)}</span>
+                    </div>
                     {failed && item.error && (
-                      <div className="truncate text-[8.5px] text-[var(--danger)]">{item.error}</div>
+                      <div className="truncate text-2xs text-[var(--danger)]">{item.error}</div>
                     )}
+                    <div className="flex items-center gap-1">
+                      {(item.status === 'queued' || item.status === 'running') && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 gap-1 text-2xs text-[var(--danger)]"
+                          onClick={() => void cancelExport(item.jobId)}
+                        >
+                          <X className="size-3" /> Cancel
+                        </Button>
+                      )}
+                      {done && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 gap-1 text-2xs"
+                            onClick={() => void openExport(item.clipId)}
+                          >
+                            <ExternalLink className="size-3" /> Open
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 gap-1 text-2xs"
+                            onClick={() => void openExport(item.clipId, true)}
+                          >
+                            <FolderOpen className="size-3" /> Reveal in Finder
+                          </Button>
+                        </>
+                      )}
+                      {failed && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 gap-1 text-2xs"
+                          onClick={() => void exportClip(item.clipId)}
+                        >
+                          <RefreshCw className="size-3" /> Retry
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  {(item.status === 'queued' || item.status === 'running') && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Cancel export"
-                      className="text-muted-foreground hover:text-[var(--danger)]"
-                      onClick={() => void cancelExport(item.jobId)}
-                    >
-                      <X className="size-3" />
-                    </Button>
-                  )}
-                  {done && (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 gap-1 px-1.5 text-[9px]"
-                        onClick={() => void openExport(item.clipId)}
-                      >
-                        <ExternalLink className="size-2.5" /> Open
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 px-1.5 text-[9px]"
-                        onClick={() => void openExport(item.clipId, true)}
-                      >
-                        Reveal
-                      </Button>
-                    </>
-                  )}
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          )}
         </Card>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 text-[9px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
         <Timer className="size-3" />
         Per-clip edits save automatically. clips.json is never modified in this step.
         {studioState?.clips.some((clip) => clip.cutState === 'ready') && (

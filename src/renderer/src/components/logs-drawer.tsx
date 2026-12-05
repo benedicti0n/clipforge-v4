@@ -104,21 +104,21 @@ export function LogsDrawer() {
         </span>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[12px] font-semibold">Job console</span>
+            <span className="text-xs font-semibold">Job console</span>
             {job && (
               <Badge variant={STATUS_VARIANT[job.status]} className="capitalize">
                 {job.status}
               </Badge>
             )}
           </div>
-          <div className="truncate text-[10px] text-muted-foreground">
+          <div className="truncate text-2xs text-muted-foreground">
             {job ? jobLabel(job.type) : 'No job yet — run the demo from Doctor'}
           </div>
         </div>
 
         <div className="ml-auto flex items-center gap-1">
           {job && (
-            <span className="mr-2 font-mono text-[10px] text-muted-foreground">
+            <span className="mr-2 font-mono text-2xs text-muted-foreground">
               {progressPercent}%
             </span>
           )}
@@ -161,7 +161,7 @@ export function LogsDrawer() {
               variant="outline"
               size="sm"
               onClick={() => void cancelJob()}
-              className="ml-1 h-7 gap-1.5 border-[rgba(239,107,107,0.3)] px-2.5 text-[10.5px] text-[var(--danger)] hover:text-[var(--danger)]"
+              className="ml-1 h-8 gap-1.5 border-[rgba(239,107,107,0.3)] px-2.5 text-2xs text-[var(--danger)] hover:text-[var(--danger)]"
             >
               <Square className="size-2.5 fill-current" />
               Cancel
@@ -190,12 +190,12 @@ export function LogsDrawer() {
       <div
         ref={bodyRef}
         onScroll={handleScroll}
-        className="min-h-0 flex-1 overflow-y-auto px-4 py-3 font-mono text-[11px] leading-[1.75] select-text"
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-3 font-mono text-2xs leading-[1.75] select-text"
       >
         {!job || job.logs.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
             <TerminalSquare className="size-5 text-muted-foreground/50" />
-            <p className="max-w-[320px] text-[11px] leading-relaxed text-muted-foreground">
+            <p className="max-w-[320px] text-2xs leading-relaxed text-muted-foreground">
               {job
                 ? 'Waiting for the job to write its first line…'
                 : 'No job output yet. Open Doctor and run the 10-second demo job to watch logs stream and test cancel.'}
@@ -218,7 +218,7 @@ export function LogsDrawer() {
               </div>
             ))}
             {running && (
-              <div className="flex items-center gap-2 pt-1.5 text-[10px] text-accent">
+              <div className="flex items-center gap-2 pt-1.5 text-2xs text-accent">
                 <span className="soft-pulse size-1.5 rounded-full bg-accent" />
                 streaming…
               </div>
@@ -228,7 +228,7 @@ export function LogsDrawer() {
       </div>
 
       {job?.error && (
-        <div className="shrink-0 border-t border-[rgba(239,107,107,0.2)] bg-[rgba(239,107,107,0.06)] px-4 py-2 font-mono text-[10px] text-[var(--danger)]">
+        <div className="shrink-0 border-t border-[rgba(239,107,107,0.2)] bg-[rgba(239,107,107,0.06)] px-4 py-2 font-mono text-2xs text-[var(--danger)]">
           {job.error}
         </div>
       )}

@@ -115,19 +115,16 @@ function WhisperJobBanner({ job }: { job: CurrentJob }) {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
             {label}
             <Badge variant={failed ? 'danger' : job.status === 'queued' ? 'outline' : 'default'}>
               {job.status}
             </Badge>
-            <span className="font-mono text-[10px] text-muted-foreground">
+            <span className="font-mono text-2xs text-muted-foreground">
               {Math.round(job.progress * 100)}%
             </span>
           </div>
-          <div
-            className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground"
-            title={latest}
-          >
+          <div className="mt-0.5 truncate font-mono text-2xs text-muted-foreground" title={latest}>
             {job.error ?? latest}
           </div>
         </div>
@@ -135,7 +132,7 @@ function WhisperJobBanner({ job }: { job: CurrentJob }) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-[10.5px]"
+            className="h-8 px-2 text-2xs"
             onClick={() => setLogsOpen(true)}
           >
             Logs
@@ -144,7 +141,7 @@ function WhisperJobBanner({ job }: { job: CurrentJob }) {
             <Button
               variant="outline"
               size="sm"
-              className="h-7 border-[rgba(239,107,107,0.3)] px-2.5 text-[10.5px] text-[var(--danger)]"
+              className="h-8 border-[rgba(239,107,107,0.3)] px-2.5 text-2xs text-[var(--danger)]"
               onClick={() => void cancelJob()}
             >
               Cancel
@@ -154,7 +151,7 @@ function WhisperJobBanner({ job }: { job: CurrentJob }) {
       </div>
       {running && <Progress value={job.progress * 100} className="h-1" />}
       {running && (
-        <div className="max-h-24 overflow-auto rounded-lg border border-border/50 bg-background/40 px-3 py-2 font-mono text-[9px] leading-relaxed text-muted-foreground">
+        <div className="max-h-24 overflow-auto rounded-lg border border-border/50 bg-background/40 px-3 py-2 font-mono text-2xs leading-relaxed text-muted-foreground">
           {job.logs.slice(-6).map((entry, index) => (
             <div key={`${entry.at}-${index}`} className="truncate">
               {entry.line}
@@ -209,23 +206,23 @@ function ModelCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <span className="text-[13px] font-semibold">{model.label}</span>
+          <span className="text-xs font-semibold">{model.label}</span>
           {model.recommended && (
-            <Badge variant="success" className="px-1.5 py-0 text-[8.5px]">
+            <Badge variant="success" className="px-1.5 py-0 text-2xs">
               Recommended
             </Badge>
           )}
         </div>
-        <span className="shrink-0 rounded-full border border-border/60 px-1.5 py-0.5 text-[9px] text-muted-foreground">
+        <span className="shrink-0 rounded-full border border-border/60 px-1.5 py-0.5 text-2xs text-muted-foreground">
           {model.sizeLabel}
         </span>
       </div>
-      <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{model.description}</p>
+      <p className="mt-1 text-2xs leading-relaxed text-muted-foreground">{model.description}</p>
 
       <div className="mt-auto pt-2.5">
         {downloading ? (
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between font-mono text-[9px] text-accent">
+            <div className="flex items-center justify-between font-mono text-2xs text-accent">
               <span>{job?.status === 'queued' ? 'waiting…' : 'downloading'}</span>
               <span>{Math.round((job?.progress ?? 0) * 100)}%</span>
             </div>
@@ -233,7 +230,7 @@ function ModelCard({
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 w-full text-[9.5px] text-[var(--danger)]"
+              className="h-6 w-full text-2xs text-[var(--danger)]"
               onClick={(event) => {
                 event.stopPropagation()
                 if (job) void useAppStore.getState().cancelJob()
@@ -244,7 +241,7 @@ function ModelCard({
           </div>
         ) : model.cached ? (
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1 rounded-full bg-[rgba(117,199,154,0.12)] px-2 py-0.5 text-[9px] font-medium text-[var(--success)]">
+            <span className="flex items-center gap-1 rounded-full bg-[rgba(117,199,154,0.12)] px-2 py-0.5 text-2xs font-medium text-[var(--success)]">
               <CheckCircle2 className="size-2.5" />
               Cached
             </span>
@@ -272,7 +269,7 @@ function ModelCard({
           <Button
             variant="outline"
             size="sm"
-            className="h-7 w-full text-[10px] text-[var(--danger)]"
+            className="h-8 w-full text-2xs text-[var(--danger)]"
             disabled={disabled}
             onClick={(event) => {
               event.stopPropagation()
@@ -286,7 +283,7 @@ function ModelCard({
           <Button
             variant="outline"
             size="sm"
-            className="h-7 w-full gap-1.5 text-[10px]"
+            className="h-8 w-full gap-1.5 text-2xs"
             disabled={disabled}
             onClick={(event) => {
               event.stopPropagation()
@@ -377,7 +374,7 @@ function TranscriptionOutputPanel({
   return (
     <Card className="flex min-h-[430px] flex-col p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="flex items-center gap-2 text-[13px] font-semibold">
+        <h2 className="flex items-center gap-2 text-xs font-semibold">
           <FileText className="size-4 text-accent" />
           Transcription Output
         </h2>
@@ -391,7 +388,7 @@ function TranscriptionOutputPanel({
           </Badge>
         )}
         {output && output.wordsCount > 0 && (
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-2xs text-muted-foreground">
             {output.wordsCount} words · {segments.length} lines
           </span>
         )}
@@ -411,10 +408,10 @@ function TranscriptionOutputPanel({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search transcript…"
             spellCheck={false}
-            className="h-8 w-full rounded-lg border border-input bg-background/40 pl-8 pr-16 text-[11px] outline-none transition placeholder:text-muted-foreground/60 focus:border-primary/60 focus:ring-2 focus:ring-ring/20"
+            className="h-8 w-full rounded-lg border border-input bg-background/40 pl-8 pr-16 text-2xs outline-none transition placeholder:text-muted-foreground/60 focus:border-primary/60 focus:ring-2 focus:ring-ring/20"
           />
           {query && (
-            <span className="absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] text-muted-foreground">
+            <span className="absolute right-2 top-1/2 -translate-y-1/2 font-mono text-2xs text-muted-foreground">
               {matches.length ? `${matchIndex + 1}/${matches.length}` : '0/0'}
             </span>
           )}
@@ -443,12 +440,12 @@ function TranscriptionOutputPanel({
 
       <div
         ref={parentRef}
-        className="mt-3 h-[286px] overflow-auto rounded-xl border border-border/50 bg-background/25 font-mono text-[11px]"
+        className="mt-3 h-[286px] overflow-auto rounded-xl border border-border/50 bg-background/25 font-mono text-2xs"
       >
         {segments.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
             <Mic className="size-5 text-muted-foreground/50" />
-            <p className="max-w-[320px] text-[11px] leading-relaxed text-muted-foreground">
+            <p className="max-w-[320px] text-2xs leading-relaxed text-muted-foreground">
               No transcript yet. Pick a cached model and run Whisper, or upload your own SRT.
             </p>
           </div>
@@ -473,7 +470,7 @@ function TranscriptionOutputPanel({
                   }}
                   className="flex items-center gap-2 border-b border-border/20 px-3 text-left text-foreground/80 transition hover:bg-[var(--accent-softer)]"
                 >
-                  <span className="shrink-0 text-[9.5px] text-muted-foreground/60">
+                  <span className="shrink-0 text-2xs text-muted-foreground/60">
                     {virtualRow.index + 1}
                   </span>
                   <span className="truncate">
@@ -493,7 +490,7 @@ function TranscriptionOutputPanel({
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 gap-1 px-2 text-[10px]"
+          className="h-8 gap-1 px-2 text-2xs"
           disabled={segments.length === 0}
           onClick={() => onExport('txt')}
         >
@@ -503,7 +500,7 @@ function TranscriptionOutputPanel({
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 gap-1 px-2 text-[10px]"
+          className="h-8 gap-1 px-2 text-2xs"
           disabled={segments.length === 0}
           onClick={() => onExport('srt')}
         >
@@ -513,7 +510,7 @@ function TranscriptionOutputPanel({
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 gap-1 px-2 text-[10px]"
+          className="h-8 gap-1 px-2 text-2xs"
           onClick={() => fileRef.current?.click()}
         >
           <Upload className="size-3" />
@@ -522,7 +519,7 @@ function TranscriptionOutputPanel({
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 gap-1 px-2 text-[10px] text-[var(--danger)] hover:text-[var(--danger)]"
+          className="h-8 gap-1 px-2 text-2xs text-[var(--danger)] hover:text-[var(--danger)]"
           disabled={segments.length === 0}
           onClick={() => setRemoveOpen(true)}
         >
@@ -531,7 +528,7 @@ function TranscriptionOutputPanel({
         </Button>
         <Button
           size="sm"
-          className="ml-auto h-7 gap-1 px-2.5 text-[10.5px]"
+          className="ml-auto h-8 gap-1 px-2.5 text-2xs"
           disabled={segments.length === 0}
           onClick={onContinue}
         >
@@ -653,12 +650,12 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Step 0{STEP_NUMBERS.transcription} of 05
             </span>
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-medium',
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-medium',
                 STATUS_CLASS[displayStatus]
               )}
             >
@@ -666,7 +663,7 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
               {stepStatus === 'done' && !whisperJobRunning && <CheckCircle2 className="size-3" />}
               {whisperJobRunning ? STATUS_LABEL.running : STATUS_LABEL[stepStatus]}
             </span>
-            <span className="rounded-full border border-border/60 px-2.5 py-1 text-[10px] text-muted-foreground">
+            <span className="rounded-full border border-border/60 px-2.5 py-1 text-2xs text-muted-foreground">
               Phase 2
             </span>
             {project.transcription?.metalLine && (
@@ -676,10 +673,10 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
               </Badge>
             )}
           </div>
-          <h1 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">
+          <h1 className="mt-3 text-xl font-semibold leading-tight tracking-[-0.02em] sm:text-xl">
             Turn speech into timed text
           </h1>
-          <p className="mt-1.5 max-w-[680px] text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 max-w-[680px] text-xs leading-relaxed text-muted-foreground">
             Whisper runs locally with Metal acceleration. Pick a cached model, choose the language,
             then transcribe or upload your own SRT.
           </p>
@@ -709,7 +706,7 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
                 <Cpu className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 text-[12px] font-semibold">
+                <div className="flex items-center gap-2 text-xs font-semibold">
                   Whisper engine
                   {engine?.installed ? (
                     <Badge variant="success">Ready</Badge>
@@ -717,7 +714,7 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
                     <Badge variant="warning">Not installed</Badge>
                   )}
                 </div>
-                <div className="truncate text-[10px] text-muted-foreground">
+                <div className="truncate text-2xs text-muted-foreground">
                   {engine
                     ? engine.installed
                       ? `whisper.cpp v${engine.version} · Metal build`
@@ -729,7 +726,7 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 gap-1 px-2 text-[10px]"
+                  className="h-8 gap-1 px-2 text-2xs"
                   onClick={() => void openModelsFolder()}
                 >
                   <FolderOpen className="size-3" />
@@ -738,7 +735,7 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
               ) : (
                 <Button
                   size="sm"
-                  className="h-7 text-[10px]"
+                  className="h-8 text-2xs"
                   disabled={installing}
                   onClick={() => setInstallOpen(true)}
                 >
@@ -752,11 +749,11 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
           <Card className="p-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="flex items-center gap-2 text-[13px] font-semibold">
+                <h2 className="flex items-center gap-2 text-xs font-semibold">
                   <Mic className="size-4 text-accent" />
                   Whisper Models
                 </h2>
-                <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted-foreground">
+                <div className="mt-0.5 flex items-center gap-2 text-2xs text-muted-foreground">
                   Selected:{' '}
                   <span className="font-medium text-foreground/90">
                     {selectedInfo?.label ?? 'none'}
@@ -764,12 +761,12 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
                   {project.transcription?.metalLine && (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <span className="flex items-center gap-0.5 rounded-full border border-[rgba(117,199,154,0.25)] bg-[rgba(117,199,154,0.1)] px-1.5 py-0.5 text-[8.5px] text-[var(--success)]">
+                        <span className="flex items-center gap-0.5 rounded-full border border-[rgba(117,199,154,0.25)] bg-[rgba(117,199,154,0.1)] px-1.5 py-0.5 text-2xs text-[var(--success)]">
                           <Cpu className="size-2.5" />
                           Metal ✓
                         </span>
                       </TooltipTrigger>
-                      <TooltipContent className="max-w-[360px] font-mono text-[9px]">
+                      <TooltipContent className="max-w-[360px] font-mono text-2xs">
                         {project.transcription.metalLine}
                       </TooltipContent>
                     </Tooltip>
@@ -805,7 +802,7 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
                 )
               })}
             </div>
-            <p className="mt-3 text-[9.5px] leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-2xs leading-relaxed text-muted-foreground">
               Small is recommended on M1. Downloads stay on this Mac. Free disk is checked before
               every download.
             </p>
@@ -837,7 +834,7 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
           <Card className="p-4">
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-[180px] flex-1">
-                <label className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                <label className="text-2xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                   Language
                 </label>
                 <Select
@@ -857,10 +854,10 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
                 </Select>
               </div>
               <div className="min-w-[160px] flex-1">
-                <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                <div className="text-2xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                   Model
                 </div>
-                <div className="mt-1.5 flex h-9 items-center rounded-xl border border-border/60 bg-background/30 px-3 text-[11px]">
+                <div className="mt-1.5 flex h-9 items-center rounded-xl border border-border/60 bg-background/30 px-3 text-2xs">
                   {selectedInfo ? (
                     <span className="flex items-center gap-2">
                       <CheckCircle2 className="size-3.5 text-[var(--success)]" />
@@ -872,7 +869,7 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
                 </div>
               </div>
             </div>
-            <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[9.5px] text-muted-foreground">
+            <div className="mt-2.5 flex flex-wrap items-center gap-3 text-2xs text-muted-foreground">
               <span className="flex items-center gap-1">
                 <CheckCircle2 className="size-3 text-[var(--success)]" />
                 16 kHz mono audio · deleted after success

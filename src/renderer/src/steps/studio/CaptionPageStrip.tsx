@@ -30,7 +30,7 @@ export function CaptionPageStrip({
 
   if (pages.length === 0) {
     return (
-      <div className="rounded-lg border border-border/50 bg-background/25 px-3 py-2 text-[9.5px] text-muted-foreground">
+      <div className="rounded-lg border border-border/50 bg-background/25 px-3 py-2 text-2xs text-muted-foreground">
         No word timings inside this trim. Move the trim to include spoken words.
       </div>
     )
@@ -47,14 +47,14 @@ export function CaptionPageStrip({
             onClick={() => onSeek(page)}
             onDoubleClick={() => setEditing(page)}
             className={cn(
-              'shrink-0 rounded-lg border px-2 py-1 text-left text-[9px] transition',
+              'shrink-0 rounded-lg border px-2 py-1 text-left text-2xs transition',
               index === activeIndex
                 ? 'border-primary/60 bg-[var(--accent-soft)] text-foreground'
                 : 'border-border/50 bg-background/25 text-muted-foreground hover:border-border'
             )}
             title="Click to seek · double-click to edit text"
           >
-            <div className="font-mono text-[8px] text-accent/70">
+            <div className="font-mono text-2xs text-accent/70">
               {formatShort(page.startMs)}–{formatShort(page.endMs)}
             </div>
             <div className="max-w-[190px] truncate">{page.text.trim()}</div>
@@ -120,7 +120,7 @@ function PageTextEditor({
         <div className="space-y-2">
           {page.words.map((word, index) => (
             <div key={`${word.index}-${index}`} className="flex items-center gap-2">
-              <span className="w-20 shrink-0 font-mono text-[8.5px] text-muted-foreground">
+              <span className="w-20 shrink-0 font-mono text-2xs text-muted-foreground">
                 {formatShort(word.startMs)}–{formatShort(word.endMs)}
               </span>
               <input
@@ -130,7 +130,7 @@ function PageTextEditor({
                   next[index] = event.target.value
                   setValues(next)
                 }}
-                className="h-7 flex-1 rounded-md border border-border/60 bg-background/40 px-2 text-[10px]"
+                className="h-8 flex-1 rounded-md border border-border/60 bg-background/40 px-2 text-2xs"
               />
             </div>
           ))}

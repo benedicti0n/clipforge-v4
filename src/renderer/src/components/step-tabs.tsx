@@ -78,10 +78,10 @@ export function StepTabs({ project, activeStep, onSelect }: StepTabsProps) {
                 <Icon className="size-4" strokeWidth={1.9} />
               </span>
               <span className="flex min-w-0 flex-1 flex-col items-start leading-none">
-                <span className="mb-1 hidden text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/80 2xl:block">
+                <span className="mb-1 hidden text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground/80 2xl:block">
                   Step 0{STEP_NUMBERS[step]}
                 </span>
-                <span className="truncate text-[12.5px] font-medium">{STEP_LABELS[step]}</span>
+                <span className="truncate text-xs font-medium">{STEP_LABELS[step]}</span>
               </span>
               <span className="flex size-4 shrink-0 items-center justify-center">
                 <StatusGlyph status={status} />

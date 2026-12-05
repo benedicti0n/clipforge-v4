@@ -18,7 +18,7 @@ const options = { subsets: latin, ignoreTooManyRequestsWarning: true }
 // wait for these before showing text frames.
 const loaded = {
   Montserrat: loadMontserrat('normal', { ...options, weights: ['400', '700', '900'] }),
-  Poppins: loadPoppins('normal', { ...options, weights: ['400', '700', '800'] }),
+  Poppins: loadPoppins('normal', { ...options, weights: ['600', '700', '800'] }),
   Inter: loadInter('normal', { ...options, weights: ['400', '600', '700'] }),
   'Archivo Black': loadArchivoBlack('normal', { ...options, weights: ['400'] }),
   'DM Sans': loadDMSans('normal', { ...options, weights: ['400', '500', '700'] }),

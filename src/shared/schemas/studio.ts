@@ -68,7 +68,7 @@ export const CaptionPresetInputSchema = z.object({
 
 export type CaptionPresetInput = z.infer<typeof CaptionPresetInputSchema>
 
-export const DEFAULT_CAPTION_PRESET_ID = 'bold-pop'
+export const DEFAULT_CAPTION_PRESET_ID = 'default'
 
 export const CLIP_CUT_STATES = ['ready', 'missing', 'stale', 'error'] as const
 export const ClipCutStateSchema = z.enum(CLIP_CUT_STATES)

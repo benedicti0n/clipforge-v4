@@ -32,7 +32,7 @@ export const SettingsSchema = z.object({
   maxPromptPricePerM: z.number().min(0).max(1000).default(DEFAULT_MAX_PROMPT_PRICE_PER_M),
   clipsMaxTokens: z.number().int().min(256).max(200_000).default(DEFAULT_CLIPS_MAX_TOKENS),
   captionsMaxTokens: z.number().int().min(256).max(100_000).default(DEFAULT_CAPTIONS_MAX_TOKENS),
-  defaultCaptionPresetId: z.string().min(1).default('bold-pop'),
+  defaultCaptionPresetId: z.string().min(1).default('default'),
   defaultWatermarkProfileId: z.string().nullable().default(null),
   renderConcurrency: z.number().int().min(1).max(8).default(6),
   exportQuality: z.enum(['standard', 'high']).default('standard'),

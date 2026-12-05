@@ -107,12 +107,12 @@ export function StepPanel({ project, step }: StepPanelProps) {
 
         <div className="relative p-6 sm:p-7">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Step 0{STEP_NUMBERS[step]} of 05
             </span>
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-medium',
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-medium',
                 STATUS_CLASS[status]
               )}
             >
@@ -121,7 +121,7 @@ export function StepPanel({ project, step }: StepPanelProps) {
               {status === 'error' && <span className="size-1.5 rounded-full bg-current" />}
               {STATUS_TEXT[status]}
             </span>
-            <span className="ml-auto rounded-full border border-border/60 px-2.5 py-1 text-[10px] text-muted-foreground">
+            <span className="ml-auto rounded-full border border-border/60 px-2.5 py-1 text-2xs text-muted-foreground">
               Phase {phase}
             </span>
           </div>
@@ -132,17 +132,17 @@ export function StepPanel({ project, step }: StepPanelProps) {
               <span className="absolute -right-1 -top-1 size-2.5 rounded-full border-2 border-card bg-primary" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[30px]">
+              <h1 className="text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-3xl">
                 {STEP_HEADLINES[step]}
               </h1>
-              <p className="mt-2 max-w-[560px] text-[13px] leading-relaxed text-muted-foreground">
+              <p className="mt-2 max-w-[560px] text-xs leading-relaxed text-muted-foreground">
                 {STEP_DESCRIPTIONS[step]}
               </p>
             </div>
           </div>
 
           <div className="mt-7">
-            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <div className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               <Sparkles className="size-3.5 text-accent" />
               What this step will do
             </div>
@@ -152,17 +152,15 @@ export function StepPanel({ project, step }: StepPanelProps) {
                   key={item}
                   className="group rounded-xl border border-border/55 bg-background/25 p-3 transition hover:border-border hover:bg-background/40"
                 >
-                  <span className="text-[10px] font-semibold text-accent/80">0{index + 1}</span>
-                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
-                    {item}
-                  </p>
+                  <span className="text-2xs font-semibold text-accent/80">0{index + 1}</span>
+                  <p className="mt-1.5 text-2xs leading-relaxed text-muted-foreground">{item}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {step === 'captions' && studioState && studioState.exports.length === 0 && (
-            <div className="mt-5 flex items-start gap-2 rounded-xl border border-[rgba(255,196,0,0.25)] bg-[rgba(255,196,0,0.06)] px-3 py-2.5 text-[10px] leading-relaxed text-[var(--warning)]">
+            <div className="mt-5 flex items-start gap-2 rounded-xl border border-[rgba(255,196,0,0.25)] bg-[rgba(255,196,0,0.06)] px-3 py-2.5 text-2xs leading-relaxed text-[var(--warning)]">
               <Download className="mt-0.5 size-3.5 shrink-0" />
               <div>
                 <div className="font-medium">Export at least one clip first</div>
@@ -180,7 +178,7 @@ export function StepPanel({ project, step }: StepPanelProps) {
             </span>
             <div className="min-w-0 flex-1">
               <div className="text-xs font-medium">Coming in Phase {phase}</div>
-              <div className="mt-0.5 text-[11px] text-muted-foreground">
+              <div className="mt-0.5 text-2xs text-muted-foreground">
                 This placeholder becomes the real {STEP_LABELS[step]} workspace in Phase {phase}.
               </div>
             </div>
@@ -206,14 +204,14 @@ export function StepPanel({ project, step }: StepPanelProps) {
             <div className="mt-5 rounded-2xl border border-dashed border-primary/25 bg-[var(--accent-softer)] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/90">
+                  <div className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-[0.14em] text-foreground/90">
                     <Wrench className="size-3.5 text-accent" />
                     Developer tools
-                    <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[8px] font-bold tracking-widest text-accent">
+                    <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-2xs font-bold tracking-widest text-accent">
                       DEV
                     </span>
                   </div>
-                  <p className="mt-1.5 max-w-[430px] text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="mt-1.5 max-w-[430px] text-2xs leading-relaxed text-muted-foreground">
                     Phase 0 only. Step statuses are written to project.json, so locking survives a
                     relaunch. Completing a step unlocks the next one.
                   </p>
@@ -224,7 +222,7 @@ export function StepPanel({ project, step }: StepPanelProps) {
                     variant="ghost"
                     disabled={busy}
                     onClick={() => void changeStatus('running')}
-                    className="h-7 gap-1.5 px-2.5 text-[10.5px]"
+                    className="h-8 gap-1.5 px-2.5 text-2xs"
                   >
                     <Play className="size-3" />
                     Running
@@ -234,7 +232,7 @@ export function StepPanel({ project, step }: StepPanelProps) {
                     variant="ghost"
                     disabled={busy}
                     onClick={() => void changeStatus('error')}
-                    className="h-7 gap-1.5 px-2.5 text-[10.5px] text-[var(--danger)] hover:text-[var(--danger)]"
+                    className="h-8 gap-1.5 px-2.5 text-2xs text-[var(--danger)] hover:text-[var(--danger)]"
                   >
                     <AlertTriangle className="size-3" />
                     Error
@@ -244,7 +242,7 @@ export function StepPanel({ project, step }: StepPanelProps) {
                     variant="ghost"
                     disabled={busy || status === 'ready'}
                     onClick={() => void changeStatus('ready')}
-                    className="h-7 gap-1.5 px-2.5 text-[10.5px]"
+                    className="h-8 gap-1.5 px-2.5 text-2xs"
                   >
                     <RotateCcw className="size-3" />
                     Reset
@@ -252,7 +250,7 @@ export function StepPanel({ project, step }: StepPanelProps) {
                 </div>
               </div>
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-primary/10 pt-3">
-                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
                   <span className="size-1.5 rounded-full bg-[var(--success)]" />
                   This build has no real Source work yet — use this button to test locking.
                 </div>
@@ -261,7 +259,7 @@ export function StepPanel({ project, step }: StepPanelProps) {
                   variant={status === 'done' ? 'outline' : 'default'}
                   disabled={busy}
                   onClick={() => void changeStatus(status === 'done' ? 'ready' : 'done')}
-                  className="h-8 gap-1.5 px-3 text-[11px]"
+                  className="h-8 gap-1.5 px-3 text-2xs"
                 >
                   {status === 'done' ? (
                     <>
@@ -284,7 +282,7 @@ export function StepPanel({ project, step }: StepPanelProps) {
       <div className="flex flex-col gap-4">
         <Card className="p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-[13px] font-semibold tracking-tight">Project</h2>
+            <h2 className="text-xs font-semibold tracking-tight">Project</h2>
             <Badge variant="secondary">{doneSteps}/5 done</Badge>
           </div>
           <div className="mt-3 flex gap-1">
@@ -296,11 +294,11 @@ export function StepPanel({ project, step }: StepPanelProps) {
               />
             ))}
           </div>
-          <dl className="mt-4 space-y-2.5 text-[11px]">
+          <dl className="mt-4 space-y-2.5 text-2xs">
             <MetaRow label="Created">{formatDateTime(project.createdAt)}</MetaRow>
             <MetaRow label="Updated">{formatRelative(project.updatedAt)}</MetaRow>
             <MetaRow label="Folder">
-              <span className="font-mono text-[10px]" title={projectDirectory}>
+              <span className="font-mono text-2xs" title={projectDirectory}>
                 …/{project.id}
               </span>
             </MetaRow>
@@ -321,10 +319,10 @@ export function StepPanel({ project, step }: StepPanelProps) {
 
         <Card className="p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-[13px] font-semibold tracking-tight">Foundation online</h2>
+            <h2 className="text-xs font-semibold tracking-tight">Foundation online</h2>
             <Badge variant="default">P0</Badge>
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 text-2xs leading-relaxed text-muted-foreground">
             The shell, storage and services this stepper runs on.
           </p>
           <ul className="mt-3.5 space-y-2">
@@ -336,13 +334,13 @@ export function StepPanel({ project, step }: StepPanelProps) {
               'Range-capable local media server',
               'Real Doctor checks'
             ].map((item) => (
-              <li key={item} className="flex items-center gap-2 text-[11px] text-foreground/85">
+              <li key={item} className="flex items-center gap-2 text-2xs text-foreground/85">
                 <CheckCircle2 className="size-3.5 shrink-0 text-[var(--success)]" />
                 {item}
               </li>
             ))}
           </ul>
-          <div className="mt-4 flex items-center gap-2 rounded-lg border border-border/50 bg-background/25 px-2.5 py-2 text-[10px] text-muted-foreground">
+          <div className="mt-4 flex items-center gap-2 rounded-lg border border-border/50 bg-background/25 px-2.5 py-2 text-2xs text-muted-foreground">
             <CalendarClock className="size-3.5" />
             Next up: Source upload in Phase 1
           </div>

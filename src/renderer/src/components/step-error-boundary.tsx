@@ -23,10 +23,10 @@ export class StepErrorBoundary extends Component<
     const text = `${this.state.error.name}: ${this.state.error.message}\n${this.state.error.stack ?? ''}`
     return (
       <Card className="space-y-3 border-[rgba(239,107,107,0.25)] p-5">
-        <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--danger)]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--danger)]">
           <AlertTriangle className="size-4" /> This step hit an error
         </div>
-        <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-border/50 bg-background/40 p-3 font-mono text-[10px] text-muted-foreground">
+        <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg border border-border/50 bg-background/40 p-3 font-mono text-2xs text-muted-foreground">
           {text}
         </pre>
         <div className="flex gap-2">

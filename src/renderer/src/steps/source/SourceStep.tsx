@@ -109,7 +109,7 @@ function SourceJobBanner({ job }: { job: CurrentJob }) {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[12px] font-medium">
+          <div className="flex items-center gap-2 text-xs font-medium">
             {job.type === 'source.youtube'
               ? 'YouTube download'
               : job.type === 'source.upload'
@@ -120,14 +120,11 @@ function SourceJobBanner({ job }: { job: CurrentJob }) {
             <Badge variant={failed ? 'danger' : running ? 'default' : 'secondary'}>
               {job.status}
             </Badge>
-            <span className="font-mono text-[10px] text-muted-foreground">
+            <span className="font-mono text-2xs text-muted-foreground">
               {Math.round(job.progress * 100)}%
             </span>
           </div>
-          <div
-            className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground"
-            title={latest}
-          >
+          <div className="mt-0.5 truncate font-mono text-2xs text-muted-foreground" title={latest}>
             {job.error ?? latest}
           </div>
         </div>
@@ -136,7 +133,7 @@ function SourceJobBanner({ job }: { job: CurrentJob }) {
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-[10.5px]"
+            className="h-8 px-2 text-2xs"
             onClick={() => setLogsOpen(true)}
           >
             Logs
@@ -146,7 +143,7 @@ function SourceJobBanner({ job }: { job: CurrentJob }) {
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 border-[rgba(239,107,107,0.3)] px-2.5 text-[10.5px] text-[var(--danger)]"
+              className="h-8 border-[rgba(239,107,107,0.3)] px-2.5 text-2xs text-[var(--danger)]"
               onClick={() => void cancelJob()}
             >
               Cancel
@@ -182,7 +179,7 @@ function YtdlpFooter({ status, busy }: { status: YtdlpStatus | null; busy: boole
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/55 bg-card/35 px-4 py-2.5 text-[10.5px] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/55 bg-card/35 px-4 py-2.5 text-2xs text-muted-foreground">
       <span
         className={cn(
           'size-1.5 rounded-full',
@@ -197,7 +194,7 @@ function YtdlpFooter({ status, busy }: { status: YtdlpStatus | null; busy: boole
           : 'Checking yt-dlp…'}
       </span>
       {status?.available && (
-        <span className="rounded-full border border-border/60 px-2 py-0.5 text-[9px] uppercase tracking-wider">
+        <span className="rounded-full border border-border/60 px-2 py-0.5 text-2xs uppercase tracking-wider">
           {status.source === 'homebrew' ? 'Homebrew' : status.managed ? 'managed' : 'PATH'}
         </span>
       )}
@@ -209,7 +206,7 @@ function YtdlpFooter({ status, busy }: { status: YtdlpStatus | null; busy: boole
             type="button"
             size="sm"
             variant="outline"
-            className="h-7 gap-1.5 text-[10.5px]"
+            className="h-8 gap-1.5 text-2xs"
             disabled={busy}
             onClick={() => void install()}
           >
@@ -221,7 +218,7 @@ function YtdlpFooter({ status, busy }: { status: YtdlpStatus | null; busy: boole
             type="button"
             size="sm"
             variant="ghost"
-            className="h-7 gap-1.5 text-[10.5px]"
+            className="h-8 gap-1.5 text-2xs"
             disabled={busy}
             onClick={() => void update()}
           >
@@ -232,7 +229,7 @@ function YtdlpFooter({ status, busy }: { status: YtdlpStatus | null; busy: boole
           <button
             type="button"
             onClick={() => void copyCommand(status.updateCommand as string)}
-            className="flex items-center gap-1.5 rounded-md border border-border/60 bg-background/40 px-2 py-1 font-mono text-[10px] transition hover:border-primary/30 hover:text-foreground"
+            className="flex items-center gap-1.5 rounded-md border border-border/60 bg-background/40 px-2 py-1 font-mono text-2xs transition hover:border-primary/30 hover:text-foreground"
           >
             {status.updateCommand}
             <Copy className="size-3" />
@@ -390,12 +387,12 @@ export function SourceStep({ project }: SourceStepProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Step 0{STEP_NUMBERS.source} of 05
             </span>
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-medium',
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-medium',
                 STATUS_CLASS[displayStatus]
               )}
             >
@@ -403,14 +400,14 @@ export function SourceStep({ project }: SourceStepProps) {
               {stepStatus === 'done' && !runningSourceJob && <CheckCircle2 className="size-3" />}
               {runningSourceJob ? STATUS_LABEL.running : STATUS_LABEL[stepStatus]}
             </span>
-            <span className="rounded-full border border-border/60 px-2.5 py-1 text-[10px] text-muted-foreground">
+            <span className="rounded-full border border-border/60 px-2.5 py-1 text-2xs text-muted-foreground">
               Phase 1
             </span>
           </div>
-          <h1 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">
+          <h1 className="mt-3 text-xl font-semibold leading-tight tracking-[-0.02em] sm:text-xl">
             {source ? 'Your source is ready' : 'Bring in a long-form video'}
           </h1>
-          <p className="mt-1.5 max-w-[620px] text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 max-w-[620px] text-xs leading-relaxed text-muted-foreground">
             {source
               ? 'Check the probe details and preview, then continue to transcription. You can replace or remove the source at any time.'
               : 'Drop a local video or paste a YouTube link. ClipForge clones it into the project when possible, probes it locally and never uploads your media.'}
@@ -449,10 +446,10 @@ export function SourceStep({ project }: SourceStepProps) {
             </div>
             <div className="flex items-start justify-between gap-3 p-2 pt-3">
               <div className="min-w-0">
-                <div className="truncate text-[13px] font-medium">
+                <div className="truncate text-xs font-medium">
                   {source.title ?? 'Untitled video'}
                 </div>
-                <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted-foreground">
+                <div className="mt-0.5 flex items-center gap-2 text-2xs text-muted-foreground">
                   <MonitorPlay className="size-3" />
                   {source.kind === 'youtube' ? 'YouTube download' : 'Local upload'} ·{' '}
                   {formatBytes(source.sizeBytes)}
@@ -471,13 +468,13 @@ export function SourceStep({ project }: SourceStepProps) {
           <div className="flex flex-col gap-4">
             <Card className="p-5">
               <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-[13px] font-semibold">
+                <h2 className="flex items-center gap-2 text-xs font-semibold">
                   <FileVideo className="size-4 text-accent" />
                   Source details
                 </h2>
                 <Badge variant="success">Probed</Badge>
               </div>
-              <dl className="mt-4 space-y-2.5 text-[11px]">
+              <dl className="mt-4 space-y-2.5 text-2xs">
                 {[
                   ['Duration', formatShort(source.durationMs)],
                   ['Resolution', `${source.width}×${source.height}`],
@@ -490,17 +487,17 @@ export function SourceStep({ project }: SourceStepProps) {
                 ].map(([label, value]) => (
                   <div key={label} className="flex justify-between gap-3">
                     <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="font-mono text-[10.5px] text-foreground/90">{value}</dd>
+                    <dd className="font-mono text-2xs text-foreground/90">{value}</dd>
                   </div>
                 ))}
               </dl>
               {source.url && (
-                <div className="mt-4 truncate rounded-lg border border-border/50 bg-background/30 px-2.5 py-2 font-mono text-[9.5px] text-muted-foreground">
+                <div className="mt-4 truncate rounded-lg border border-border/50 bg-background/30 px-2.5 py-2 font-mono text-2xs text-muted-foreground">
                   {source.url}
                 </div>
               )}
               {source.videoCodec && /^(av1|vp9)/i.test(source.videoCodec) && (
-                <div className="mt-3 flex items-start gap-2 rounded-lg border border-[rgba(229,181,103,0.25)] bg-[rgba(229,181,103,0.07)] px-2.5 py-2 text-[10px] leading-relaxed text-[var(--warning)]">
+                <div className="mt-3 flex items-start gap-2 rounded-lg border border-[rgba(229,181,103,0.25)] bg-[rgba(229,181,103,0.07)] px-2.5 py-2 text-2xs leading-relaxed text-[var(--warning)]">
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                   This codec has no hardware decode on M1; cutting will be slower.
                 </div>
@@ -530,11 +527,11 @@ export function SourceStep({ project }: SourceStepProps) {
             </Card>
 
             <Card className="p-4">
-              <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <div className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 <HardDrive className="size-3.5" />
                 On this Mac
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-2xs leading-relaxed text-muted-foreground">
                 {project.uploadModeUsed === 'reference'
                   ? 'This file is referenced in place. Remove never deletes your original.'
                   : source.kind === 'youtube'
@@ -543,7 +540,7 @@ export function SourceStep({ project }: SourceStepProps) {
                 Probe and poster are local.
               </p>
               <div
-                className="mt-3 truncate font-mono text-[9.5px] text-muted-foreground/80"
+                className="mt-3 truncate font-mono text-2xs text-muted-foreground/80"
                 title={source.path}
               >
                 {source.path}
@@ -581,7 +578,7 @@ export function SourceStep({ project }: SourceStepProps) {
             <h2 className="relative mt-5 text-lg font-semibold tracking-tight">
               Drag & drop your video here
             </h2>
-            <p className="relative mt-1.5 max-w-[340px] text-[12px] leading-relaxed text-muted-foreground">
+            <p className="relative mt-1.5 max-w-[340px] text-xs leading-relaxed text-muted-foreground">
               or click to browse. MP4, MOV, M4V, MKV and WebM. No hard size limit.
             </p>
             <Button
@@ -592,7 +589,7 @@ export function SourceStep({ project }: SourceStepProps) {
               <FileVideo className="size-4" />
               Browse files
             </Button>
-            <div className="relative mt-5 flex flex-wrap items-center justify-center gap-2 text-[9.5px] text-muted-foreground">
+            <div className="relative mt-5 flex flex-wrap items-center justify-center gap-2 text-2xs text-muted-foreground">
               <span className="rounded-full border border-border/60 px-2 py-0.5">
                 APFS clone first
               </span>
@@ -610,8 +607,8 @@ export function SourceStep({ project }: SourceStepProps) {
                   <Video className="size-4" />
                 </span>
                 <div>
-                  <h2 className="text-[13px] font-semibold">Paste a YouTube link</h2>
-                  <p className="text-[10px] text-muted-foreground">
+                  <h2 className="text-xs font-semibold">Paste a YouTube link</h2>
+                  <p className="text-2xs text-muted-foreground">
                     Prefer H.264 + AAC ≤1080p for M1 hardware decode
                   </p>
                 </div>
@@ -626,7 +623,7 @@ export function SourceStep({ project }: SourceStepProps) {
                   placeholder="https://youtube.com/watch?v=…"
                   spellCheck={false}
                   disabled={runningSourceJob || busy}
-                  className="h-10 w-full rounded-xl border border-input bg-background/40 px-3 font-mono text-[11px] outline-none transition placeholder:text-muted-foreground/60 focus:border-primary/60 focus:ring-2 focus:ring-ring/25 disabled:opacity-50"
+                  className="h-10 w-full rounded-xl border border-input bg-background/40 px-3 font-mono text-2xs outline-none transition placeholder:text-muted-foreground/60 focus:border-primary/60 focus:ring-2 focus:ring-ring/25 disabled:opacity-50"
                 />
                 <Button
                   className="w-full gap-2"
@@ -637,22 +634,22 @@ export function SourceStep({ project }: SourceStepProps) {
                   Download video
                 </Button>
               </div>
-              <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">
+              <p className="mt-3 text-2xs leading-relaxed text-muted-foreground">
                 yt-dlp runs locally. Playlists are rejected; paste a single watch or Shorts link.
               </p>
             </Card>
 
             <Card className="p-5">
-              <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              <div className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 <HardDrive className="size-3.5" />
                 Local-first
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-2xs leading-relaxed text-muted-foreground">
                 {settings?.uploadMode === 'reference'
                   ? 'Reference mode is on: ClipForge points at the original file and never moves it.'
                   : 'Copy mode clones the video into your project. APFS clones share blocks, so a same-volume clone uses no extra space.'}
               </p>
-              <div className="mt-3 flex items-center gap-2 text-[10px] text-muted-foreground">
+              <div className="mt-3 flex items-center gap-2 text-2xs text-muted-foreground">
                 <CheckCircle2 className="size-3.5 text-[var(--success)]" />
                 Nothing leaves this Mac
               </div>

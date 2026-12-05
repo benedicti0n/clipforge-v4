@@ -19,6 +19,28 @@ export type CuratedFontFamily = (typeof CURATED_FONT_FAMILIES)[number]
 
 const builtins = [
   {
+    id: 'default',
+    name: 'Default (Poppins)',
+    builtin: true,
+    style: {
+      fontFamily: 'Poppins',
+      fontSize: 7,
+      fontWeight: 800,
+      textColor: '#FFFFFF',
+      activeColor: '#FFD400',
+      strokeColor: '#000000',
+      strokeWidth: 5,
+      shadow: { color: 'rgba(0,0,0,0.5)', blur: 8, offsetX: 0, offsetY: 4 },
+      background: null,
+      textTransform: 'none',
+      position: 'bottom',
+      offsetPercent: 18,
+      maxWordsPerPage: 4,
+      combineMs: 1200,
+      animation: 'pop'
+    }
+  },
+  {
     id: 'bold-pop',
     name: 'Bold Pop',
     builtin: true,

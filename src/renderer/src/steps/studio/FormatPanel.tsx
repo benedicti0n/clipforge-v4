@@ -38,15 +38,15 @@ export function FormatPanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2">
         <div>
-          <div className="text-[11px] font-semibold">Format</div>
-          <div className="text-[9px] text-muted-foreground">
+          <div className="text-2xs font-semibold">Format</div>
+          <div className="text-2xs text-muted-foreground">
             {ASPECT_LABELS[format.aspect]} · {FRAMING_LABELS[format.framing]}
           </div>
         </div>
         <Button
           size="sm"
           variant="outline"
-          className="h-7 gap-1 px-2 text-[9px]"
+          className="h-8 gap-1 px-2 text-2xs"
           onClick={() => void onApplyAll()}
         >
           <Layers className="size-3" />
@@ -56,7 +56,7 @@ export function FormatPanel({
 
       <div className="min-h-0 flex-1 space-y-4 overflow-auto p-3">
         <div>
-          <div className="mb-1 text-[9px] text-muted-foreground">Aspect</div>
+          <div className="mb-1 text-2xs text-muted-foreground">Aspect</div>
           <div className="grid grid-cols-5 gap-1">
             {ASPECTS.map((aspect) => (
               <button
@@ -64,7 +64,7 @@ export function FormatPanel({
                 type="button"
                 onClick={() => onChange({ ...format, aspect })}
                 className={cn(
-                  'rounded-md border px-1 py-2 text-[9px]',
+                  'rounded-md border px-1 py-2 text-2xs',
                   format.aspect === aspect
                     ? 'border-primary/60 bg-[var(--accent-soft)] text-accent'
                     : 'border-border/50 text-muted-foreground'
@@ -77,7 +77,7 @@ export function FormatPanel({
         </div>
 
         <div>
-          <div className="mb-1 text-[9px] text-muted-foreground">Framing</div>
+          <div className="mb-1 text-2xs text-muted-foreground">Framing</div>
           <div className="grid grid-cols-3 gap-1">
             {FRAMINGS.map((framing) => (
               <button
@@ -85,7 +85,7 @@ export function FormatPanel({
                 type="button"
                 onClick={() => onChange({ ...format, framing })}
                 className={cn(
-                  'rounded-md border px-1 py-2 text-[8.5px]',
+                  'rounded-md border px-1 py-2 text-2xs',
                   format.framing === framing
                     ? 'border-primary/60 bg-[var(--accent-soft)] text-accent'
                     : 'border-border/50 text-muted-foreground'
@@ -99,8 +99,8 @@ export function FormatPanel({
 
         <div className="flex items-center justify-between rounded-lg border border-border/50 bg-background/25 px-2.5 py-2">
           <div>
-            <div className="text-[9.5px]">Output size</div>
-            <div className="text-[8.5px] text-muted-foreground">
+            <div className="text-2xs">Output size</div>
+            <div className="text-2xs text-muted-foreground">
               {sourceWidth}×{sourceHeight} source
             </div>
           </div>
@@ -109,7 +109,7 @@ export function FormatPanel({
           </Badge>
         </div>
 
-        <label className="flex items-center gap-1.5 text-[9.5px] text-muted-foreground">
+        <label className="flex items-center gap-1.5 text-2xs text-muted-foreground">
           <input
             type="checkbox"
             checked={format.matchSource}
@@ -120,9 +120,9 @@ export function FormatPanel({
 
         {format.framing === 'crop-center' && (
           <div className="space-y-3 rounded-lg border border-border/50 bg-background/25 p-2.5">
-            <div className="text-[9.5px] font-medium">Pan</div>
+            <div className="text-2xs font-medium">Pan</div>
             <label className="space-y-1">
-              <div className="flex justify-between text-[9px] text-muted-foreground">
+              <div className="flex justify-between text-2xs text-muted-foreground">
                 <span>Horizontal</span>
                 <span className="font-mono">{format.panX}%</span>
               </div>
@@ -136,7 +136,7 @@ export function FormatPanel({
               />
             </label>
             <label className="space-y-1">
-              <div className="flex justify-between text-[9px] text-muted-foreground">
+              <div className="flex justify-between text-2xs text-muted-foreground">
                 <span>Vertical</span>
                 <span className="font-mono">{format.panY}%</span>
               </div>
@@ -153,7 +153,7 @@ export function FormatPanel({
         )}
 
         {format.framing === 'fit-blur' && (
-          <div className="rounded-lg border border-[rgba(255,196,0,0.2)] bg-[rgba(255,196,0,0.05)] px-2.5 py-2 text-[8.5px] leading-relaxed text-[var(--warning)]">
+          <div className="rounded-lg border border-[rgba(255,196,0,0.2)] bg-[rgba(255,196,0,0.05)] px-2.5 py-2 text-2xs leading-relaxed text-[var(--warning)]">
             Fit + blur renders a second blurred video layer; expect a higher render cost.
           </div>
         )}

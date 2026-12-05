@@ -1,4 +1,5 @@
 import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion'
+import { fitTextOnNLines } from '@remotion/layout-utils'
 import type { CSSProperties } from 'react'
 import type { CaptionStyle } from '@shared/schemas/studio'
 import { captionFontPx } from '@shared/studio/player'
@@ -61,12 +62,25 @@ export function CaptionPageView({ page, caption }: { page: CaptionPage; caption:
     pointerEvents: 'none'
   }
 
+  const baseFontSize = captionFontPx(caption.fontSize, width, height)
+  const fitted = fitTextOnNLines({
+    text: page.words.map((word) => word.text).join(''),
+    maxLines: 2,
+    maxBoxWidth: width * 0.9,
+    fontFamily: fontFamilyFor(caption.fontFamily),
+    fontWeight: caption.fontWeight,
+    maxFontSize: baseFontSize,
+    textTransform: caption.textTransform,
+    validateFontIsLoaded: false
+  })
+  const fontSize = Math.min(baseFontSize, fitted.fontSize)
+
   const box: CSSProperties = {
     display: 'inline-block',
     maxWidth: '90%',
     textAlign: 'center',
     fontFamily: fontFamilyFor(caption.fontFamily),
-    fontSize: `${captionFontPx(caption.fontSize, width, height)}px`,
+    fontSize: `${fontSize}px`,
     fontWeight: caption.fontWeight,
     lineHeight: 1.16,
     textTransform: caption.textTransform,

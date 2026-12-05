@@ -43,8 +43,8 @@ function FolderField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <label className="text-[11px] font-medium text-foreground/90">{label}</label>
-        <span className="text-[10px] text-muted-foreground">{hint}</span>
+        <label className="text-2xs font-medium text-foreground/90">{label}</label>
+        <span className="text-2xs text-muted-foreground">{hint}</span>
       </div>
       <div className="flex gap-2">
         <Input
@@ -57,7 +57,7 @@ function FolderField({
             )
           }
           spellCheck={false}
-          className="h-9 flex-1 font-mono text-[10.5px] text-muted-foreground"
+          className="h-9 flex-1 font-mono text-2xs text-muted-foreground"
         />
         <Button
           type="button"
@@ -136,7 +136,7 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
 
         <div className="space-y-5">
           <section className="space-y-3">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <div className="text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Folders
             </div>
             <FolderField
@@ -161,7 +161,7 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
 
           <section className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="text-[11px] font-medium">Upload mode</label>
+              <label className="text-2xs font-medium">Upload mode</label>
               <Select
                 value={form.uploadMode}
                 onValueChange={(value) =>
@@ -178,13 +178,13 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
                   <SelectItem value="reference">Reference in place (saves disk)</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-[10px] leading-relaxed text-muted-foreground">
+              <p className="text-2xs leading-relaxed text-muted-foreground">
                 Copy protects your source from being moved. Reference is for huge files.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-medium">Cut padding</label>
+              <label className="text-2xs font-medium">Cut padding</label>
               <div className="relative">
                 <Input
                   type="number"
@@ -199,17 +199,17 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
                   }
                   className="h-9 pr-16"
                 />
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-2xs text-muted-foreground">
                   seconds
                 </span>
               </div>
-              <p className="text-[10px] leading-relaxed text-muted-foreground">
+              <p className="text-2xs leading-relaxed text-muted-foreground">
                 Extra handle around auto-cuts and re-cuts.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-medium">Export quality</label>
+              <label className="text-2xs font-medium">Export quality</label>
               <Select
                 value={form.exportQuality}
                 onValueChange={(value) =>
@@ -228,13 +228,13 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
                   <SelectItem value="high">High (1.5× bitrate)</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-[10px] leading-relaxed text-muted-foreground">
+              <p className="text-2xs leading-relaxed text-muted-foreground">
                 Applies to VideoToolbox exports; software fallback stays CRF 18.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-medium">Render concurrency</label>
+              <label className="text-2xs font-medium">Render concurrency</label>
               <Input
                 type="number"
                 min={1}
@@ -249,19 +249,19 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
                 }
                 className="h-9"
               />
-              <p className="text-[10px] leading-relaxed text-muted-foreground">
+              <p className="text-2xs leading-relaxed text-muted-foreground">
                 Remotion tabs rendered in parallel. 6 was fastest on this M1.
               </p>
             </div>
           </section>
 
           <section className="space-y-2">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <div className="text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               AI budget
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium">Max cost per request</label>
+                <label className="text-2xs font-medium">Max cost per request</label>
                 <div className="relative">
                   <Input
                     type="number"
@@ -277,16 +277,16 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
                     }
                     className="h-9 pr-8"
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-2xs text-muted-foreground">
                     $
                   </span>
                 </div>
-                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                <p className="text-2xs leading-relaxed text-muted-foreground">
                   Requests estimated above this are blocked unless you press Allow once.
                 </p>
               </div>
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium">Max prompt price</label>
+                <label className="text-2xs font-medium">Max prompt price</label>
                 <div className="relative">
                   <Input
                     type="number"
@@ -302,16 +302,16 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
                     }
                     className="h-9 pr-14"
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-2xs text-muted-foreground">
                     $/M
                   </span>
                 </div>
-                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                <p className="text-2xs leading-relaxed text-muted-foreground">
                   The model picker hides pricier models by default.
                 </p>
               </div>
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium">Clips max tokens</label>
+                <label className="text-2xs font-medium">Clips max tokens</label>
                 <Input
                   type="number"
                   min={256}
@@ -324,12 +324,12 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
                   }
                   className="h-9"
                 />
-                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                <p className="text-2xs leading-relaxed text-muted-foreground">
                   Output cap for Clips JSON (default 16,000).
                 </p>
               </div>
               <div className="space-y-1.5">
-                <label className="text-[11px] font-medium">Captions max tokens</label>
+                <label className="text-2xs font-medium">Captions max tokens</label>
                 <Input
                   type="number"
                   min={256}
@@ -344,7 +344,7 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
                   }
                   className="h-9"
                 />
-                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                <p className="text-2xs leading-relaxed text-muted-foreground">
                   Output cap per captions request (default 4,000).
                 </p>
               </div>
@@ -353,8 +353,8 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
 
           <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border/60 bg-background/25 px-3.5 py-3">
             <span>
-              <span className="block text-[11px] font-medium">Keep extracted audio</span>
-              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+              <span className="block text-2xs font-medium">Keep extracted audio</span>
+              <span className="mt-0.5 block text-2xs text-muted-foreground">
                 Keep the 16 kHz WAV from transcription instead of deleting it after success.
               </span>
             </span>
@@ -371,7 +371,7 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
           </label>
 
           <section className="space-y-2">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <div className="text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Appearance
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -410,8 +410,8 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
                       <Icon className="size-4" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[12px] font-medium">{option.label}</span>
-                      <span className="block text-[10px] text-muted-foreground">{option.hint}</span>
+                      <span className="block text-xs font-medium">{option.label}</span>
+                      <span className="block text-2xs text-muted-foreground">{option.hint}</span>
                     </span>
                     {active && <Check className="size-3.5 text-accent" />}
                   </button>
@@ -422,7 +422,7 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
         </div>
 
         <DialogFooter className="items-center border-t border-border/50 pt-4 sm:justify-between">
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-2xs text-muted-foreground">
             settings.json · schema v{form.schemaVersion}
           </span>
           <div className="flex gap-2">

@@ -7,9 +7,9 @@ import {
 import { BUILTIN_CAPTION_PRESETS, CURATED_FONT_FAMILIES, findBuiltinPreset } from '@video/presets'
 
 describe('built-in caption presets', () => {
-  it('ships six valid presets with unique ids', () => {
-    expect(BUILTIN_CAPTION_PRESETS).toHaveLength(6)
-    expect(new Set(BUILTIN_CAPTION_PRESETS.map((preset) => preset.id)).size).toBe(6)
+  it('ships seven valid presets with unique ids', () => {
+    expect(BUILTIN_CAPTION_PRESETS).toHaveLength(7)
+    expect(new Set(BUILTIN_CAPTION_PRESETS.map((preset) => preset.id)).size).toBe(7)
     for (const preset of BUILTIN_CAPTION_PRESETS) {
       expect(CaptionPresetSchema.safeParse(preset).success).toBe(true)
       expect(CaptionStyleSchema.safeParse(preset.style).success).toBe(true)
@@ -19,6 +19,7 @@ describe('built-in caption presets', () => {
 
   it('has the expected preset names and defaults', () => {
     expect(BUILTIN_CAPTION_PRESETS.map((preset) => preset.name)).toEqual([
+      'Default (Poppins)',
       'Bold Pop',
       'Karaoke Yellow',
       'Clean Subtitle',
@@ -26,7 +27,7 @@ describe('built-in caption presets', () => {
       'Minimal Lowercase',
       'Bold Impact'
     ])
-    expect(findBuiltinPreset(DEFAULT_CAPTION_PRESET_ID)?.name).toBe('Bold Pop')
+    expect(findBuiltinPreset(DEFAULT_CAPTION_PRESET_ID)?.name).toBe('Default (Poppins)')
     expect(findBuiltinPreset('nope')).toBeNull()
   })
 

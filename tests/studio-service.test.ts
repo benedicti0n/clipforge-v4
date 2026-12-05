@@ -154,7 +154,7 @@ beforeEach(async () => {
       workspaceDir: root,
       outputDir: join(root, 'output'),
       cutPaddingSec: 2,
-      defaultCaptionPresetId: 'bold-pop',
+      defaultCaptionPresetId: 'default',
       defaultWatermarkProfileId: defaultWatermarkId,
       renderConcurrency: 6,
       exportQuality: 'standard'
@@ -202,8 +202,8 @@ afterEach(async () => {
 describe('StudioService', () => {
   it('builds studio state with built-in presets and default edits', async () => {
     const state = await service.getState('proj1')
-    expect(state.presets).toHaveLength(6)
-    expect(state.defaultPresetId).toBe('bold-pop')
+    expect(state.presets).toHaveLength(7)
+    expect(state.defaultPresetId).toBe('default')
     expect(state.watermarkProfiles).toEqual([])
     expect(state.exports).toEqual([])
     expect(state.clips[0]?.exportRecord).toBeNull()
@@ -216,7 +216,7 @@ describe('StudioService', () => {
     expect(state.clips[0]?.words.map((word) => word.index)).toEqual([0, 1, 2])
     expect(state.edits['clip-1']).toMatchObject({
       clipId: 'clip-1',
-      presetId: 'bold-pop',
+      presetId: 'default',
       styleOverrides: {},
       textOverrides: {},
       trim: null,
@@ -247,7 +247,7 @@ describe('StudioService', () => {
     const edits = await service.saveEdits('proj1', 'clip-1', {
       presetId: 'custom-missing'
     })
-    expect(edits.presetId).toBe('bold-pop')
+    expect(edits.presetId).toBe('default')
   })
 
   it('saves, renames, deletes and defaults custom presets', async () => {
@@ -307,6 +307,8 @@ describe('StudioService', () => {
     const built = await service.buildComposition('proj1', 'clip-1')
     expect(built.watermarkName).toBe('Logo')
     expect(built.props.watermark?.type).toBe('text')
+    expect(built.props.videoSrc).toContain('source.mp4')
+    expect(built.props.cutStartMs).toBe(0)
     const cuts = JSON.parse(await readFile(join(root, 'proj1', 'clips', 'cuts.json'), 'utf8')) as {
       clips: Record<string, unknown>
     }

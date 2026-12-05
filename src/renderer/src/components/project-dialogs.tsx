@@ -53,7 +53,7 @@ function NewProjectDialogBody({ onOpenChange }: Pick<DialogProps, 'onOpenChange'
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="new-project-name" className="text-[11px] font-medium">
+            <label htmlFor="new-project-name" className="text-2xs font-medium">
               Project name
             </label>
             <Input
@@ -171,7 +171,7 @@ function DeleteProjectDialogBody({ onOpenChange }: Pick<DialogProps, 'onOpenChan
             project.json and media. You can restore it from the Trash.
           </DialogDescription>
         </DialogHeader>
-        <div className="rounded-lg border border-border/60 bg-background/30 px-3 py-2 font-mono text-[10px] text-muted-foreground">
+        <div className="rounded-lg border border-border/60 bg-background/30 px-3 py-2 font-mono text-2xs text-muted-foreground">
           ~/ClipForge/projects/{project?.id ?? '…'}
         </div>
         <DialogFooter>

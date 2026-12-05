@@ -105,8 +105,6 @@ export class ExportService {
     )
     const neededBytes = Math.ceil((videoBitrate / 8) * (durationMs / 1000) * 1.2) + 10 * 1024 * 1024
     await ensureFreeSpace(outputFolder, neededBytes, 100 * 1024 * 1024)
-    const bundleDir = await this.prepareBundle()
-
     const jobId = this.deps.jobs.start(
       'studio.export',
       async (context) => {
@@ -117,7 +115,6 @@ export class ExportService {
             clipId,
             finalPath,
             tempPath,
-            bundleDir,
             built,
             videoBitrate,
             durationMs,
@@ -181,23 +178,26 @@ export class ExportService {
     clipId: string
     finalPath: string
     tempPath: string
-    bundleDir: string
     built: Awaited<ReturnType<StudioService['buildComposition']>>
     videoBitrate: number
     durationMs: number
     context: JobContext
   }): Promise<void> {
     const { context } = input
+    context.reportProgress(0.01, { stage: 'Preparing' })
     context.log(
       `Rendering ${input.built.clip.clip.topic} · ${input.built.outputWidth}×${input.built.outputHeight} · ${input.built.edits.format.framing}`
     )
     try {
+      context.reportProgress(0.02, { stage: 'Bundling' })
+      const bundleDir = await this.prepareBundle()
+      context.reportProgress(0.05, { stage: 'Rendering' })
       const result = await this.runWorker(
         {
           type: 'render',
           entryPoint: join(this.deps.appPath, 'src', 'remotion', 'index.ts'),
           appPath: this.deps.appPath,
-          bundleDir: input.bundleDir,
+          bundleDir,
           browserRoot: this.deps.browserRoot ?? null,
           compositorDir: this.deps.compositorDir ?? null,
           compositionId: 'ClipComposition',
@@ -245,7 +245,7 @@ export class ExportService {
           result.bundleCached ? 'warm bundle' : `cold bundle ${result.bundleMs} ms`
         }`
       )
-      context.reportProgress(1)
+      context.reportProgress(1, { stage: 'Done' })
     } finally {
       await rm(input.tempPath, { force: true }).catch(() => undefined)
     }
@@ -261,6 +261,7 @@ export class ExportService {
       let settled = false
       let cancelled = false
       let lastProgressLog = 0
+      let lastProgressEmit = 0
       const terminate = (): void => {
         try {
           worker.kill()
@@ -294,7 +295,17 @@ export class ExportService {
       worker.on('message', (message: WorkerMessage) => {
         if (message.type === 'log' && message.line) context.log(message.line)
         else if (message.type === 'progress') {
-          context.reportProgress(Math.max(0, Math.min(1, message.progress ?? 0)))
+          const progress = Math.max(0, Math.min(1, message.progress ?? 0))
+          const now = Date.now()
+          if (now - lastProgressEmit >= 250 || progress >= 1) {
+            lastProgressEmit = now
+            context.reportProgress(progress, {
+              stage: (message.encodedFrames ?? 0) > 0 ? 'Encoding' : 'Rendering',
+              renderedFrames: message.renderedFrames,
+              encodedFrames: message.encodedFrames,
+              etaMs: message.etaMs
+            })
+          }
           if (
             message.etaMs !== null &&
             message.etaMs !== undefined &&

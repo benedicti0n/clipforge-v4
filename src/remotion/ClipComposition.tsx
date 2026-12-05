@@ -1,7 +1,16 @@
-import { AbsoluteFill, OffthreadVideo, Sequence, useVideoConfig } from 'remotion'
+import { useEffect, useState } from 'react'
+import {
+  AbsoluteFill,
+  continueRender,
+  delayRender,
+  OffthreadVideo,
+  Sequence,
+  useVideoConfig
+} from 'remotion'
 import type { ClipCompositionProps } from '@shared/schemas/studio'
 import { mergeCaptionStyle } from '@shared/schemas/studio'
 import { framingLayout } from '@shared/export'
+import { trimBeforeFrames } from '@shared/studio/sync'
 import {
   applyCaptionTextOverrides,
   buildCaptionPages,
@@ -9,19 +18,24 @@ import {
 } from '@shared/studio/captions'
 import { CaptionPageView } from './captions/CaptionPageView'
 import { WatermarkLayer } from './WatermarkLayer'
+import { waitForCaptionFonts } from './fonts'
 
 export function ClipComposition(props: ClipCompositionProps) {
   const { fps, width, height } = useVideoConfig()
+  const [fontHandle] = useState(() => delayRender('Loading caption and watermark fonts'))
+
+  useEffect(() => {
+    waitForCaptionFonts()
+      .catch(() => undefined)
+      .finally(() => continueRender(fontHandle))
+  }, [fontHandle])
   const caption = mergeCaptionStyle(props.caption, props.captionOverrides.style)
   const words = applyCaptionTextOverrides(
     normalizeCaptionTexts(props.words),
     props.captionOverrides.text
   )
   const pages = buildCaptionPages(words, caption.maxWordsPerPage, caption.combineMs)
-  const trimBeforeFrames = Math.max(
-    0,
-    Math.round(((props.clipStartMs - props.cutStartMs) / 1000) * fps)
-  )
+  const trimBefore = trimBeforeFrames(props.clipStartMs, props.cutStartMs, fps)
   const layout = framingLayout(
     props.sourceWidth,
     props.sourceHeight,
@@ -50,7 +64,7 @@ export function ClipComposition(props: ClipCompositionProps) {
       >
         <OffthreadVideo
           src={props.videoSrc}
-          trimBefore={trimBeforeFrames}
+          trimBefore={trimBefore}
           pauseWhenBuffering
           muted={options.muted}
           style={{ width: '100%', height: '100%', objectFit: 'fill' }}

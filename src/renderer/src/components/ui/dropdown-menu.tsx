@@ -77,7 +77,7 @@ function DropdownMenuLabel({
   return (
     <DropdownMenuPrimitive.Label
       className={cn(
-        'px-2.5 py-1.5 text-[11px] uppercase tracking-[0.14em] text-muted-foreground',
+        'px-2.5 py-1.5 text-2xs uppercase tracking-[0.14em] text-muted-foreground',
         className
       )}
       {...props}

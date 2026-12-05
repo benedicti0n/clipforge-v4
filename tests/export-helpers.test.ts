@@ -123,6 +123,19 @@ describe('naming and hashes', () => {
     expect(exportStateHash({ ...base, trim: { startMs: 2_000, endMs: 20_000 } })).not.toBe(
       exportStateHash(base)
     )
+    expect(
+      exportStateHash({
+        ...base,
+        watermark: { type: 'text', text: 'ClipForge' },
+        watermarkEnabled: true
+      })
+    ).not.toBe(
+      exportStateHash({
+        ...base,
+        watermark: { type: 'text', text: 'ClipForge' },
+        watermarkEnabled: false
+      })
+    )
   })
 
   it('bundle hash is order-independent and version-sensitive', () => {

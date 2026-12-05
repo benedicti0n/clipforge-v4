@@ -102,7 +102,7 @@ function WatermarkPreview({ config }: { config: WatermarkConfig }) {
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <span className="text-[9px] text-muted-foreground">{children}</span>
+  return <span className="text-2xs text-muted-foreground">{children}</span>
 }
 
 function RangeField({
@@ -112,6 +112,7 @@ function RangeField({
   max,
   step,
   suffix,
+  defaultValue,
   onChange
 }: {
   label: string
@@ -120,15 +121,26 @@ function RangeField({
   max: number
   step: number
   suffix: string
+  defaultValue?: number
   onChange: (value: number) => void
 }) {
   return (
     <label className="space-y-1">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <FieldLabel>{label}</FieldLabel>
-        <span className="font-mono text-[8.5px] text-foreground/70">
+        <span className="flex items-center gap-1 font-mono text-2xs text-foreground/70">
           {value}
           {suffix}
+          {defaultValue !== undefined && value !== defaultValue && (
+            <button
+              type="button"
+              title={`Reset to ${defaultValue}${suffix}`}
+              onClick={() => onChange(defaultValue)}
+              className="rounded px-1 text-2xs text-accent hover:bg-[var(--accent-soft)]"
+            >
+              Reset
+            </button>
+          )}
         </span>
       </div>
       <input
@@ -154,14 +166,22 @@ function ColorField({
   onChange: (value: string) => void
 }) {
   return (
-    <label className="flex items-center justify-between gap-1 rounded-md border border-border/50 bg-background/25 px-1.5 py-1">
+    <label className="space-y-1">
       <FieldLabel>{label}</FieldLabel>
-      <input
-        type="color"
-        value={value.startsWith('#') ? value : '#ffffff'}
-        onChange={(event) => onChange(event.target.value)}
-        className="size-4 cursor-pointer rounded border border-border/60 bg-transparent p-0"
-      />
+      <div className="flex items-center gap-1.5 rounded-md border border-border/50 bg-background/25 px-1.5 py-1">
+        <input
+          type="color"
+          value={value.startsWith('#') ? value : '#ffffff'}
+          onChange={(event) => onChange(event.target.value)}
+          className="size-5 cursor-pointer rounded border border-border/60 bg-transparent p-0"
+        />
+        <input
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          spellCheck={false}
+          className="h-8 min-w-0 flex-1 bg-transparent font-mono text-xs outline-none"
+        />
+      </div>
     </label>
   )
 }
@@ -266,8 +286,8 @@ export function WatermarkPanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2">
         <div>
-          <div className="text-[11px] font-semibold">Watermark</div>
-          <div className="text-[9px] text-muted-foreground">
+          <div className="text-2xs font-semibold">Watermark</div>
+          <div className="text-2xs text-muted-foreground">
             {enabled ? (active.type === 'text' ? 'Text' : 'Image') : 'Off'} ·{' '}
             {active.position.replace('-', ' ')}
           </div>
@@ -275,7 +295,7 @@ export function WatermarkPanel({
         <Button
           size="sm"
           variant="outline"
-          className="h-7 gap-1 px-2 text-[9px]"
+          className="h-8 gap-1 px-2 text-2xs"
           onClick={() => void onApplyAll()}
         >
           <Layers className="size-3" />
@@ -284,7 +304,7 @@ export function WatermarkPanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border/50 px-2 py-1.5">
-        <label className="flex items-center gap-1 text-[9.5px] text-muted-foreground">
+        <label className="flex items-center gap-1 text-2xs text-muted-foreground">
           <input
             type="checkbox"
             checked={enabled}
@@ -295,7 +315,7 @@ export function WatermarkPanel({
         <Button
           size="sm"
           variant={active.type === 'text' ? 'default' : 'ghost'}
-          className="h-6 gap-1 px-1.5 text-[9px]"
+          className="h-6 gap-1 px-1.5 text-2xs"
           onClick={() => {
             onConfigChange({ ...active, type: 'text' })
             onEnabledChange(true)
@@ -306,7 +326,7 @@ export function WatermarkPanel({
         <Button
           size="sm"
           variant={active.type === 'image' ? 'default' : 'ghost'}
-          className="h-6 gap-1 px-1.5 text-[9px]"
+          className="h-6 gap-1 px-1.5 text-2xs"
           onClick={() => fileRef.current?.click()}
         >
           <Image className="size-2.5" /> Image
@@ -325,7 +345,7 @@ export function WatermarkPanel({
         <Button
           size="sm"
           variant="ghost"
-          className="h-6 gap-1 px-1.5 text-[9px]"
+          className="h-6 gap-1 px-1.5 text-2xs"
           onClick={() => setDialog('save')}
         >
           <Save className="size-2.5" /> Save profile
@@ -335,7 +355,7 @@ export function WatermarkPanel({
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 px-1.5 text-[9px]"
+              className="h-6 px-1.5 text-2xs"
               onClick={() => setDialog('rename')}
             >
               Rename
@@ -343,7 +363,7 @@ export function WatermarkPanel({
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 gap-1 px-1.5 text-[9px] text-[var(--danger)]"
+              className="h-6 gap-1 px-1.5 text-2xs text-[var(--danger)]"
               onClick={() => void onDeleteProfile(selectedProfile.id)}
             >
               <Trash2 className="size-2.5" /> Delete
@@ -353,7 +373,7 @@ export function WatermarkPanel({
         <Button
           size="sm"
           variant="ghost"
-          className="h-6 gap-1 px-1.5 text-[9px]"
+          className="h-6 gap-1 px-1.5 text-2xs"
           onClick={() => void onSetDefaultProfile(enabled ? (selectedProfile?.id ?? null) : null)}
         >
           <Star className="size-2.5" /> Default
@@ -364,7 +384,7 @@ export function WatermarkPanel({
         <div>
           <div className="mb-1 flex items-center justify-between">
             <FieldLabel>Profiles</FieldLabel>
-            <span className="text-[8.5px] text-muted-foreground">{profiles.length} saved</span>
+            <span className="text-2xs text-muted-foreground">{profiles.length} saved</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             <button
@@ -374,7 +394,7 @@ export function WatermarkPanel({
                 onEnabledChange(false)
               }}
               className={cn(
-                'flex aspect-video flex-col items-center justify-center rounded-md border border-dashed bg-background/20 text-[9px] text-muted-foreground',
+                'flex aspect-video flex-col items-center justify-center rounded-md border border-dashed bg-background/20 text-2xs text-muted-foreground',
                 !enabled && 'border-primary/50 text-foreground'
               )}
             >
@@ -404,7 +424,7 @@ export function WatermarkPanel({
                   }
                 />
                 <div className="flex items-center gap-1 px-1.5 py-1">
-                  <span className="truncate text-[8.5px]">{profile.name}</span>
+                  <span className="truncate text-2xs">{profile.name}</span>
                   {profile.id === defaultProfileId && (
                     <Star className="size-2.5 fill-current text-[var(--warning)]" />
                   )}
@@ -416,7 +436,7 @@ export function WatermarkPanel({
 
         {active.type === 'image' ? (
           <div className="space-y-2">
-            <div className="rounded-md border border-border/40 bg-background/20 p-2 text-[8.5px] text-muted-foreground">
+            <div className="rounded-md border border-border/40 bg-background/20 p-2 text-2xs text-muted-foreground">
               {active.imagePath ? active.imagePath.split('/').slice(-1)[0] : 'No image selected'}
             </div>
             <RangeField
@@ -426,6 +446,7 @@ export function WatermarkPanel({
               max={60}
               step={1}
               suffix="%"
+              defaultValue={12}
               onChange={(value) => patch({ sizePercent: value })}
             />
           </div>
@@ -435,7 +456,7 @@ export function WatermarkPanel({
               value={active.text}
               onChange={(event) => patch({ text: event.target.value })}
               placeholder="Watermark text"
-              className="h-7 text-[10px]"
+              className="h-8 text-2xs"
             />
             <div className="grid grid-cols-2 gap-1.5">
               <label className="space-y-1">
@@ -444,12 +465,16 @@ export function WatermarkPanel({
                   value={active.fontFamily}
                   onValueChange={(value) => patch({ fontFamily: value })}
                 >
-                  <SelectTrigger className="h-7 text-[9px]">
+                  <SelectTrigger className="h-8 text-2xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {CURATED_FONT_FAMILIES.map((font) => (
-                      <SelectItem key={font} value={font}>
+                      <SelectItem
+                        key={font}
+                        value={font}
+                        style={{ fontFamily: fontFamilyFor(font) }}
+                      >
                         {font}
                       </SelectItem>
                     ))}
@@ -462,7 +487,7 @@ export function WatermarkPanel({
                   value={String(active.fontWeight)}
                   onValueChange={(value) => patch({ fontWeight: Number(value) })}
                 >
-                  <SelectTrigger className="h-7 text-[9px]">
+                  <SelectTrigger className="h-8 text-2xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -482,6 +507,7 @@ export function WatermarkPanel({
               max={15}
               step={0.5}
               suffix="% height"
+              defaultValue={4}
               onChange={(value) => patch({ sizePercent: value })}
             />
             <div className="grid grid-cols-2 gap-1.5">
@@ -509,7 +535,7 @@ export function WatermarkPanel({
                 title={position}
                 onClick={() => patch({ position })}
                 className={cn(
-                  'flex h-7 items-center justify-center rounded border text-[11px]',
+                  'flex h-8 items-center justify-center rounded border text-2xs',
                   active.position === position
                     ? 'border-primary/60 bg-[var(--accent-soft)] text-accent'
                     : 'border-border/50 text-muted-foreground'
@@ -529,6 +555,7 @@ export function WatermarkPanel({
             max={15}
             step={0.5}
             suffix="%"
+            defaultValue={5}
             onChange={(value) => patch({ marginPercent: value })}
           />
           <RangeField
@@ -538,10 +565,11 @@ export function WatermarkPanel({
             max={100}
             step={1}
             suffix="%"
+            defaultValue={75}
             onChange={(value) => patch({ opacity: value / 100 })}
           />
         </div>
-        <div className="text-[8.5px] leading-relaxed text-muted-foreground">
+        <div className="text-2xs leading-relaxed text-muted-foreground">
           Watermark sits above the video and below captions. Images are copied into app data.
         </div>
       </div>

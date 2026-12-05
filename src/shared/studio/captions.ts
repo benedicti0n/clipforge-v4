@@ -31,6 +31,16 @@ export function wordsForClip<T extends Word>(
     .filter((word) => word.endMs > word.startMs)
 }
 
+/** The single caption-timing path shared by the Player and the export render. */
+export function wordsForTrim<T extends Word>(
+  words: T[],
+  clipStartMs: number,
+  trimStartMs: number,
+  trimEndMs: number
+): T[] {
+  return wordsForClip(words, trimStartMs - clipStartMs, trimEndMs - clipStartMs)
+}
+
 /** Every word except the first gets exactly one leading space. */
 export function normalizeCaptionTexts<T extends Word>(words: T[]): T[] {
   return words.map((word, index) => {

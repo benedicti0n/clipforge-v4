@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, Notification, shell } from 'electron'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -124,6 +124,22 @@ async function bootstrap(): Promise<void> {
       logger.log(
         `job ${event.jobId} ${event.type} ${event.status}${event.error ? `: ${event.error.message}` : ''}`
       )
+    }
+    if (event.type === 'studio.export' && event.kind === 'progress') {
+      mainWindow?.setProgressBar(event.progress)
+    }
+    if (
+      event.type === 'studio.export' &&
+      event.kind === 'status' &&
+      (event.status === 'done' || event.status === 'failed' || event.status === 'cancelled')
+    ) {
+      mainWindow?.setProgressBar(-1)
+      if (event.status === 'done' && !jobs.hasPendingJob('studio.export')) {
+        new Notification({
+          title: 'ClipForge',
+          body: 'All exports finished.'
+        }).show()
+      }
     }
   })
   await recoverProjects(projects, settings)

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { AppError } from '@shared/errors'
 import type { CutInfo } from '@shared/schemas/studio'
 import { cutHash, parseKeyframeTimes, planCut } from '@shared/studio/cut'
+import { chromiumPlayable } from '@shared/studio/sync'
 import type { JobContext } from '../../jobs/job-manager'
 import { findBinary } from '../binaries'
 import { ensureFreeSpace } from '../disk'
@@ -125,7 +126,10 @@ export class CutterService {
       ).toFixed(1)} s, ${wantedFormat ?? 'reencode'})`
     )
 
-    const forceReencode = input.forceReencode === true || process.env[FORCE_REENCODE_ENV] === '1'
+    const forceReencode =
+      input.forceReencode === true ||
+      process.env[FORCE_REENCODE_ENV] === '1' ||
+      !chromiumPlayable(input.videoCodec)
     let mode: 'copy' | 'reencode' = 'reencode'
     let cutStartMs = plan.wantStartMs
     let cutEndMs = plan.wantEndMs

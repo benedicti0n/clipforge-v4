@@ -105,6 +105,31 @@ describe('JobManager', () => {
     expect(events.at(-1)).toMatchObject({ kind: 'progress', progress: 1 })
   })
 
+
+  it('forwards progress detail for export frames and stage', async () => {
+    const manager = new JobManager({ progressIntervalMs: 0 })
+    const events: JobEvent[] = []
+    const jobId = manager.start('studio.export', async ({ reportProgress }) => {
+      reportProgress(0.5, {
+        stage: 'Rendering',
+        renderedFrames: 120,
+        encodedFrames: 0,
+        etaMs: 4_000
+      })
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    manager.on('event', (event: JobEvent) => {
+      if (event.jobId === jobId && event.kind === 'progress') events.push(event)
+    })
+    await waitForStatus(manager, jobId, 'done')
+    expect(events.at(-1)?.detail).toMatchObject({
+      stage: 'Rendering',
+      renderedFrames: 120,
+      encodedFrames: 0,
+      etaMs: 4_000
+    })
+  })
+
   it('runs one heavy job at a time and queues the rest in order', async () => {
     const manager = new JobManager()
     const order: string[] = []

@@ -39,7 +39,7 @@ function BootScreen({ booting, error }: { booting: boolean; error: string | null
         <h1 className="text-2xl font-semibold tracking-tight">ClipForge</h1>
         {error ? (
           <>
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.07)] px-3.5 py-2.5 text-left text-[11px] text-[var(--danger)]">
+            <div className="mt-4 flex items-center gap-2 rounded-xl border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.07)] px-3.5 py-2.5 text-left text-2xs text-[var(--danger)]">
               <AlertTriangle className="size-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -54,7 +54,7 @@ function BootScreen({ booting, error }: { booting: boolean; error: string | null
             </Button>
           </>
         ) : (
-          <div className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground">
+          <div className="mt-3 flex items-center gap-2 text-2xs text-muted-foreground">
             <Loader2 className="size-3.5 animate-spin text-accent" />
             {booting ? 'Warming up the forge…' : 'Starting…'}
           </div>

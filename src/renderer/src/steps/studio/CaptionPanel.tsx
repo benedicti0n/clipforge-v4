@@ -40,7 +40,7 @@ interface CaptionPanelProps {
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <span className="text-[9.5px] text-muted-foreground">{children}</span>
+  return <span className="text-2xs text-muted-foreground">{children}</span>
 }
 
 function ColorField({
@@ -56,7 +56,7 @@ function ColorField({
     <label className="flex items-center justify-between gap-2 rounded-lg border border-border/50 bg-background/25 px-2 py-1">
       <FieldLabel>{label}</FieldLabel>
       <div className="flex items-center gap-1.5">
-        <span className="font-mono text-[9px] text-muted-foreground">{value}</span>
+        <span className="font-mono text-2xs text-muted-foreground">{value}</span>
         <input
           type="color"
           value={value.startsWith('#') ? value : '#ffffff'}
@@ -89,7 +89,7 @@ function RangeField({
     <label className="space-y-1">
       <div className="flex items-center justify-between">
         <FieldLabel>{label}</FieldLabel>
-        <span className="font-mono text-[9px] text-foreground/70">
+        <span className="font-mono text-2xs text-foreground/70">
           {value}
           {suffix ?? ''}
         </span>
@@ -180,8 +180,8 @@ export function CaptionPanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2">
         <div>
-          <div className="text-[11px] font-semibold">Caption presets</div>
-          <div className="text-[9px] text-muted-foreground">
+          <div className="text-2xs font-semibold">Caption presets</div>
+          <div className="text-2xs text-muted-foreground">
             {clip.clip.topic} · {preset.name}
             {hasOverrides ? ' · edited' : ''}
           </div>
@@ -189,7 +189,7 @@ export function CaptionPanel({
         <Button
           size="sm"
           variant="outline"
-          className="h-7 gap-1 px-2 text-[9.5px]"
+          className="h-8 gap-1 px-2 text-2xs"
           onClick={() => void onApplyAll()}
         >
           <Layers className="size-3" />
@@ -217,9 +217,7 @@ export function CaptionPanel({
                 <div className="relative aspect-video overflow-hidden">
                   <CaptionMiniPreview caption={entry.style} />
                   <div className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/70 to-transparent px-1.5 py-1">
-                    <span className="truncate text-[8.5px] font-medium text-white">
-                      {entry.name}
-                    </span>
+                    <span className="truncate text-2xs font-medium text-white">{entry.name}</span>
                     {entry.id === defaultPresetId && (
                       <Star className="size-2.5 fill-current text-[var(--warning)]" />
                     )}
@@ -240,7 +238,7 @@ export function CaptionPanel({
         <Button
           size="sm"
           variant="ghost"
-          className="h-6 gap-1 px-1.5 text-[9px]"
+          className="h-6 gap-1 px-1.5 text-2xs"
           onClick={() => setDialog('save')}
         >
           <Save className="size-2.5" />
@@ -250,7 +248,7 @@ export function CaptionPanel({
           <Button
             size="sm"
             variant="ghost"
-            className="h-6 gap-1 px-1.5 text-[9px]"
+            className="h-6 gap-1 px-1.5 text-2xs"
             onClick={() => setDialog('rename')}
           >
             <Copy className="size-2.5" />
@@ -260,7 +258,7 @@ export function CaptionPanel({
         <Button
           size="sm"
           variant="ghost"
-          className="h-6 gap-1 px-1.5 text-[9px]"
+          className="h-6 gap-1 px-1.5 text-2xs"
           onClick={() => void onSetDefaultPreset(preset.id)}
         >
           <Star className="size-2.5" />
@@ -270,7 +268,7 @@ export function CaptionPanel({
           <Button
             size="sm"
             variant="ghost"
-            className="h-6 gap-1 px-1.5 text-[9px] text-[var(--danger)]"
+            className="h-6 gap-1 px-1.5 text-2xs text-[var(--danger)]"
             onClick={() => void onDeletePreset(preset.id)}
           >
             <Trash2 className="size-2.5" />
@@ -281,7 +279,7 @@ export function CaptionPanel({
           <Button
             size="sm"
             variant="ghost"
-            className="h-6 px-1.5 text-[9px] text-muted-foreground"
+            className="h-6 px-1.5 text-2xs text-muted-foreground"
             onClick={onResetStyle}
           >
             Reset style
@@ -298,7 +296,7 @@ export function CaptionPanel({
               value={style.fontFamily}
               onValueChange={(value) => patch({ fontFamily: value })}
             >
-              <SelectTrigger className="h-7 text-[9.5px]">
+              <SelectTrigger className="h-8 text-2xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -316,7 +314,7 @@ export function CaptionPanel({
               value={String(style.fontWeight)}
               onValueChange={(value) => patch({ fontWeight: Number(value) })}
             >
-              <SelectTrigger className="h-7 text-[9.5px]">
+              <SelectTrigger className="h-8 text-2xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -375,7 +373,7 @@ export function CaptionPanel({
                 patch({ textTransform: value as CaptionStyle['textTransform'] })
               }
             >
-              <SelectTrigger className="h-7 text-[9.5px]">
+              <SelectTrigger className="h-8 text-2xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -391,7 +389,7 @@ export function CaptionPanel({
               value={style.position}
               onValueChange={(value) => patch({ position: value as CaptionStyle['position'] })}
             >
-              <SelectTrigger className="h-7 text-[9.5px]">
+              <SelectTrigger className="h-8 text-2xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -420,7 +418,7 @@ export function CaptionPanel({
               value={style.animation}
               onValueChange={(value) => patch({ animation: value as CaptionStyle['animation'] })}
             >
-              <SelectTrigger className="h-7 text-[9.5px]">
+              <SelectTrigger className="h-8 text-2xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -454,11 +452,11 @@ export function CaptionPanel({
         />
 
         <details className="rounded-lg border border-border/50 bg-background/20 px-2.5 py-2">
-          <summary className="cursor-pointer text-[9.5px] text-muted-foreground">
+          <summary className="cursor-pointer text-2xs text-muted-foreground">
             Shadow & background
           </summary>
           <div className="mt-2 space-y-2">
-            <label className="flex items-center gap-1.5 text-[9.5px] text-muted-foreground">
+            <label className="flex items-center gap-1.5 text-2xs text-muted-foreground">
               <input
                 type="checkbox"
                 checked={Boolean(style.shadow)}
@@ -481,7 +479,7 @@ export function CaptionPanel({
                     onChange={(event) =>
                       patch({ shadow: { ...style.shadow!, color: event.target.value } })
                     }
-                    className="h-7 w-full rounded-md border border-border/60 bg-background/40 px-1.5 font-mono text-[9px]"
+                    className="h-8 w-full rounded-md border border-border/60 bg-background/40 px-1.5 font-mono text-2xs"
                   />
                 </label>
                 <RangeField
@@ -494,7 +492,7 @@ export function CaptionPanel({
                 />
               </div>
             )}
-            <label className="flex items-center gap-1.5 text-[9.5px] text-muted-foreground">
+            <label className="flex items-center gap-1.5 text-2xs text-muted-foreground">
               <input
                 type="checkbox"
                 checked={Boolean(style.background)}

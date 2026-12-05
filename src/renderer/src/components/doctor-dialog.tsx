@@ -141,13 +141,13 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[12px] font-medium">{check.label}</span>
-                          <Badge variant={style.badge} className="px-2 py-0 text-[9px]">
+                          <span className="text-xs font-medium">{check.label}</span>
+                          <Badge variant={style.badge} className="px-2 py-0 text-2xs">
                             {check.version ?? style.label}
                           </Badge>
                         </div>
                         {check.detail && (
-                          <p className="mt-1 break-words font-mono text-[10px] leading-relaxed text-muted-foreground">
+                          <p className="mt-1 break-words font-mono text-2xs leading-relaxed text-muted-foreground">
                             {check.detail}
                           </p>
                         )}
@@ -155,7 +155,7 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
                     </div>
                     {check.fixCommand && (
                       <div className="mt-2.5 flex items-center gap-2 pl-10">
-                        <code className="flex-1 overflow-x-auto whitespace-nowrap rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5 font-mono text-[10.5px] text-foreground/85">
+                        <code className="flex-1 overflow-x-auto whitespace-nowrap rounded-lg border border-border/60 bg-background/60 px-2.5 py-1.5 font-mono text-2xs text-foreground/85">
                           {check.fixCommand}
                         </code>
                         <Button
@@ -185,14 +185,14 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
           <div className="rounded-xl border border-dashed border-primary/30 bg-[var(--accent-softer)] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2 text-[11px] font-semibold">
+                <div className="flex items-center gap-2 text-2xs font-semibold">
                   <TerminalSquare className="size-3.5 text-accent" />
                   Job system test
-                  <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[8px] font-bold tracking-widest text-accent">
+                  <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-2xs font-bold tracking-widest text-accent">
                     DEV
                   </span>
                 </div>
-                <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">
+                <p className="mt-1 text-2xs leading-relaxed text-muted-foreground">
                   Runs a cancellable 10-second job, logs every 500 ms and opens the logs drawer.
                 </p>
               </div>
@@ -202,7 +202,7 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
                   variant="outline"
                   size="sm"
                   onClick={() => void cancelJob()}
-                  className="h-8 gap-1.5 text-[10.5px] text-[var(--danger)]"
+                  className="h-8 gap-1.5 text-2xs text-[var(--danger)]"
                 >
                   <Square className="size-2.5 fill-current" />
                   Cancel job
@@ -212,7 +212,7 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
                   type="button"
                   size="sm"
                   onClick={() => void startDemo()}
-                  className="h-8 gap-1.5 text-[10.5px]"
+                  className="h-8 gap-1.5 text-2xs"
                 >
                   <Play className="size-3" />
                   Run 10s demo
@@ -221,7 +221,7 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
             </div>
             {running && job?.type === 'demo.sleep' && (
               <div className="mt-3">
-                <div className="mb-1.5 flex justify-between font-mono text-[9.5px] text-muted-foreground">
+                <div className="mb-1.5 flex justify-between font-mono text-2xs text-muted-foreground">
                   <span>{job.status}</span>
                   <span>{Math.round(job.progress * 100)}%</span>
                 </div>
@@ -231,7 +231,7 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-[9.5px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-2xs text-muted-foreground">
           <span>
             {report ? `Checked ${formatDateTime(report.checkedAt)}` : 'Not checked'}
             {appInfo
@@ -246,7 +246,7 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
               onClick={() =>
                 void call(window.api.app.openLogs()).catch(() => toast.error('Could not open logs'))
               }
-              className="h-7 gap-1.5 text-[10px]"
+              className="h-8 gap-1.5 text-2xs"
             >
               <FolderOpen className="size-3" /> Logs
             </Button>
@@ -256,7 +256,7 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
               size="sm"
               disabled={loading}
               onClick={() => void runDoctor()}
-              className="h-7 gap-1.5 text-[10px]"
+              className="h-8 gap-1.5 text-2xs"
             >
               <RefreshCw className={cn('size-3', loading && 'animate-spin')} />
               Run again

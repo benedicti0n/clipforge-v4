@@ -40,7 +40,7 @@ function SelectContent({
         position={position}
         sideOffset={6}
         className={cn(
-          'popover-in relative z-[60] max-h-72 min-w-[8rem] overflow-hidden rounded-xl border border-border/80 bg-popover text-popover-foreground shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)]',
+          'popover-in relative z-[60] max-h-82 min-w-[8rem] overflow-hidden rounded-xl border border-border/80 bg-popover text-popover-foreground shadow-[0_24px_60px_-20px_rgba(0,0,0,0.6)]',
           position === 'popper' && 'w-[var(--radix-select-trigger-width)]',
           className
         )}
@@ -62,7 +62,7 @@ function SelectLabel({ className, ...props }: React.ComponentProps<typeof Select
   return (
     <SelectPrimitive.Label
       className={cn(
-        'px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground',
+        'px-2 py-1.5 text-2xs uppercase tracking-wider text-muted-foreground',
         className
       )}
       {...props}

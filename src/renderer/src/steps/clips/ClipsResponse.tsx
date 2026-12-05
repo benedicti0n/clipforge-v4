@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatShort, parseTimestamp } from '@shared/time'
+import { isNearBottom } from '@shared/ui/scroll'
 import type { ClipsState, Project, PromptBucket } from '@shared/ipc-contract'
 import { call } from '@renderer/lib/api'
 import { cn } from '@renderer/lib/utils'
@@ -28,7 +29,6 @@ import {
   DialogTitle
 } from '@renderer/components/ui/dialog'
 import { Input } from '@renderer/components/ui/input'
-import { ScrollArea } from '@renderer/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 
 interface ClipsResponseProps {
@@ -96,30 +96,30 @@ function ClipEditDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-[10px] text-muted-foreground">
+          <label className="space-y-1 text-2xs text-muted-foreground">
             Start time
             <Input
               value={form.startTime}
               onChange={(event) => setForm({ ...form, startTime: event.target.value })}
-              className="font-mono text-[11px]"
+              className="font-mono text-2xs"
             />
           </label>
-          <label className="space-y-1 text-[10px] text-muted-foreground">
+          <label className="space-y-1 text-2xs text-muted-foreground">
             End time
             <Input
               value={form.endTime}
               onChange={(event) => setForm({ ...form, endTime: event.target.value })}
-              className="font-mono text-[11px]"
+              className="font-mono text-2xs"
             />
           </label>
-          <label className="space-y-1 text-[10px] text-muted-foreground sm:col-span-2">
+          <label className="space-y-1 text-2xs text-muted-foreground sm:col-span-2">
             Topic
             <Input
               value={form.topic}
               onChange={(event) => setForm({ ...form, topic: event.target.value })}
             />
           </label>
-          <label className="space-y-1 text-[10px] text-muted-foreground">
+          <label className="space-y-1 text-2xs text-muted-foreground">
             Content type
             <Input
               value={form.contentType}
@@ -127,7 +127,7 @@ function ClipEditDialog({
             />
           </label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-1 text-[10px] text-muted-foreground">
+            <label className="space-y-1 text-2xs text-muted-foreground">
               Virality
               <Input
                 type="number"
@@ -139,7 +139,7 @@ function ClipEditDialog({
                 }
               />
             </label>
-            <label className="space-y-1 text-[10px] text-muted-foreground">
+            <label className="space-y-1 text-2xs text-muted-foreground">
               Value
               <Input
                 type="number"
@@ -150,25 +150,25 @@ function ClipEditDialog({
               />
             </label>
           </div>
-          <label className="space-y-1 text-[10px] text-muted-foreground sm:col-span-2">
+          <label className="space-y-1 text-2xs text-muted-foreground sm:col-span-2">
             Viewer value
             <textarea
               value={form.viewerValue}
               onChange={(event) => setForm({ ...form, viewerValue: event.target.value })}
               rows={3}
-              className="w-full rounded-xl border border-input bg-background/40 px-3 py-2 text-[11px] outline-none focus:border-primary/60 focus:ring-2 focus:ring-ring/20"
+              className="w-full rounded-xl border border-input bg-background/40 px-3 py-2 text-2xs outline-none focus:border-primary/60 focus:ring-2 focus:ring-ring/20"
             />
           </label>
-          <div className="rounded-xl border border-border/50 bg-background/25 p-3 text-[10px] leading-relaxed text-muted-foreground sm:col-span-2">
+          <div className="rounded-xl border border-border/50 bg-background/25 p-3 text-2xs leading-relaxed text-muted-foreground sm:col-span-2">
             <div className="mb-1 font-medium text-foreground/80">Exact transcript text</div>
             {clip.transcriptionPart}
           </div>
           {original && (
-            <details className="rounded-xl border border-border/50 bg-background/25 p-3 text-[10px] leading-relaxed text-muted-foreground sm:col-span-2">
+            <details className="rounded-xl border border-border/50 bg-background/25 p-3 text-2xs leading-relaxed text-muted-foreground sm:col-span-2">
               <summary className="cursor-pointer font-medium text-foreground/80">
                 Original model output
               </summary>
-              <div className="mt-2 font-mono text-[9.5px] text-accent/80">
+              <div className="mt-2 font-mono text-2xs text-accent/80">
                 {original.startTime} → {original.endTime}
               </div>
               <p className="mt-1">{original.transcriptionPart}</p>
@@ -245,11 +245,11 @@ function TranscriptDrawer({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search transcript…"
-          className="h-8 rounded-lg border border-input bg-background/40 px-3 text-[11px] outline-none focus:border-primary/60"
+          className="h-8 rounded-lg border border-input bg-background/40 px-3 text-2xs outline-none focus:border-primary/60"
         />
         <div
           ref={scrollRef}
-          className="min-h-0 flex-1 overflow-auto rounded-xl border border-border/50 bg-background/25 font-mono text-[11px]"
+          className="min-h-0 flex-1 overflow-auto rounded-xl border border-border/50 bg-background/25 font-mono text-2xs"
         >
           {segments.length === 0 ? (
             <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -320,12 +320,20 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
   const [minValue, setMinValue] = useState(0)
   const [fitOnly, setFitOnly] = useState(false)
   const [focusIndex, setFocusIndex] = useState(0)
+  const [autoScroll, setAutoScroll] = useState(true)
+  const rawRef = useRef<HTMLDivElement>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
   const bucket = clipsState?.run?.bucket ?? 'short'
   const clips = useMemo(() => clipsState?.clips ?? [], [clipsState])
   const meta = useMemo(() => clipsState?.meta.items ?? [], [clipsState])
   const selectedCount = meta.filter((item) => item.selected).length
   const currentJobFailed = job?.type === 'clips.llm' && job.status === 'failed'
+  const emptyRun =
+    !streaming &&
+    !currentJobFailed &&
+    clips.length === 0 &&
+    clipsState?.run !== null &&
+    clipsState?.run !== undefined
   const canContinue = finishReason === 'length' || clipsState?.run?.finishReason === 'length'
 
   const types = useMemo(() => [...new Set(clips.map((clip) => clip.contentType))], [clips])
@@ -408,11 +416,17 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
   const reasoning = clipsReasoning || clipsState?.run?.reasoning || ''
   const showRaw = streaming || view === 'raw' || currentJobFailed
 
+  useEffect(() => {
+    if (!streaming || !autoScroll) return
+    const element = rawRef.current
+    if (element) element.scrollTop = element.scrollHeight
+  }, [raw, streaming, autoScroll])
+
   return (
     <div className="flex min-h-0 flex-col gap-3">
       <Card className="flex flex-1 flex-col overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-border/50 px-4 py-3">
-          <span className="font-mono text-[11px] font-semibold text-accent">›_ Response</span>
+          <span className="font-mono text-2xs font-semibold text-accent">›_ Response</span>
           {streaming && (
             <Badge variant="default" className="gap-1">
               <Loader2 className="size-2.5 animate-spin" />
@@ -425,7 +439,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
                 type="button"
                 onClick={() => setView('clips')}
                 className={cn(
-                  'rounded-full px-2.5 py-0.5 text-[10px]',
+                  'rounded-full px-2.5 py-0.5 text-2xs',
                   view === 'clips' ? 'bg-card text-foreground' : 'text-muted-foreground'
                 )}
               >
@@ -435,7 +449,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
                 type="button"
                 onClick={() => setView('raw')}
                 className={cn(
-                  'rounded-full px-2.5 py-0.5 text-[10px]',
+                  'rounded-full px-2.5 py-0.5 text-2xs',
                   view === 'raw' ? 'bg-card text-foreground' : 'text-muted-foreground'
                 )}
               >
@@ -446,7 +460,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto h-7 gap-1 text-[10px]"
+            className="ml-auto h-8 gap-1 text-2xs"
             onClick={() => setTranscriptOpen(true)}
           >
             View Transcript
@@ -455,7 +469,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
             <Button
               variant="outline"
               size="sm"
-              className="h-7 border-[rgba(239,107,107,0.3)] text-[10px] text-[var(--danger)]"
+              className="h-8 border-[rgba(239,107,107,0.3)] text-2xs text-[var(--danger)]"
               onClick={() => void cancelJob()}
             >
               Cancel
@@ -466,25 +480,50 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
         {showRaw ? (
           <div className="flex min-h-0 flex-1 flex-col">
             {reasoning && (
-              <details className="border-b border-border/40 bg-background/25 px-4 py-2 text-[10px] text-muted-foreground">
+              <details className="border-b border-border/40 bg-background/25 px-4 py-2 text-2xs text-muted-foreground">
                 <summary className="cursor-pointer">Reasoning ({reasoning.length} chars)</summary>
                 <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap font-mono">
                   {reasoning}
                 </pre>
               </details>
             )}
-            <ScrollArea className="min-h-[320px] flex-1">
-              <pre className="whitespace-pre-wrap break-all p-4 font-mono text-[10.5px] leading-relaxed text-foreground/85">
-                {raw || (streaming ? 'Waiting for the first token…' : 'No response yet.')}
-              </pre>
-            </ScrollArea>
+            <div className="relative h-[40vh] min-h-[240px] max-h-[520px] shrink-0 overflow-hidden border-b border-border/40">
+              <div
+                ref={rawRef}
+                onScroll={(event) => {
+                  const element = event.currentTarget
+                  setAutoScroll(
+                    isNearBottom(element.scrollHeight, element.scrollTop, element.clientHeight)
+                  )
+                }}
+                className="h-full overflow-y-auto overflow-x-hidden p-4"
+              >
+                <pre className="whitespace-pre-wrap font-mono text-2xs leading-relaxed text-foreground/85 [overflow-wrap:anywhere]">
+                  {raw || (streaming ? 'Waiting for the first token…' : 'No response yet.')}
+                </pre>
+              </div>
+              {streaming && !autoScroll && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="absolute bottom-3 right-3 h-8 gap-1 text-2xs shadow-lg"
+                  onClick={() => {
+                    setAutoScroll(true)
+                    const element = rawRef.current
+                    if (element) element.scrollTop = element.scrollHeight
+                  }}
+                >
+                  Jump to latest
+                </Button>
+              )}
+            </div>
             {currentJobFailed && currentRunId && (
-              <div className="flex items-center gap-2 border-t border-[rgba(239,107,107,0.2)] bg-[rgba(239,107,107,0.05)] px-3 py-2 text-[9.5px] text-[var(--danger)]">
+              <div className="flex items-center gap-2 border-t border-[rgba(239,107,107,0.2)] bg-[rgba(239,107,107,0.05)] px-3 py-2 text-2xs text-[var(--danger)]">
                 <span className="min-w-0 flex-1 truncate">{job?.error ?? 'Validation failed'}</span>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-6 text-[9px]"
+                  className="h-6 text-2xs"
                   onClick={() => void fixupClipsRun(currentRunId)}
                 >
                   Retry with fix-up
@@ -492,12 +531,12 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
               </div>
             )}
             {canContinue && currentRunId && !currentJobFailed && (
-              <div className="flex items-center gap-2 border-t border-border/50 px-3 py-2 text-[9.5px] text-[var(--warning)]">
+              <div className="flex items-center gap-2 border-t border-border/50 px-3 py-2 text-2xs text-[var(--warning)]">
                 <span className="flex-1">The response hit its token limit.</span>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-6 text-[9px]"
+                  className="h-6 text-2xs"
                   onClick={() => void continueClipsRun(currentRunId)}
                 >
                   Continue
@@ -508,20 +547,21 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
         ) : clips.length === 0 ? (
           <div className="flex min-h-[380px] flex-col items-center justify-center gap-2 px-6 text-center">
             <FileJson className="size-6 text-muted-foreground/50" />
-            <p className="max-w-[360px] text-[11px] leading-relaxed text-muted-foreground">
-              Add an API key, choose a model and prompt, then send the transcript. Valid clips
-              appear here as a table.
+            <p className="max-w-[420px] text-2xs leading-relaxed text-muted-foreground">
+              {emptyRun
+                ? 'No segment in this video met the bar for this length. Try another length bucket.'
+                : 'Add an API key, choose a model and prompt, then send the transcript. Valid clips appear here as a table.'}
             </p>
             {currentJobFailed && (
               <div className="mt-2 flex flex-col items-center gap-2">
-                <p className="max-w-[420px] text-[10px] text-[var(--danger)]">
+                <p className="max-w-[420px] text-2xs text-[var(--danger)]">
                   {job?.error ?? 'The response failed validation.'}
                 </p>
                 {currentRunId && (
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-7 text-[10px]"
+                    className="h-8 text-2xs"
                     onClick={() => void fixupClipsRun(currentRunId)}
                   >
                     <RefreshCw className="size-3" />
@@ -533,7 +573,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-border/40 px-3 py-2 text-[9.5px]">
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-border/40 px-3 py-2 text-2xs">
               <span className="text-muted-foreground">Sort:</span>
               {(
                 [
@@ -565,7 +605,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
               <select
                 value={typeFilter}
                 onChange={(event) => setTypeFilter(event.target.value)}
-                className="ml-2 h-6 rounded-md border border-border/60 bg-background/40 px-1.5 text-[9.5px]"
+                className="ml-2 h-6 rounded-md border border-border/60 bg-background/40 px-1.5 text-2xs"
               >
                 <option value="all">All types</option>
                 {types.map((type) => (
@@ -608,7 +648,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-1.5 text-[9px]"
+                  className="h-6 px-1.5 text-2xs"
                   onClick={selectAll}
                 >
                   All
@@ -616,7 +656,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-1.5 text-[9px]"
+                  className="h-6 px-1.5 text-2xs"
                   onClick={selectNone}
                 >
                   None
@@ -624,7 +664,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-1.5 text-[9px]"
+                  className="h-6 px-1.5 text-2xs"
                   onClick={selectTop}
                 >
                   Top 5
@@ -638,8 +678,8 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
               onKeyDown={handleKeyDown}
               className="min-h-0 flex-1 overflow-auto outline-none"
             >
-              <table className="w-full min-w-[840px] border-collapse text-[10.5px]">
-                <thead className="sticky top-0 z-10 bg-card text-left text-[9px] uppercase tracking-wider text-muted-foreground">
+              <table className="w-full min-w-[840px] border-collapse text-2xs">
+                <thead className="sticky top-0 z-10 bg-card text-left text-2xs uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th className="w-8 px-2 py-2"> </th>
                     <th className="w-7 px-1 py-2">#</th>
@@ -674,11 +714,11 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
                           />
                         </td>
                         <td className="px-1 py-1.5 text-muted-foreground">{index + 1}</td>
-                        <td className="whitespace-nowrap px-2 py-1.5 font-mono text-[9.5px]">
+                        <td className="whitespace-nowrap px-2 py-1.5 font-mono text-2xs">
                           {formatShort(parseTimestamp(clip.startTime))}–
                           {formatShort(parseTimestamp(clip.endTime))}
                         </td>
-                        <td className="whitespace-nowrap px-2 py-1.5 font-mono text-[9.5px]">
+                        <td className="whitespace-nowrap px-2 py-1.5 font-mono text-2xs">
                           {formatShort(durationMs(clip.startTime, clip.endTime))}
                         </td>
                         <td className="max-w-[190px] truncate px-2 py-1.5">{clip.topic}</td>
@@ -707,7 +747,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
                                   <AlertTriangle className="size-3.5" />
                                 </span>
                               </TooltipTrigger>
-                              <TooltipContent className="max-w-[320px] text-[10px]">
+                              <TooltipContent className="max-w-[320px] text-2xs">
                                 {warnings.map((warning) => (
                                   <div key={warning}>• {warning}</div>
                                 ))}
@@ -723,12 +763,12 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
             </div>
 
             {currentJobFailed && currentRunId && (
-              <div className="flex items-center gap-2 border-t border-[rgba(239,107,107,0.2)] bg-[rgba(239,107,107,0.05)] px-3 py-2 text-[9.5px] text-[var(--danger)]">
+              <div className="flex items-center gap-2 border-t border-[rgba(239,107,107,0.2)] bg-[rgba(239,107,107,0.05)] px-3 py-2 text-2xs text-[var(--danger)]">
                 <span className="min-w-0 flex-1 truncate">{job?.error ?? 'Validation failed'}</span>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-6 text-[9px]"
+                  className="h-6 text-2xs"
                   onClick={() => void fixupClipsRun(currentRunId)}
                 >
                   Retry with fix-up
@@ -736,12 +776,12 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
               </div>
             )}
             {canContinue && currentRunId && (
-              <div className="flex items-center gap-2 border-t border-border/50 px-3 py-2 text-[9.5px] text-[var(--warning)]">
+              <div className="flex items-center gap-2 border-t border-border/50 px-3 py-2 text-2xs text-[var(--warning)]">
                 <span className="flex-1">The response hit its token limit.</span>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-6 text-[9px]"
+                  className="h-6 text-2xs"
                   onClick={() => void continueClipsRun(currentRunId)}
                 >
                   Continue
@@ -756,7 +796,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 gap-1 px-2 text-[10px]"
+          className="h-8 gap-1 px-2 text-2xs"
           disabled={clips.length === 0}
           onClick={() => void exportClips()}
         >
@@ -766,7 +806,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 gap-1 px-2 text-[10px]"
+          className="h-8 gap-1 px-2 text-2xs"
           onClick={() => uploadRef.current?.click()}
         >
           <Upload className="size-3" />
@@ -775,7 +815,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 gap-1 px-2 text-[10px] text-[var(--danger)] hover:text-[var(--danger)]"
+          className="h-8 gap-1 px-2 text-2xs text-[var(--danger)] hover:text-[var(--danger)]"
           disabled={clips.length === 0}
           onClick={() => setRemoveOpen(true)}
         >
@@ -784,7 +824,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
         </Button>
         <Button
           size="sm"
-          className="ml-auto h-7 gap-1 px-2.5 text-[10.5px]"
+          className="ml-auto h-8 gap-1 px-2.5 text-2xs"
           disabled={clips.length === 0}
           onClick={() => setActiveStep('studio')}
         >

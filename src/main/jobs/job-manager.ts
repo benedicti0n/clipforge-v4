@@ -1,10 +1,10 @@
 import { EventEmitter } from 'node:events'
 import { nanoid } from 'nanoid'
 import { AppError } from '@shared/errors'
-import type { JobEvent, JobSnapshot, JobStatus } from '@shared/schemas/jobs'
+import type { JobEvent, JobProgressDetail, JobSnapshot, JobStatus } from '@shared/schemas/jobs'
 
 export interface JobContext {
-  reportProgress(progress: number): void
+  reportProgress(progress: number, detail?: JobProgressDetail): void
   log(line: string): void
   signal: AbortSignal
 }
@@ -21,6 +21,7 @@ interface JobRecord {
   type: string
   status: JobStatus
   progress: number
+  detail: JobProgressDetail | null
   heavy: boolean
   runner: JobRunner
   logs: string[]
@@ -64,6 +65,7 @@ export class JobManager extends EventEmitter {
       type,
       status: 'queued',
       progress: 0,
+      detail: null,
       heavy: options.heavy ?? false,
       runner,
       logs: [],
@@ -98,6 +100,7 @@ export class JobManager extends EventEmitter {
       type: record.type,
       status: record.status,
       progress: record.progress,
+      detail: record.detail ?? undefined,
       logs: [...record.logs],
       error: record.error,
       createdAt: record.createdAt,
@@ -146,7 +149,7 @@ export class JobManager extends EventEmitter {
     this.emitStatus(record)
 
     const context: JobContext = {
-      reportProgress: (progress) => this.reportProgress(record, progress),
+      reportProgress: (progress, detail) => this.reportProgress(record, progress, detail),
       log: (line) => this.appendLog(record, line),
       signal: record.controller.signal
     }
@@ -185,9 +188,10 @@ export class JobManager extends EventEmitter {
     void Promise.resolve().then(() => this.execute(next))
   }
 
-  private reportProgress(record: JobRecord, progress: number): void {
+  private reportProgress(record: JobRecord, progress: number, detail?: JobProgressDetail): void {
     if (record.status !== 'running') return
     record.progress = Math.max(0, Math.min(1, progress))
+    if (detail) record.detail = detail
     const now = Date.now()
     const elapsed = now - record.lastProgressEmit
 
@@ -214,6 +218,7 @@ export class JobManager extends EventEmitter {
       kind: 'progress',
       jobId: record.id,
       progress: record.progress,
+      detail: record.detail ?? undefined,
       at: record.updatedAt
     } satisfies JobEvent)
   }

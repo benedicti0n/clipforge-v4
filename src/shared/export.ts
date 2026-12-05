@@ -212,6 +212,7 @@ export interface ExportHashInput {
   trim: unknown
   format: FormatConfig
   watermark: unknown
+  watermarkEnabled?: boolean
   words?: unknown
   fps: number
 }

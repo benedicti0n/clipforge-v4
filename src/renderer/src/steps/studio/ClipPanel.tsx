@@ -44,8 +44,8 @@ export function ClipPanel({
       <div className="rounded-xl border border-border/50 bg-background/25 p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="truncate text-[11px] font-semibold">{clip.clip.topic}</div>
-            <div className="mt-0.5 text-[9px] text-muted-foreground">
+            <div className="truncate text-2xs font-semibold">{clip.clip.topic}</div>
+            <div className="mt-0.5 text-2xs text-muted-foreground">
               {clip.clip.contentType} · {formatShort(cutEnd - cutStart)} cut
             </div>
           </div>
@@ -58,21 +58,21 @@ export function ClipPanel({
             </Badge>
           </div>
         </div>
-        <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-2xs leading-relaxed text-muted-foreground">
           {clip.clip.viewerValue}
         </p>
       </div>
 
       <div className="space-y-2 rounded-xl border border-border/50 bg-background/25 p-3">
         <div className="flex items-center justify-between">
-          <div className="text-[10px] font-semibold">Fine trim</div>
-          <span className="text-[9px] text-muted-foreground">
+          <div className="text-2xs font-semibold">Fine trim</div>
+          <span className="text-2xs text-muted-foreground">
             cut {formatShort(cutStart)}–{formatShort(cutEnd)}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <div className="text-[9px] text-muted-foreground">Start</div>
+            <div className="text-2xs text-muted-foreground">Start</div>
             <div className="flex items-center gap-1">
               <Button
                 variant="outline"
@@ -87,12 +87,12 @@ export function ClipPanel({
                 step={0.1}
                 value={(trim.startMs / 1000).toFixed(2)}
                 onChange={(event) => setStart(Number(event.target.value) * 1000)}
-                className="h-7 w-full rounded-md border border-border/60 bg-background/40 px-1.5 font-mono text-[10px]"
+                className="h-8 w-full rounded-md border border-border/60 bg-background/40 px-1.5 font-mono text-2xs"
               />
             </div>
           </div>
           <div className="space-y-1">
-            <div className="text-[9px] text-muted-foreground">End</div>
+            <div className="text-2xs text-muted-foreground">End</div>
             <div className="flex items-center gap-1">
               <Button
                 variant="outline"
@@ -107,7 +107,7 @@ export function ClipPanel({
                 step={0.1}
                 value={(trim.endMs / 1000).toFixed(2)}
                 onChange={(event) => setEnd(Number(event.target.value) * 1000)}
-                className="h-7 w-full rounded-md border border-border/60 bg-background/40 px-1.5 font-mono text-[10px]"
+                className="h-8 w-full rounded-md border border-border/60 bg-background/40 px-1.5 font-mono text-2xs"
               />
             </div>
           </div>
@@ -116,7 +116,7 @@ export function ClipPanel({
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 gap-1 px-1.5 text-[9px]"
+            className="h-6 gap-1 px-1.5 text-2xs"
             onClick={() => setStart(trim.startMs - 500)}
           >
             <TimerReset className="size-2.5" />
@@ -125,7 +125,7 @@ export function ClipPanel({
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 gap-1 px-1.5 text-[9px]"
+            className="h-6 gap-1 px-1.5 text-2xs"
             onClick={() => setEnd(trim.endMs + 500)}
           >
             <TimerReset className="size-2.5" />
@@ -134,29 +134,29 @@ export function ClipPanel({
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 gap-1 px-1.5 text-[9px]"
+            className="h-6 gap-1 px-1.5 text-2xs"
             onClick={onResetTrim}
           >
             <RotateCcw className="size-2.5" />
             Reset trim
           </Button>
         </div>
-        <div className="text-[8.5px] leading-relaxed text-muted-foreground">
+        <div className="text-2xs leading-relaxed text-muted-foreground">
           Trim is saved per clip in <code>clips/edits/{clip.id}.json</code>; clips.json stays
           unchanged.
         </div>
       </div>
 
       <div className="space-y-2 rounded-xl border border-border/50 bg-background/25 p-3">
-        <div className="text-[10px] font-semibold">Need more room?</div>
-        <p className="text-[9px] leading-relaxed text-muted-foreground">
+        <div className="text-2xs font-semibold">Need more room?</div>
+        <p className="text-2xs leading-relaxed text-muted-foreground">
           A smart cut keeps the last keyframe before the clip. Re-cut this clip with{' '}
           {paddingSec + 5}s of padding to extend both sides.
         </p>
         <Button
           variant="outline"
           size="sm"
-          className="h-7 w-full gap-1 text-[9.5px]"
+          className="h-8 w-full gap-1 text-2xs"
           onClick={() => onRecut(true)}
         >
           <Scissors className="size-3" />
@@ -164,15 +164,15 @@ export function ClipPanel({
         </Button>
       </div>
 
-      <div className="rounded-xl border border-border/50 bg-background/25 p-3 text-[9px] leading-relaxed text-muted-foreground">
+      <div className="rounded-xl border border-border/50 bg-background/25 p-3 text-2xs leading-relaxed text-muted-foreground">
         <div className="mb-1 font-medium text-foreground/70">Cut file</div>
         {cut ? (
           <>
-            <div className="font-mono text-[8.5px]">{cut.path.split('/').slice(-1)[0]}</div>
+            <div className="font-mono text-2xs">{cut.path.split('/').slice(-1)[0]}</div>
             <div className="mt-1">
               {cut.mode} · {(cut.sizeBytes / 1024 / 1024).toFixed(2)} MB · {cut.codec}
             </div>
-            <div className="mt-1 text-[8.5px]">
+            <div className="mt-1 text-2xs">
               keyframe offset {formatShort(cut.cutStartMs)} · padding saved as {cut.paddingSec}s
             </div>
           </>
@@ -180,7 +180,7 @@ export function ClipPanel({
           <span>Cutting has not finished for this clip.</span>
         )}
         {edits.trim && (
-          <div className="mt-1 text-[8.5px] text-accent/80">
+          <div className="mt-1 text-2xs text-accent/80">
             saved trim {formatShort(edits.trim.startMs)}–{formatShort(edits.trim.endMs)}
           </div>
         )}

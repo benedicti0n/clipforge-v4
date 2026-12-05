@@ -27,7 +27,8 @@ import type { Project } from '@shared/schemas/project'
 import { parseTimestamp } from '@shared/time'
 import { WordSchema, type Word } from '@shared/schemas/transcription'
 import { clampTrim, cutHash, isCutStale } from '@shared/studio/cut'
-import { wordsForClip } from '@shared/studio/captions'
+import { wordsForClip, wordsForTrim } from '@shared/studio/captions'
+import { chooseVideoSource } from '@shared/studio/sync'
 import { exportStateHash, outputSizeFor, slugifyName } from '@shared/export'
 import type { JobContext, JobManager } from '../../jobs/job-manager'
 import { writeJsonAtomic } from '../../stores/json-file'
@@ -131,6 +132,7 @@ export class StudioService {
             trim: edit.trim,
             format: edit.format,
             watermark: edit.watermark,
+            watermarkEnabled: edit.watermarkEnabled,
             words: studioWords,
             fps: project.source?.fps ?? 30
           })
@@ -281,7 +283,7 @@ export class StudioService {
     clip: StudioClip
     edits: ClipEdits
     preset: CaptionPreset
-    cut: NonNullable<StudioClip['cut']>
+    cut: StudioClip['cut']
     outputWidth: number
     outputHeight: number
     watermarkName: string | null
@@ -293,9 +295,6 @@ export class StudioService {
     const state = await this.getState(projectId)
     const clip = state.clips.find((entry) => entry.id === clipId)
     if (!clip) throw new AppError('CLIP_NOT_FOUND', 'That clip is not in the current clips file')
-    if (!clip.cut || clip.cutState !== 'ready') {
-      throw new AppError('CUT_NOT_READY', 'Cut this clip before exporting it')
-    }
     const edits = state.edits[clipId]
     if (!edits) throw new AppError('EDITS_NOT_FOUND', 'Clip edits were not found')
     const preset =
@@ -320,20 +319,31 @@ export class StudioService {
           imagePath: rawWatermark.imagePath ? this.deps.mediaUrl(rawWatermark.imagePath) : null
         }
       : null
-    const videoUrl = this.deps.mediaUrl(clip.cut.path)
-    const props: ClipCompositionProps = {
-      videoSrc: `${videoUrl}${videoUrl.includes('?') ? '&' : '?'}v=${encodeURIComponent(
-        clip.cut.createdAt
+    const sourceUrl = this.deps.mediaUrl(source.path)
+    const cutUrl = clip.cut ? this.deps.mediaUrl(clip.cut.path) : null
+    const video = chooseVideoSource({
+      sourceUrl: `${sourceUrl}${sourceUrl.includes('?') ? '&' : '?'}v=${encodeURIComponent(
+        project.updatedAt
       )}`,
+      sourceCodec: source.videoCodec ?? null,
+      cutUrl: cutUrl
+        ? `${cutUrl}${cutUrl.includes('?') ? '&' : '?'}v=${encodeURIComponent(clip.cut!.createdAt)}`
+        : null,
+      cutStartMs: clip.cut?.cutStartMs ?? clipStartMs,
+      cutMode: clip.cut?.mode ?? null,
+      clipStartMs: trim.startMs
+    })
+    const props: ClipCompositionProps = {
+      videoSrc: video.videoSrc,
       fps,
       width: output.width,
       height: output.height,
       sourceWidth: source.width,
       sourceHeight: source.height,
-      cutStartMs: clip.cut.cutStartMs,
+      cutStartMs: video.cutStartMs,
       clipStartMs: trim.startMs,
       clipEndMs: trim.endMs,
-      words: wordsForClip(clip.words, trim.startMs - clipStartMs, trim.endMs - clipStartMs),
+      words: wordsForTrim(clip.words, clipStartMs, trim.startMs, trim.endMs),
       caption: mergeCaptionStyle(preset.style, edits.styleOverrides),
       captionOverrides: { style: {}, text: edits.textOverrides },
       watermark,
@@ -343,7 +353,7 @@ export class StudioService {
       clipId,
       clipStartMs,
       clipEndMs,
-      cutHash: clip.cut.hash,
+      cutHash: clip.cut?.hash ?? 'none',
       presetId: edits.presetId,
       presetStyle: preset.style,
       styleOverrides: edits.styleOverrides,
@@ -351,6 +361,7 @@ export class StudioService {
       trim: edits.trim,
       format: edits.format,
       watermark: edits.watermark,
+      watermarkEnabled: edits.watermarkEnabled,
       words: clip.words,
       fps
     })
