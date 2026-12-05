@@ -92,6 +92,11 @@ export function registerIpcHandlers(services: IpcServices): void {
   } = services
 
   const handlers: IpcHandlers = {
+    'app:openLogs': async () => {
+      const error = await shell.openPath(paths.logsDir)
+      if (error) throw new AppError('OPEN_FOLDER_FAILED', error)
+      return { opened: true, path: paths.logsDir }
+    },
     'app:info': async () => ({
       appVersion: app.getVersion(),
       electronVersion: process.versions.electron ?? 'unknown',

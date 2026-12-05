@@ -93,6 +93,7 @@ export const PickFolderOutputSchema = zod.object({
  */
 export const ipcContract = {
   [IPC.appInfo]: invoke(zod.void(), AppInfoSchema),
+  [IPC.appOpenLogs]: invoke(zod.void(), zod.object({ opened: zod.boolean(), path: zod.string() })),
   [IPC.settingsGet]: invoke(zod.void(), SettingsSchema),
   [IPC.settingsUpdate]: invoke(SettingsPatchSchema, SettingsSchema),
   [IPC.settingsPickFolder]: invoke(PickFolderInputSchema, PickFolderOutputSchema),

@@ -12,6 +12,7 @@ import { StudioService } from './services/studio'
 import { ExportService } from './services/export'
 import { CaptionsService } from './services/captions'
 import { recoverProjects } from './recovery'
+import { AppLogger } from './logger'
 import { WatermarkStore } from './services/watermark'
 import { findPromptsDir, PromptStore } from './services/prompt-store'
 import { OpenRouterClient } from './services/openrouter'
@@ -102,6 +103,19 @@ async function bootstrap(): Promise<void> {
   })
   const openrouter = new OpenRouterClient({
     cacheFile: join(paths.cacheDir, 'openrouter-models.json')
+  })
+  const logger = new AppLogger(paths.logsDir)
+  await logger.init()
+  process.on('uncaughtException', (error) =>
+    logger.log(`uncaughtException: ${error.stack ?? error.message}`)
+  )
+  process.on('unhandledRejection', (reason) => logger.log(`unhandledRejection: ${String(reason)}`))
+  jobs.on('event', (event) => {
+    if (event.kind === 'status') {
+      logger.log(
+        `job ${event.jobId} ${event.type} ${event.status}${event.error ? `: ${event.error.message}` : ''}`
+      )
+    }
   })
   await recoverProjects(projects, settings)
   const clips = new ClipsService({

@@ -1,6 +1,7 @@
 /** Every IPC channel name lives here so main, preload and the contract cannot drift. */
 export const IPC = {
   appInfo: 'app:info',
+  appOpenLogs: 'app:openLogs',
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update',
   settingsPickFolder: 'settings:pickFolder',

@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Copy,
+  FolderOpen,
   Play,
   RefreshCw,
   Square,
@@ -237,17 +238,30 @@ export function DoctorDialog({ open, onOpenChange }: DoctorDialogProps) {
               ? ` · Electron ${appInfo.electronVersion} · Node ${appInfo.nodeVersion} · ${appInfo.arch}`
               : ''}
           </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={loading}
-            onClick={() => void runDoctor()}
-            className="h-7 gap-1.5 text-[10px]"
-          >
-            <RefreshCw className={cn('size-3', loading && 'animate-spin')} />
-            Run again
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                void call(window.api.app.openLogs()).catch(() => toast.error('Could not open logs'))
+              }
+              className="h-7 gap-1.5 text-[10px]"
+            >
+              <FolderOpen className="size-3" /> Logs
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={loading}
+              onClick={() => void runDoctor()}
+              className="h-7 gap-1.5 text-[10px]"
+            >
+              <RefreshCw className={cn('size-3', loading && 'animate-spin')} />
+              Run again
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

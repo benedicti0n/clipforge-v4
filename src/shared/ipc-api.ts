@@ -51,6 +51,7 @@ type Result<T> = Promise<IpcResult<T>>
 export interface ClipForgeApi {
   readonly app: {
     info(): Result<AppInfo>
+    openLogs(): Result<{ opened: boolean; path: string }>
   }
   readonly settings: {
     get(): Result<Settings>

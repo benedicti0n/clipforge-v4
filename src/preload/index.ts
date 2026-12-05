@@ -28,7 +28,8 @@ const clipsEventListeners = new Map<
 
 const api: ClipForgeApi = {
   app: {
-    info: () => invoke(IPC.appInfo, undefined)
+    info: () => invoke(IPC.appInfo, undefined),
+    openLogs: () => invoke(IPC.appOpenLogs, undefined)
   },
   settings: {
     get: () => invoke(IPC.settingsGet, undefined),
