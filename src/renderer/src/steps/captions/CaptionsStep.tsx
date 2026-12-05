@@ -170,6 +170,20 @@ export function CaptionsStep({ project }: { project: Project }) {
         </Button>
       </div>
 
+      {job?.type === 'captions.llm' && job.status === 'failed' && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-3 py-2 text-[10px] text-[var(--danger)]">
+          <span className="min-w-0 flex-1">{job.error ?? 'Captions generation failed.'}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-6 text-[9px]"
+            onClick={() => selected && void generate(selected.clipId)}
+          >
+            <RefreshCw className="size-2.5" /> Retry
+          </Button>
+        </div>
+      )}
+
       <div className="grid gap-4 xl:grid-cols-[220px_280px_minmax(0,1fr)]">
         <Card className="max-h-[650px] overflow-hidden">
           <div className="flex flex-wrap items-center gap-1 border-b border-border/50 px-3 py-2">
