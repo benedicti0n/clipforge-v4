@@ -11,6 +11,7 @@ import { CutterService } from './services/cutter'
 import { StudioService } from './services/studio'
 import { ExportService } from './services/export'
 import { CaptionsService } from './services/captions'
+import { recoverProjects } from './recovery'
 import { WatermarkStore } from './services/watermark'
 import { findPromptsDir, PromptStore } from './services/prompt-store'
 import { OpenRouterClient } from './services/openrouter'
@@ -102,6 +103,7 @@ async function bootstrap(): Promise<void> {
   const openrouter = new OpenRouterClient({
     cacheFile: join(paths.cacheDir, 'openrouter-models.json')
   })
+  await recoverProjects(projects, settings)
   const clips = new ClipsService({
     userDataDir: paths.userDataDir,
     settings,
