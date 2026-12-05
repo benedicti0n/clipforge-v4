@@ -105,7 +105,6 @@ describe('JobManager', () => {
     expect(events.at(-1)).toMatchObject({ kind: 'progress', progress: 1 })
   })
 
-
   it('forwards progress detail for export frames and stage', async () => {
     const manager = new JobManager({ progressIntervalMs: 0 })
     const events: JobEvent[] = []

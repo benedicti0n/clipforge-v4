@@ -50,6 +50,7 @@ post captions.
 - ✅ **F3.10** Download JSON, Upload JSON (validated the same way), Remove; View Transcript side drawer.
 - ✅ **F3.11** Run history: every LLM run kept with model, prompt version, tokens, cost; switch between runs.
 - ✅ **F3.12** Cheap default model (`deepseek/deepseek-v4.1-flash`), budget models filter, cheapest-first sort, and a per-request cost guard with "Allow once".
+- ✅ **F3.13** v2 prompts with no max-clips input; the model chooses the count, `[]` is a valid answer, and v1 stays selectable.
 
 ## F4 — Step 4: Clip Studio (Remotion)
 - ✅ **F4.1** Auto-cut every selected clip from the source with ffmpeg (padding setting applied), progress per clip.
@@ -62,6 +63,9 @@ post captions.
 - ✅ **F4.8** Fine trim: nudge start/end by ±0.5 s inside the padded cut.
 - ✅ **F4.9** "Apply to all clips" for preset + watermark + format.
 - ✅ **F4.10** Export one / export all selected → rendered MP4s in `output/<project>/`; render queue with progress, cancel; "Open output folder".
+- ✅ **F4.11** Source-based Player/export with `trimBefore` (stream-copy cut only as a codec fallback); one caption-timing path.
+- ✅ **F4.12** Export queue drawer with stage, frames, elapsed/ETA, cancel/reveal/retry; header and dock progress; completion notification.
+- ✅ **F4.13** 380 px resizable Studio panel with 4 tabs, pinned apply/export footer, value+reset sliders, hex colors and font previews.
 
 ## F5 — Step 5: Humanized Captions
 - ✅ **F5.1** Select which clips to generate captions for (default: exported clips).
@@ -70,7 +74,9 @@ post captions.
 - ✅ **F5.4** Separate OpenRouter model picker; humanized prompt rules (no em dashes, no AI clichés, varied rhythm, hook first line).
 - ✅ **F5.5** Results per clip per platform: editable text, character count vs platform limit, copy button, regenerate.
 - ✅ **F5.6** Save to project and write `<NN>-<slug>.captions.md` next to the exported video.
-- ✅ **F5.7** Per-feature output caps (Clips 16k / Captions 4k), structured output and low-effort reasoning for captions.
+- ✅ **F5.7** Per-feature output caps (Clips 16k / Captions 4k), reasoning control and provider/token/cost records.
+- ✅ **F5.8** Plain-text `builtin-captions-v2` with tolerant `[SECTION]` parsing, no JSON mode, raw `captions.txt`.
+- ✅ **F5.9** Default Poppins preset at 7% of output height, max 2 lines, `fitTextOnNLines` shrink at 90% width.
 
 ## Later (after first prototype, Ashesh to refine)
 - Transcript chunking for very long videos vs small-context models.

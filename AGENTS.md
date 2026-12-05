@@ -46,7 +46,8 @@ ClipForge targets Mac M-series chips, especially the **M1**. Prefer whatever is 
 - **Video encode/decode**: **VideoToolbox** hardware (`h264_videotoolbox` / `hevc_videotoolbox`, `-hwaccel videotoolbox`)
   for ffmpeg cuts; fall back to `libx264 -preset veryfast` only on failure.
 - **Remotion render**: `hardwareAcceleration: 'if-possible'` (VideoToolbox) in `renderMedia`, `concurrency` tuned to the
-  core count (start with 4 on M1 and measure), JPEG frames, reuse one cached bundle, `OffthreadVideo` on pre-cut clips.
+  core count (start with 4 on M1 and measure), JPEG frames, reuse one cached bundle, `OffthreadVideo` on the original source
+  with `trimBefore` (pre-cut files are only a codec fallback).
 - **Memory**: M1 machines often have 8–16 GB unified memory. Stream files, never load whole videos into memory; run
   one heavy job at a time (whisper, cut or render) by default.
 - **UI**: virtualize long lists (transcript, clips), keep the main process free of heavy work, throttle progress events.

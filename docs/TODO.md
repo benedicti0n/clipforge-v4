@@ -73,6 +73,17 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [x] 16k Clips / 4k Captions output caps; reasoning none for Clips, low for Captions
 - [x] Live 44-min run: 5 clips + 2 caption sets; total spend under $0.05
 
+## Phase 9 — Refinement pass 1
+- [x] Whisper byte-accurate download progress and size verification
+- [x] Type scale and minimum 12px text; 32px inputs
+- [x] Remove max clips; v2 prompts; empty array valid
+- [x] Fixed-height streaming response panel with auto-scroll
+- [x] Source-based preview/export sync; shared caption timing
+- [x] Watermark live preview, image roots, fonts, hash
+- [x] Studio panel rebuild; Poppins 7% default
+- [x] Export queue, header/dock progress, notification
+- [x] Plain-text captions v2 parser and live run
+
 ## Review findings (added by Claude)
 - [x] **R0.1** MediaServer roots restricted to workspace, output, watermarks and thumbnails; secrets/settings return 403.
 - [x] **R0.2** IPC result envelopes preserved across contextBridge; renderer `call()` throws `ApiError` with code, with tests.

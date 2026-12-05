@@ -341,3 +341,27 @@ Default model suggestion on M1: **small** or **medium** for speed/accuracy balan
 - **Export bitrate:** 8M for 1080×1920 / 1920×1080, 6M for 1080×1080 / 1080×1350, 5M for ≤720p; High quality is ×1.5.
 - **Packaging:** electron-builder arm64 DMG + ZIP, ad-hoc signing, no notarization; prompts/bundle/scripts are extra
   resources, while the worker/scripts also live in the app bundle for module resolution.
+
+
+---
+
+## 15. Phase 9 refinement notes
+
+- **Preview/export source:** Chromium-playable sources (h264/vp8/vp9/av1) are rendered directly from the original
+  file with `trimBefore = trimStartMs`; stream-copied cuts are no longer used for preview or export. This removes the
+  audio/video start-time offsets that `-c copy -avoid_negative_ts make_zero` can introduce. Non-playable codecs fall
+  back to a cut that the cutter re-encodes from the exact clip start with VideoToolbox (libx264 fallback).
+- **Caption timing:** Player and export share `wordsForTrim()` and the same page builder. A 75 s export measured
+  ~15 ms waveform lag against the source; Tiny word-level transcription is noisier and is reported separately.
+- **Watermarks:** the Player reads the live draft config, image imports are copied into `userData/watermarks`, and
+  `exportStateHash` includes `watermarkEnabled`. Fonts are loaded before render via `delayRender` +
+  `waitForCaptionFonts()`.
+- **Captions:** `builtin-captions-v2` is plain text with `[SECTION]` markers. No JSON mode or JSON parsing; the parser
+  tolerates fences, bold/lowercase markers, missing `[END]`, chatter and comma-separated hashtags. Raw output is saved
+  as `captions/<clip>.captions.txt` alongside the structured `captions.json`.
+- **Clips:** `maxClips` is gone from the UI/IPC/run files; v2 prompts let the model choose the count and `[]` is a
+  valid result. v1 prompts still work and get `{{maxClips}} = 10` silently.
+- **Type scale:** 12 px minimum, 13 px labels, 14 px body/inputs, 15–16 px section titles, 20 px step titles.
+- **Export progress:** the worker reports rendered/encoded frames and stage through throttled job-progress detail; the
+  renderer shows a docked queue, the header shows a progress bar, and the main process drives the dock progress bar and
+  a completion notification.
