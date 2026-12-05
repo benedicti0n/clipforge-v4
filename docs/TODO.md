@@ -67,6 +67,12 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [x] Bug-fix pass from review findings; README final
 - [ ] 1–2 h podcast stress test (later)
 
+## Phase 8 — Cheap default model + first live run
+- [x] Default `deepseek/deepseek-v4.1-flash` for Clips JSON and Captions; starred favorite
+- [x] Budget guard ($0.05/request, $0.60/M prompt), budget-only picker, cheapest-first sort
+- [x] 16k Clips / 4k Captions output caps; reasoning none for Clips, low for Captions
+- [x] Live 44-min run: 5 clips + 2 caption sets; total spend under $0.05
+
 ## Review findings (added by Claude)
 - [x] **R0.1** MediaServer roots restricted to workspace, output, watermarks and thumbnails; secrets/settings return 403.
 - [x] **R0.2** IPC result envelopes preserved across contextBridge; renderer `call()` throws `ApiError` with code, with tests.

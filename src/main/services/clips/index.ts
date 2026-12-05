@@ -72,6 +72,7 @@ interface PreparedRequest {
   estimatedCostUsd: number | null
   estimatedOutputTokens: number
   maxTokens: number
+  reasoningEffort: 'none' | 'minimal' | 'low' | 'medium' | 'high' | null
   allowOverBudget: boolean
   bucket: PromptBucket
   maxClips: number
@@ -491,6 +492,11 @@ export class ClipsService extends EventEmitter {
       estimatedOutputTokens,
       estimatedCostUsd,
       maxTokens,
+      reasoningEffort: input.model.supportedParameters.includes('reasoning')
+        ? input.model.reasoning?.mandatory
+          ? 'low'
+          : 'none'
+        : null,
       allowOverBudget: input.allowOverBudget ?? false
     }
   }
@@ -522,6 +528,7 @@ export class ClipsService extends EventEmitter {
         model: modelId,
         messages: prepared.messages,
         maxTokens: prepared.maxTokens,
+        reasoning: prepared.reasoningEffort ? { effort: prepared.reasoningEffort } : undefined,
         signal: context.signal,
         onEvent: (event) => {
           if (event.kind === 'delta') {
@@ -592,7 +599,7 @@ export class ClipsService extends EventEmitter {
         bucket: prepared.bucket,
         maxClips: prepared.maxClips,
         maxTokens: prepared.maxTokens,
-        reasoningEffort: null,
+        reasoningEffort: prepared.reasoningEffort,
         provider: null,
         requestChars: prepared.requestChars,
         estimatedInputTokens: prepared.estimatedInputTokens,
@@ -634,7 +641,7 @@ export class ClipsService extends EventEmitter {
         bucket: prepared.bucket,
         maxClips: prepared.maxClips,
         maxTokens: prepared.maxTokens,
-        reasoningEffort: null,
+        reasoningEffort: prepared.reasoningEffort,
         provider: null,
         requestChars: prepared.requestChars,
         estimatedInputTokens: prepared.estimatedInputTokens,

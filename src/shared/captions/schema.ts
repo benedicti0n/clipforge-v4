@@ -63,7 +63,7 @@ export const CaptionsRecordSchema = z.object({
   options: CaptionsOptionsSchema,
   model: z.string(),
   structuredOutput: z.boolean().default(false),
-  reasoningEffort: z.enum(['low', 'medium', 'high']).nullable().default(null),
+  reasoningEffort: z.enum(['none', 'minimal', 'low', 'medium', 'high']).nullable().default(null),
   provider: z.string().nullable().default(null),
   usage: CaptionsUsageSchema,
   requests: z.array(CaptionsRequestUsageSchema).default([]),

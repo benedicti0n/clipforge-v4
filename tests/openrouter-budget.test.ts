@@ -25,6 +25,7 @@ function model(
     completionPricePerMillion: 1,
     supportsJsonMode: true,
     supportedParameters: [],
+    reasoning: null,
     ...extra
   }
 }

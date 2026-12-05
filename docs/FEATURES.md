@@ -49,6 +49,7 @@ post captions.
 - ✅ **F3.9** Clips table: index, time range, duration, topic, virality, value, content type, viewer value, warnings; sort and filter; select / deselect; edit start/end/topic inline.
 - ✅ **F3.10** Download JSON, Upload JSON (validated the same way), Remove; View Transcript side drawer.
 - ✅ **F3.11** Run history: every LLM run kept with model, prompt version, tokens, cost; switch between runs.
+- ✅ **F3.12** Cheap default model (`deepseek/deepseek-v4.1-flash`), budget models filter, cheapest-first sort, and a per-request cost guard with "Allow once".
 
 ## F4 — Step 4: Clip Studio (Remotion)
 - ✅ **F4.1** Auto-cut every selected clip from the source with ffmpeg (padding setting applied), progress per clip.
@@ -69,10 +70,10 @@ post captions.
 - ✅ **F5.4** Separate OpenRouter model picker; humanized prompt rules (no em dashes, no AI clichés, varied rhythm, hook first line).
 - ✅ **F5.5** Results per clip per platform: editable text, character count vs platform limit, copy button, regenerate.
 - ✅ **F5.6** Save to project and write `<NN>-<slug>.captions.md` next to the exported video.
+- ✅ **F5.7** Per-feature output caps (Clips 16k / Captions 4k), structured output and low-effort reasoning for captions.
 
 ## Later (after first prototype, Ashesh to refine)
 - Transcript chunking for very long videos vs small-context models.
 - Speaker diarization / active-speaker auto-reframe for 9:16.
 - B-roll, emojis, sound effects, progress bar overlays.
-- App packaging & signing (.dmg).
 - Batch mode (queue several videos).

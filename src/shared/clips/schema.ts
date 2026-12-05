@@ -93,7 +93,7 @@ export const ClipsRunSchema = ClipsRunSummarySchema.extend({
   projectId: z.string(),
   maxClips: z.number().int(),
   maxTokens: z.number().int().default(16_000),
-  reasoningEffort: z.enum(['low', 'medium', 'high']).nullable().default(null),
+  reasoningEffort: z.enum(['none', 'minimal', 'low', 'medium', 'high']).nullable().default(null),
   provider: z.string().nullable().default(null),
   requestChars: z.number().int(),
   estimatedInputTokens: z.number().int(),
@@ -158,6 +158,18 @@ export const PromptLibrarySchema = z.object({
 
 export type PromptLibrary = z.infer<typeof PromptLibrarySchema>
 
+export const OpenRouterReasoningSchema = z
+  .object({
+    mandatory: z.boolean().default(false),
+    defaultEnabled: z.boolean().nullable().default(null),
+    defaultEffort: z.string().nullable().default(null),
+    supportedEfforts: z.array(z.string()).default([])
+  })
+  .nullable()
+  .default(null)
+
+export type OpenRouterReasoning = z.infer<typeof OpenRouterReasoningSchema>
+
 export const OpenRouterModelInfoSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -166,13 +178,14 @@ export const OpenRouterModelInfoSchema = z.object({
   promptPricePerMillion: z.number().nullable(),
   completionPricePerMillion: z.number().nullable(),
   supportsJsonMode: z.boolean(),
-  supportedParameters: z.array(z.string()).default([])
+  supportedParameters: z.array(z.string()).default([]),
+  reasoning: OpenRouterReasoningSchema
 })
 
 export type OpenRouterModelInfo = z.infer<typeof OpenRouterModelInfoSchema>
 
 export const OpenRouterModelsSchema = z.object({
-  schemaVersion: z.literal(2).default(2),
+  schemaVersion: z.literal(3).default(3),
   models: z.array(OpenRouterModelInfoSchema),
   fetchedAt: z.string(),
   fromCache: z.boolean()

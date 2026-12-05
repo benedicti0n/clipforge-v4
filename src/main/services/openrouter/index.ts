@@ -29,7 +29,17 @@ const RawModelSchema = z
       })
       .passthrough()
       .optional(),
-    supported_parameters: z.array(z.string()).optional()
+    supported_parameters: z.array(z.string()).optional(),
+    reasoning: z
+      .object({
+        mandatory: z.boolean().optional(),
+        default_enabled: z.boolean().nullable().optional(),
+        default_effort: z.string().nullable().optional(),
+        supported_efforts: z.array(z.string()).nullable().optional()
+      })
+      .passthrough()
+      .nullable()
+      .optional()
   })
   .passthrough()
 
@@ -72,6 +82,7 @@ export interface StreamChatInput {
   messages: OpenRouterMessage[]
   maxTokens: number
   temperature?: number
+  reasoning?: { effort: 'none' | 'minimal' | 'low' | 'medium' | 'high' }
   signal: AbortSignal
   onEvent: (event: StreamEvent) => void
 }
@@ -94,14 +105,15 @@ function pricePerMillion(value: string | number | undefined): number | null {
   return Number.isFinite(number) ? Number((number * 1_000_000).toFixed(6)) : null
 }
 
-/** Old caches predate supportedParameters and would hide reasoning support. */
+/** Old caches predate supportedParameters/reasoning metadata and would hide capabilities. */
 function isCurrentModelCache(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false
   const cache = value as { schemaVersion?: unknown; models?: unknown }
-  if (cache.schemaVersion !== 2 || !Array.isArray(cache.models)) return false
+  if (cache.schemaVersion !== 3 || !Array.isArray(cache.models)) return false
   return cache.models.every((model) => {
     if (!model || typeof model !== 'object') return false
-    return Array.isArray((model as { supportedParameters?: unknown }).supportedParameters)
+    const entry = model as { supportedParameters?: unknown; reasoning?: unknown }
+    return Array.isArray(entry.supportedParameters) && 'reasoning' in entry
   })
 }
 
@@ -211,11 +223,19 @@ export class OpenRouterClient {
         completionPricePerMillion: pricePerMillion(model.pricing?.completion),
         supportsJsonMode:
           parameters.includes('response_format') || parameters.includes('structured_outputs'),
-        supportedParameters: parameters
+        supportedParameters: parameters,
+        reasoning: model.reasoning
+          ? {
+              mandatory: model.reasoning.mandatory ?? false,
+              defaultEnabled: model.reasoning.default_enabled ?? null,
+              defaultEffort: model.reasoning.default_effort ?? null,
+              supportedEfforts: model.reasoning.supported_efforts ?? []
+            }
+          : null
       }
     })
     const result: OpenRouterModels = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       models: models.sort((a, b) => a.name.localeCompare(b.name)),
       fetchedAt: new Date().toISOString(),
       fromCache: false
@@ -264,7 +284,7 @@ export class OpenRouterClient {
     temperature?: number
     responseFormat?: unknown
     provider?: unknown
-    reasoning?: { effort: 'low' | 'medium' | 'high' }
+    reasoning?: { effort: 'none' | 'minimal' | 'low' | 'medium' | 'high' }
     signal?: AbortSignal
   }): Promise<{
     content: string
@@ -338,7 +358,8 @@ export class OpenRouterClient {
             stream: true,
             usage: { include: true },
             max_tokens: input.maxTokens,
-            temperature: input.temperature ?? 0.4
+            temperature: input.temperature ?? 0.4,
+            ...(input.reasoning ? { reasoning: input.reasoning } : {})
           }),
           signal: input.signal
         })
