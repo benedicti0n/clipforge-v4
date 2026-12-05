@@ -809,6 +809,27 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
               Small is recommended on M1. Downloads stay on this Mac. Free disk is checked before
               every download.
             </p>
+            <div className="mt-3 flex gap-2 border-t border-border/50 pt-3">
+              {transcribing ? (
+                <Button
+                  variant="outline"
+                  className="h-9 w-full gap-1.5 border-[rgba(239,107,107,0.3)] text-[var(--danger)]"
+                  onClick={() => void cancelJob()}
+                >
+                  <Loader2 className="size-3.5 animate-spin" />
+                  Cancel transcription
+                </Button>
+              ) : (
+                <Button
+                  className="h-9 w-full gap-1.5"
+                  disabled={!engine?.installed || !selected || whisperJobRunning}
+                  onClick={() => void start()}
+                >
+                  <Mic className="size-3.5" />
+                  Start Transcribe
+                </Button>
+              )}
+            </div>
           </Card>
         </div>
 
@@ -849,27 +870,6 @@ export function TranscriptionStep({ project }: TranscriptionStepProps) {
                     <span className="text-muted-foreground">Download a model first</span>
                   )}
                 </div>
-              </div>
-              <div className="flex gap-2">
-                {transcribing ? (
-                  <Button
-                    variant="outline"
-                    className="h-9 gap-1.5 border-[rgba(239,107,107,0.3)] text-[var(--danger)]"
-                    onClick={() => void cancelJob()}
-                  >
-                    <Loader2 className="size-3.5 animate-spin" />
-                    Cancel transcription
-                  </Button>
-                ) : (
-                  <Button
-                    className="h-9 gap-1.5"
-                    disabled={!engine?.installed || !selected || whisperJobRunning}
-                    onClick={() => void start()}
-                  >
-                    <Mic className="size-3.5" />
-                    Start Transcribe
-                  </Button>
-                )}
               </div>
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[9.5px] text-muted-foreground">
