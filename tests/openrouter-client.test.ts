@@ -88,6 +88,18 @@ describe('OpenRouterClient', () => {
     expect(fake.streamAttempts()).toBe(2)
   })
 
+  it('completes non-streamed caption JSON requests', async () => {
+    const result = await client.completeChat({
+      key: 'sk-or-fake',
+      model: 'fake/cheap',
+      messages: [{ role: 'user', content: 'captions' }],
+      maxTokens: 500,
+      responseFormat: { type: 'json_object' }
+    })
+    expect(JSON.parse(result.content)).toMatchObject({ youtube: { title: 'A clean hook' } })
+    expect(result.usage).toEqual({ promptTokens: 300, completionTokens: 120, costUsd: 0.0002 })
+  })
+
   it('maps bad keys to a clear AppError', async () => {
     await expect(
       client.streamChat({

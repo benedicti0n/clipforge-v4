@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClipsState } from '@shared/clips/schema'
 import type { Project } from '@shared/schemas/project'
 import type { Word } from '@shared/schemas/transcription'
-import { DEFAULT_FORMAT, type CutInfo } from '@shared/schemas/studio'
+import { DEFAULT_FORMAT, type CutInfo, type WatermarkProfile } from '@shared/schemas/studio'
 import { StudioService } from '@main/services/studio'
 import { JobManager } from '@main/jobs/job-manager'
 import type { ClipsService } from '@main/services/clips'
@@ -20,6 +20,8 @@ let jobs: JobManager
 let stepStatus: string
 let clipsState: ClipsState
 let cutCalls: number
+let watermarkProfiles: WatermarkProfile[]
+let defaultWatermarkId: string | null
 
 const words: Word[] = [
   { text: 'One', startMs: 1_000, endMs: 1_400, confidence: 1 },
@@ -132,6 +134,8 @@ beforeEach(async () => {
   }
   stepStatus = 'ready'
   cutCalls = 0
+  watermarkProfiles = []
+  defaultWatermarkId = null
   jobs = new JobManager()
 
   const projects = {
@@ -151,8 +155,9 @@ beforeEach(async () => {
       outputDir: join(root, 'output'),
       cutPaddingSec: 2,
       defaultCaptionPresetId: 'bold-pop',
-      defaultWatermarkProfileId: null,
-      renderConcurrency: 6
+      defaultWatermarkProfileId: defaultWatermarkId,
+      renderConcurrency: 6,
+      exportQuality: 'standard'
     }),
     update: vi.fn(async () => undefined)
   }
@@ -185,7 +190,7 @@ beforeEach(async () => {
     cutter,
     jobs,
     presetsDir: join(root, 'caption-presets'),
-    watermarks: { listProfiles: async () => [] } as never,
+    watermarks: { listProfiles: async () => watermarkProfiles } as never,
     mediaUrl: (path: string) => `media://${path}`
   })
 })
@@ -269,6 +274,28 @@ describe('StudioService', () => {
   })
 
   it('cuts selected clips, records them and marks studio done', async () => {
+    watermarkProfiles = [
+      {
+        id: 'wm-1',
+        name: 'Logo',
+        config: {
+          type: 'text',
+          imagePath: null,
+          text: 'CF',
+          fontFamily: 'Montserrat',
+          fontWeight: 800,
+          color: '#ffffff',
+          strokeColor: '#000000',
+          strokeWidth: 0,
+          shadow: null,
+          position: 'top-right',
+          marginPercent: 4,
+          sizePercent: 4,
+          opacity: 0.8
+        }
+      }
+    ]
+    defaultWatermarkId = 'wm-1'
     const result = await service.ensureCuts('proj1')
     expect(result.jobId).toBeTruthy()
     await expect(waitForJob(result.jobId!)).resolves.toBe('done')
@@ -277,6 +304,9 @@ describe('StudioService', () => {
     const state = await service.getState('proj1')
     expect(state.clips.every((clip) => clip.cutState === 'ready')).toBe(true)
     expect(state.clips[0]?.cut?.hash).toMatch(/^[0-9a-f]{8}$/)
+    const built = await service.buildComposition('proj1', 'clip-1')
+    expect(built.watermarkName).toBe('Logo')
+    expect(built.props.watermark?.type).toBe('text')
     const cuts = JSON.parse(await readFile(join(root, 'proj1', 'clips', 'cuts.json'), 'utf8')) as {
       clips: Record<string, unknown>
     }

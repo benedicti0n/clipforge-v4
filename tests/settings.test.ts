@@ -35,7 +35,16 @@ describe('SettingsSchema defaults', () => {
       favoriteOpenRouterModels: [],
       defaultCaptionPresetId: 'bold-pop',
       defaultWatermarkProfileId: null,
-      renderConcurrency: 6
+      renderConcurrency: 6,
+      exportQuality: 'standard',
+      captionsModel: null,
+      captionPlatforms: ['youtube', 'instagram', 'tiktok', 'linkedin', 'x'],
+      captionTone: 'casual',
+      captionHashtagCount: 5,
+      captionCta: true,
+      captionEmojis: 'light',
+      captionLanguage: 'auto',
+      captionExtraInstructions: ''
     })
   })
 

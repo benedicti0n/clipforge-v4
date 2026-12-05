@@ -123,6 +123,32 @@ export async function startFakeOpenRouter(): Promise<FakeOpenRouter> {
           response.end('{"error":{"message":"bad key"}}')
           return
         }
+        const stream = (() => {
+          try {
+            return (JSON.parse(body) as { stream?: boolean }).stream !== false
+          } catch {
+            return true
+          }
+        })()
+        if (!stream) {
+          const captions = {
+            youtube: { title: 'A clean hook', description: 'What you learn.\n\n#one #two' },
+            instagram: { caption: 'Clean caption', hashtags: ['#one', '#two'] },
+            tiktok: { caption: 'Punchy', hashtags: ['#one', '#two'] },
+            linkedin: { post: 'A thoughtful post.' },
+            x: { post: 'One sharp line' }
+          }
+          const content =
+            model === 'fake/captions-malformed' ? 'not json at all' : JSON.stringify(captions)
+          response.writeHead(200, { 'Content-Type': 'application/json' })
+          response.end(
+            JSON.stringify({
+              choices: [{ message: { content } }],
+              usage: { prompt_tokens: 300, completion_tokens: 120, cost: 0.0002 }
+            })
+          )
+          return
+        }
         response.writeHead(200, {
           'Content-Type': 'text/event-stream',
           'Cache-Control': 'no-cache',

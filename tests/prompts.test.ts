@@ -68,7 +68,9 @@ describe('PromptStore', () => {
   it('loads the built-in prompts and fixed contract', async () => {
     const library = await store.list()
     expect(library.prompts.filter((prompt) => prompt.builtin)).toHaveLength(3)
+    expect(library.prompts.some((prompt) => prompt.id === 'builtin-captions-v1')).toBe(false)
     expect(library.contract).toContain('Output format (mandatory)')
+    expect(await store.readCaptionsPrompt()).toContain('kind: captions')
     expect((await store.get('builtin-medium-v1')).bucket).toBe('medium')
   })
 
