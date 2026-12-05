@@ -35,7 +35,10 @@ import {
   ClipEditsPatchSchema,
   ClipEditsSchema,
   StudioCutResultSchema,
-  StudioStateSchema
+  StudioStateSchema,
+  WatermarkConfigSchema,
+  WatermarkProfileSchema,
+  ExportStartResultSchema
 } from './schemas/studio'
 
 const invoke = <I extends z.ZodType, O extends z.ZodType>(input: I, output: O) => ({
@@ -239,6 +242,45 @@ export const ipcContract = {
     zod.object({ id: zod.string().min(1) }),
     zod.array(CaptionPresetSchema)
   ),
+  [IPC.studioWatermarkSave]: invoke(
+    zod.object({
+      profile: zod.object({
+        id: zod.string().nullable().optional(),
+        name: zod.string().trim().min(1).max(80),
+        config: WatermarkConfigSchema
+      })
+    }),
+    WatermarkProfileSchema
+  ),
+  [IPC.studioWatermarkDelete]: invoke(
+    zod.object({ id: zod.string().min(1) }),
+    zod.array(WatermarkProfileSchema)
+  ),
+  [IPC.studioWatermarkDefault]: invoke(
+    zod.object({ id: zod.string().min(1).nullable() }),
+    zod.array(WatermarkProfileSchema)
+  ),
+  [IPC.studioWatermarkImport]: invoke(
+    zod.object({ path: zod.string().min(1) }),
+    zod.object({ path: zod.string() })
+  ),
+  [IPC.studioExportClip]: invoke(
+    SourceProjectIdSchema.extend({ clipId: zod.string().min(1) }),
+    ExportStartResultSchema
+  ),
+  [IPC.studioExportAll]: invoke(SourceProjectIdSchema, zod.array(ExportStartResultSchema)),
+  [IPC.studioOutputFolder]: invoke(SourceProjectIdSchema, zod.object({ path: zod.string() })),
+  [IPC.studioOpenOutput]: invoke(
+    SourceProjectIdSchema,
+    zod.object({ opened: zod.boolean(), path: zod.string() })
+  ),
+  [IPC.studioOpenExport]: invoke(
+    SourceProjectIdSchema.extend({
+      clipId: zod.string().min(1),
+      reveal: zod.boolean().optional()
+    }),
+    zod.object({ opened: zod.boolean(), path: zod.string() })
+  ),
   [IPC.clipsEvent]: { kind: 'event' as const, payload: ClipsStreamEventSchema },
   [IPC.jobsStartDemo]: invoke(zod.void(), zod.object({ jobId: zod.string() })),
   [IPC.jobsCancel]: invoke(ProjectIdSchema, zod.object({ cancelled: zod.boolean() })),
@@ -319,6 +361,14 @@ export type {
   CutInfo,
   StudioClip,
   StudioCutResult,
-  StudioState
+  StudioState,
+  WatermarkConfig,
+  WatermarkProfile,
+  ExportRecord,
+  ExportStartResult,
+  FormatConfig,
+  Aspect,
+  Framing,
+  WatermarkPosition
 } from './schemas/studio'
 export type { StepId, StepState, StepStatus } from './project-steps'

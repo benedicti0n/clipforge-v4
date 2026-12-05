@@ -9,6 +9,8 @@ import { buildAppPaths, ensureAppPaths } from './paths'
 import { ClipsService } from './services/clips'
 import { CutterService } from './services/cutter'
 import { StudioService } from './services/studio'
+import { ExportService } from './services/export'
+import { WatermarkStore } from './services/watermark'
 import { findPromptsDir, PromptStore } from './services/prompt-store'
 import { OpenRouterClient } from './services/openrouter'
 import { SourceService } from './services/source'
@@ -114,6 +116,12 @@ async function bootstrap(): Promise<void> {
       mainWindow.webContents.send(IPC.clipsEvent, event)
     }
   })
+  const watermarks = new WatermarkStore({
+    userDataDir: paths.userDataDir,
+    watermarksDir: paths.watermarksDir,
+    profilesFile: paths.watermarkProfilesFile,
+    settings
+  })
   const cutter = new CutterService({ userDataDir: paths.userDataDir, settings })
   const studio = new StudioService({
     userDataDir: paths.userDataDir,
@@ -122,7 +130,18 @@ async function bootstrap(): Promise<void> {
     clips,
     cutter,
     jobs,
-    presetsDir: paths.captionPresetsDir
+    presetsDir: paths.captionPresetsDir,
+    watermarks,
+    mediaUrl: (absolutePath) => media.urlFor(absolutePath)
+  })
+
+  const exporter = new ExportService({
+    userDataDir: paths.userDataDir,
+    appPath: app.getAppPath(),
+    settings,
+    projects,
+    studio,
+    jobs
   })
 
   registerIpcHandlers({
@@ -139,6 +158,8 @@ async function bootstrap(): Promise<void> {
     openrouter,
     prompts,
     studio,
+    watermarks,
+    exporter,
     isDev
   })
 

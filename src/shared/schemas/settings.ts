@@ -21,7 +21,9 @@ export const SettingsSchema = z.object({
   keepAudio: z.boolean().default(false),
   openrouterModel: z.string().nullable().default(null),
   favoriteOpenRouterModels: z.array(z.string()).default([]),
-  defaultCaptionPresetId: z.string().min(1).default('bold-pop')
+  defaultCaptionPresetId: z.string().min(1).default('bold-pop'),
+  defaultWatermarkProfileId: z.string().nullable().default(null),
+  renderConcurrency: z.number().int().min(1).max(8).default(6)
 })
 
 export const SettingsPatchSchema = z.object({
@@ -35,7 +37,9 @@ export const SettingsPatchSchema = z.object({
   keepAudio: z.boolean().optional(),
   openrouterModel: z.string().nullable().optional(),
   favoriteOpenRouterModels: z.array(z.string()).optional(),
-  defaultCaptionPresetId: z.string().min(1).optional()
+  defaultCaptionPresetId: z.string().min(1).optional(),
+  defaultWatermarkProfileId: z.string().nullable().optional(),
+  renderConcurrency: z.number().int().min(1).max(8).optional()
 })
 
 export type Settings = z.infer<typeof SettingsSchema>

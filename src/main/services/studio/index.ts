@@ -9,11 +9,16 @@ import {
   ClipEditsSchema,
   ClipEditsPatchSchema,
   DEFAULT_CAPTION_PRESET_ID,
+  DEFAULT_FORMAT,
+  ExportManifestSchema,
+  mergeCaptionStyle,
   type CaptionPreset,
   type CaptionPresetInput,
+  type ClipCompositionProps,
   type ClipEdits,
   type ClipEditsPatch,
   type CutsFile,
+  type ExportRecord,
   type StudioClip,
   type StudioCutResult,
   type StudioState
@@ -23,12 +28,14 @@ import { parseTimestamp } from '@shared/time'
 import { WordSchema, type Word } from '@shared/schemas/transcription'
 import { clampTrim, cutHash, isCutStale } from '@shared/studio/cut'
 import { wordsForClip } from '@shared/studio/captions'
+import { exportStateHash, outputSizeFor, slugifyName } from '@shared/export'
 import type { JobContext, JobManager } from '../../jobs/job-manager'
 import { writeJsonAtomic } from '../../stores/json-file'
 import type { ProjectStore } from '../../stores/project-store'
 import type { SettingsStore } from '../../stores/settings-store'
 import type { ClipsService } from '../clips'
 import type { CutterService } from '../cutter'
+import type { WatermarkStore } from '../watermark'
 
 export interface StudioServiceDeps {
   userDataDir: string
@@ -38,6 +45,8 @@ export interface StudioServiceDeps {
   cutter: CutterService
   jobs: JobManager
   presetsDir: string
+  watermarks: WatermarkStore
+  mediaUrl: (absolutePath: string) => string
 }
 
 interface CutTarget {
@@ -69,11 +78,25 @@ export class StudioService {
     const clipsState = await this.deps.clips.getState(projectId)
     const cuts = await this.readCuts(projectId)
     const presets = await this.listPresets()
+    const watermarkProfiles = await this.deps.watermarks.listProfiles()
+    const configuredWatermark = this.deps.settings.get().defaultWatermarkProfileId
+    const defaultWatermarkProfileId = watermarkProfiles.some(
+      (profile) => profile.id === configuredWatermark
+    )
+      ? configuredWatermark
+      : null
     const defaultPresetId = this.resolveDefaultPresetId(presets)
-    const edits = await this.ensureDefaultEdits(project, clipsState, defaultPresetId)
+    const edits = await this.ensureDefaultEdits(
+      project,
+      clipsState,
+      defaultPresetId,
+      watermarkProfiles,
+      defaultWatermarkProfileId
+    )
     const paddingSec = this.deps.settings.get().cutPaddingSec
     const itemsById = new Map(clipsState.meta.items.map((item) => [item.id, item]))
     const allWords = await this.readWords(project)
+    const exportRecords = await this.readExportManifest(project)
 
     const clips: StudioClip[] = clipsState.clips.map((clip, index) => {
       const item = itemsById.get(clipsState.meta.items[index]?.id ?? `clip-${index + 1}`)
@@ -84,19 +107,47 @@ export class StudioService {
       let cutState: StudioClip['cutState'] = 'missing'
       if (error) cutState = 'error'
       else if (cut) cutState = isCutStale(cut, startMs, endMs, paddingSec) ? 'stale' : 'ready'
+      const studioWords = wordsForClip(allWords, startMs, endMs).map((word, wordIndex) => ({
+        ...word,
+        index: wordIndex
+      }))
+      const edit = edits[id] ?? null
+      const preset = edit
+        ? (presets.find((entry) => entry.id === edit.presetId) ??
+          presets.find((entry) => entry.id === defaultPresetId) ??
+          presets[0] ??
+          null)
+        : null
+      const currentHash = edit
+        ? exportStateHash({
+            clipId: id,
+            clipStartMs: startMs,
+            clipEndMs: endMs,
+            cutHash: cut?.hash ?? '',
+            presetId: edit.presetId,
+            presetStyle: preset?.style ?? null,
+            styleOverrides: edit.styleOverrides,
+            textOverrides: edit.textOverrides,
+            trim: edit.trim,
+            format: edit.format,
+            watermark: edit.watermark,
+            words: studioWords,
+            fps: project.source?.fps ?? 30
+          })
+        : ''
+      const exportRecord = exportRecords.find((record) => record.clipId === id) ?? null
       return {
         id,
         index,
         selected: item?.selected ?? true,
         clip,
-        words: wordsForClip(allWords, startMs, endMs).map((word, wordIndex) => ({
-          ...word,
-          index: wordIndex
-        })),
+        words: studioWords,
         cut,
         cutState,
         cutError: error,
-        thumbnailPath: cut?.thumbnailPath ?? null
+        thumbnailPath: cut?.thumbnailPath ?? null,
+        exportRecord,
+        exportStale: Boolean(exportRecord && exportRecord.hash !== currentHash)
       }
     })
 
@@ -105,7 +156,10 @@ export class StudioService {
       edits,
       presets,
       defaultPresetId,
-      paddingSec
+      paddingSec,
+      watermarkProfiles,
+      defaultWatermarkProfileId,
+      exports: exportRecords
     }
     await this.markDoneIfReady(projectId, project, state, cuts)
     return state
@@ -129,7 +183,20 @@ export class StudioService {
     })
     if (targets.length === 0) return { jobId: null }
     const presets = await this.listPresets()
-    await this.ensureDefaultEdits(project, clipsState, this.resolveDefaultPresetId(presets))
+    const watermarkProfiles = await this.deps.watermarks.listProfiles()
+    const configuredWatermark = this.deps.settings.get().defaultWatermarkProfileId
+    const defaultWatermarkProfileId = watermarkProfiles.some(
+      (profile) => profile.id === configuredWatermark
+    )
+      ? configuredWatermark
+      : null
+    await this.ensureDefaultEdits(
+      project,
+      clipsState,
+      this.resolveDefaultPresetId(presets),
+      watermarkProfiles,
+      defaultWatermarkProfileId
+    )
     return this.startJob(projectId, targets)
   }
 
@@ -156,7 +223,12 @@ export class StudioService {
     const { startMs, endMs } = clipTimes(clip)
     const existing =
       (await this.readEdits(projectId, clipId)) ??
-      this.defaultEdits(clipId, this.resolveDefaultPresetId(await this.listPresets()))
+      this.defaultEdits(
+        clipId,
+        this.resolveDefaultPresetId(await this.listPresets()),
+        await this.deps.watermarks.listProfiles(),
+        this.deps.settings.get().defaultWatermarkProfileId
+      )
     const presets = await this.listPresets()
     const requestedPresetId = parsed.presetId ?? existing.presetId
     const presetId = presets.some((preset) => preset.id === requestedPresetId)
@@ -173,18 +245,129 @@ export class StudioService {
               cut?.cutStartMs ?? startMs,
               cut?.cutEndMs ?? endMs
             )
+    const watermarkProfiles = await this.deps.watermarks.listProfiles()
+    let watermark = parsed.watermark !== undefined ? parsed.watermark : existing.watermark
+    const watermarkProfileId =
+      parsed.watermarkProfileId !== undefined
+        ? parsed.watermarkProfileId
+        : existing.watermarkProfileId
+    if (parsed.watermarkProfileId !== undefined && parsed.watermark === undefined) {
+      const profile = watermarkProfiles.find((entry) => entry.id === parsed.watermarkProfileId)
+      watermark = profile && profile.config.type !== 'none' ? profile.config : null
+    }
     const next: ClipEdits = {
       ...existing,
       presetId,
       styleOverrides: parsed.styleOverrides ?? existing.styleOverrides,
       textOverrides: parsed.textOverrides ?? existing.textOverrides,
       trim,
+      format: parsed.format ?? existing.format,
+      watermark,
+      watermarkProfileId,
+      watermarkEnabled: parsed.watermarkEnabled ?? existing.watermarkEnabled,
       updatedAt: new Date().toISOString()
     }
     const validated = ClipEditsSchema.parse(next)
     await this.writeEdits(projectId, validated)
     await this.markDoneIfReady(projectId, project)
     return validated
+  }
+
+  async buildComposition(
+    projectId: string,
+    clipId: string
+  ): Promise<{
+    props: ClipCompositionProps
+    clip: StudioClip
+    edits: ClipEdits
+    preset: CaptionPreset
+    cut: NonNullable<StudioClip['cut']>
+    outputWidth: number
+    outputHeight: number
+    watermarkName: string | null
+    hash: string
+  }> {
+    const project = await this.deps.projects.get(projectId)
+    const source = project.source
+    if (!source) throw new AppError('NO_SOURCE', 'Add a source video first')
+    const state = await this.getState(projectId)
+    const clip = state.clips.find((entry) => entry.id === clipId)
+    if (!clip) throw new AppError('CLIP_NOT_FOUND', 'That clip is not in the current clips file')
+    if (!clip.cut || clip.cutState !== 'ready') {
+      throw new AppError('CUT_NOT_READY', 'Cut this clip before exporting it')
+    }
+    const edits = state.edits[clipId]
+    if (!edits) throw new AppError('EDITS_NOT_FOUND', 'Clip edits were not found')
+    const preset =
+      state.presets.find((entry) => entry.id === edits.presetId) ??
+      state.presets.find((entry) => entry.id === state.defaultPresetId) ??
+      state.presets[0]
+    if (!preset) throw new AppError('PRESET_NOT_FOUND', 'No caption preset is available')
+    const clipStartMs = parseTimestamp(clip.clip.startTime)
+    const clipEndMs = parseTimestamp(clip.clip.endTime)
+    const trim = edits.trim ?? { startMs: clipStartMs, endMs: clipEndMs }
+    const fps = source.fps || 30
+    const output = outputSizeFor(
+      edits.format.aspect,
+      source.width,
+      source.height,
+      edits.format.matchSource
+    )
+    const rawWatermark = edits.watermarkEnabled ? edits.watermark : null
+    const watermark = rawWatermark
+      ? {
+          ...rawWatermark,
+          imagePath: rawWatermark.imagePath ? this.deps.mediaUrl(rawWatermark.imagePath) : null
+        }
+      : null
+    const videoUrl = this.deps.mediaUrl(clip.cut.path)
+    const props: ClipCompositionProps = {
+      videoSrc: `${videoUrl}${videoUrl.includes('?') ? '&' : '?'}v=${encodeURIComponent(
+        clip.cut.createdAt
+      )}`,
+      fps,
+      width: output.width,
+      height: output.height,
+      sourceWidth: source.width,
+      sourceHeight: source.height,
+      cutStartMs: clip.cut.cutStartMs,
+      clipStartMs: trim.startMs,
+      clipEndMs: trim.endMs,
+      words: wordsForClip(clip.words, trim.startMs - clipStartMs, trim.endMs - clipStartMs),
+      caption: mergeCaptionStyle(preset.style, edits.styleOverrides),
+      captionOverrides: { style: {}, text: edits.textOverrides },
+      watermark,
+      format: edits.format
+    }
+    const hash = exportStateHash({
+      clipId,
+      clipStartMs,
+      clipEndMs,
+      cutHash: clip.cut.hash,
+      presetId: edits.presetId,
+      presetStyle: preset.style,
+      styleOverrides: edits.styleOverrides,
+      textOverrides: edits.textOverrides,
+      trim: edits.trim,
+      format: edits.format,
+      watermark: edits.watermark,
+      words: clip.words,
+      fps
+    })
+    return {
+      props,
+      clip,
+      edits,
+      preset,
+      cut: clip.cut,
+      outputWidth: output.width,
+      outputHeight: output.height,
+      watermarkName: edits.watermarkProfileId
+        ? (state.watermarkProfiles.find((entry) => entry.id === edits.watermarkProfileId)?.name ??
+          null)
+        : null,
+      hash
+    }
   }
 
   async savePreset(input: CaptionPresetInput): Promise<CaptionPreset> {
@@ -251,13 +434,23 @@ export class StudioService {
       : DEFAULT_CAPTION_PRESET_ID
   }
 
-  private defaultEdits(clipId: string, presetId: string): ClipEdits {
+  private defaultEdits(
+    clipId: string,
+    presetId: string,
+    watermarkProfiles: Awaited<ReturnType<WatermarkStore['listProfiles']>>,
+    defaultWatermarkProfileId: string | null
+  ): ClipEdits {
+    const profile = watermarkProfiles.find((entry) => entry.id === defaultWatermarkProfileId)
     return {
       clipId,
       presetId,
       styleOverrides: {},
       textOverrides: {},
       trim: null,
+      format: DEFAULT_FORMAT,
+      watermark: profile && profile.config.type !== 'none' ? profile.config : null,
+      watermarkProfileId: profile?.id ?? null,
+      watermarkEnabled: true,
       updatedAt: new Date().toISOString()
     }
   }
@@ -265,7 +458,9 @@ export class StudioService {
   private async ensureDefaultEdits(
     project: Project,
     clipsState: Awaited<ReturnType<ClipsService['getState']>>,
-    defaultPresetId: string
+    defaultPresetId: string,
+    watermarkProfiles: Awaited<ReturnType<WatermarkStore['listProfiles']>>,
+    defaultWatermarkProfileId: string | null
   ): Promise<Record<string, ClipEdits>> {
     const edits: Record<string, ClipEdits> = {}
     for (const [index] of clipsState.clips.entries()) {
@@ -278,7 +473,12 @@ export class StudioService {
         edits[id] = existing
         continue
       }
-      const created = this.defaultEdits(id, defaultPresetId)
+      const created = this.defaultEdits(
+        id,
+        defaultPresetId,
+        watermarkProfiles,
+        defaultWatermarkProfileId
+      )
       const validated = ClipEditsSchema.parse(created)
       await this.writeEdits(project.id, validated)
       edits[id] = validated
@@ -400,6 +600,15 @@ export class StudioService {
     )
     if (ready) {
       await this.deps.projects.setStepStatus(projectId, 'studio', 'done')
+    }
+  }
+
+  private async readExportManifest(project: Project): Promise<ExportRecord[]> {
+    const file = join(this.deps.settings.get().outputDir, slugifyName(project.name), 'exports.json')
+    try {
+      return ExportManifestSchema.parse(JSON.parse(await readFile(file, 'utf8'))).exports
+    } catch {
+      return []
     }
   }
 

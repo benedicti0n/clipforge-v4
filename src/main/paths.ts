@@ -14,6 +14,7 @@ export interface AppPaths {
   captionPresetsDir: string
   cacheDir: string
   remotionBundleDir: string
+  watermarkProfilesFile: string
   settingsFile: string
   secretsFile: string
 }
@@ -47,6 +48,7 @@ export function buildAppPaths({ homeDir, appDataDir }: PathInputs): AppPaths {
     captionPresetsDir: join(userDataDir, 'caption-presets'),
     cacheDir: join(userDataDir, 'cache'),
     remotionBundleDir: join(userDataDir, 'remotion-bundle'),
+    watermarkProfilesFile: join(userDataDir, 'watermark-profiles.json'),
     settingsFile: join(userDataDir, 'settings.json'),
     secretsFile: join(userDataDir, 'secrets.bin')
   }

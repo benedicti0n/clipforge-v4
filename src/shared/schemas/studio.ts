@@ -98,6 +98,108 @@ export const CutsFileSchema = z.object({
 
 export type CutsFile = z.infer<typeof CutsFileSchema>
 
+export const WATERMARK_POSITIONS = [
+  'top-left',
+  'top-center',
+  'top-right',
+  'middle-left',
+  'center',
+  'middle-right',
+  'bottom-left',
+  'bottom-center',
+  'bottom-right'
+] as const
+export const WatermarkPositionSchema = z.enum(WATERMARK_POSITIONS)
+export type WatermarkPosition = z.infer<typeof WatermarkPositionSchema>
+
+export const WatermarkConfigSchema = z.object({
+  type: z.enum(['none', 'image', 'text']),
+  imagePath: z.string().nullable(),
+  text: z.string(),
+  fontFamily: z.string(),
+  fontWeight: z.number().int().min(100).max(900),
+  color: z.string(),
+  strokeColor: z.string(),
+  strokeWidth: z.number().min(0).max(20),
+  shadow: CaptionShadowSchema.nullable(),
+  position: WatermarkPositionSchema,
+  marginPercent: z.number().min(0).max(20),
+  sizePercent: z.number().min(1).max(100),
+  opacity: z.number().min(0).max(1)
+})
+
+export type WatermarkConfig = z.infer<typeof WatermarkConfigSchema>
+
+export const WatermarkProfileSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(80),
+  config: WatermarkConfigSchema
+})
+
+export type WatermarkProfile = z.infer<typeof WatermarkProfileSchema>
+
+export const WatermarkProfilesFileSchema = z.object({
+  profiles: z.array(WatermarkProfileSchema),
+  updatedAt: z.string()
+})
+
+export const ASPECTS = ['source', '16:9', '9:16', '1:1', '4:5'] as const
+export const AspectSchema = z.enum(ASPECTS)
+export type Aspect = z.infer<typeof AspectSchema>
+
+export const FRAMINGS = ['crop-center', 'fit-blur', 'fit-black'] as const
+export const FramingSchema = z.enum(FRAMINGS)
+export type Framing = z.infer<typeof FramingSchema>
+
+export const FormatConfigSchema = z.object({
+  aspect: AspectSchema,
+  framing: FramingSchema,
+  panX: z.number().min(0).max(100),
+  panY: z.number().min(0).max(100),
+  matchSource: z.boolean()
+})
+
+export type FormatConfig = z.infer<typeof FormatConfigSchema>
+
+export const DEFAULT_FORMAT: FormatConfig = {
+  aspect: 'source',
+  framing: 'crop-center',
+  panX: 50,
+  panY: 50,
+  matchSource: false
+}
+
+export const ExportRecordSchema = z.object({
+  clipId: z.string(),
+  file: z.string(),
+  sizeBytes: z.number().int().nonnegative(),
+  durationMs: z.number().int().nonnegative(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  aspect: AspectSchema,
+  framing: FramingSchema,
+  presetId: z.string(),
+  watermarkProfileId: z.string().nullable(),
+  watermarkName: z.string().nullable(),
+  encoder: z.string(),
+  renderMs: z.number().int().nonnegative(),
+  createdAt: z.string(),
+  hash: z.string()
+})
+
+export type ExportRecord = z.infer<typeof ExportRecordSchema>
+
+export const ExportManifestSchema = z.object({
+  exports: z.array(ExportRecordSchema)
+})
+
+export const ExportStartResultSchema = z.object({
+  jobId: z.string(),
+  clipId: z.string()
+})
+
+export type ExportStartResult = z.infer<typeof ExportStartResultSchema>
+
 export const ClipTrimSchema = z.object({
   startMs: z.number().int().nonnegative(),
   endMs: z.number().int().nonnegative()
@@ -109,6 +211,10 @@ export const ClipEditsSchema = z.object({
   styleOverrides: CaptionStylePatchSchema,
   textOverrides: z.record(z.string(), z.string()),
   trim: ClipTrimSchema.nullable(),
+  format: FormatConfigSchema.default(DEFAULT_FORMAT),
+  watermark: WatermarkConfigSchema.nullable().default(null),
+  watermarkProfileId: z.string().nullable().default(null),
+  watermarkEnabled: z.boolean().default(true),
   updatedAt: z.string()
 })
 
@@ -119,7 +225,11 @@ export const ClipEditsPatchSchema = z.object({
   presetId: z.string().min(1).optional(),
   styleOverrides: CaptionStylePatchSchema.optional(),
   textOverrides: z.record(z.string(), z.string()).optional(),
-  trim: ClipTrimSchema.nullable().optional()
+  trim: ClipTrimSchema.nullable().optional(),
+  format: FormatConfigSchema.optional(),
+  watermark: WatermarkConfigSchema.nullable().optional(),
+  watermarkProfileId: z.string().nullable().optional(),
+  watermarkEnabled: z.boolean().optional()
 })
 
 export type ClipEditsPatch = z.infer<typeof ClipEditsPatchSchema>
@@ -146,7 +256,9 @@ export const StudioClipSchema = z.object({
   cut: CutInfoSchema.nullable(),
   cutState: ClipCutStateSchema,
   cutError: z.string().nullable(),
-  thumbnailPath: z.string().nullable()
+  thumbnailPath: z.string().nullable(),
+  exportRecord: ExportRecordSchema.nullable(),
+  exportStale: z.boolean()
 })
 
 export type StudioClip = z.infer<typeof StudioClipSchema>
@@ -156,7 +268,10 @@ export const StudioStateSchema = z.object({
   edits: z.record(z.string(), ClipEditsSchema),
   presets: z.array(CaptionPresetSchema),
   defaultPresetId: z.string(),
-  paddingSec: z.number().nonnegative()
+  paddingSec: z.number().nonnegative(),
+  watermarkProfiles: z.array(WatermarkProfileSchema),
+  defaultWatermarkProfileId: z.string().nullable(),
+  exports: z.array(ExportRecordSchema)
 })
 
 export type StudioState = z.infer<typeof StudioStateSchema>
@@ -174,15 +289,16 @@ export const ClipCompositionPropsSchema = z.object({
   fps: z.number().positive(),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
+  sourceWidth: z.number().int().positive(),
+  sourceHeight: z.number().int().positive(),
   cutStartMs: z.number().int().nonnegative(),
   clipStartMs: z.number().int().nonnegative(),
   clipEndMs: z.number().int().nonnegative(),
   words: z.array(WordSchema),
   caption: CaptionStyleSchema,
   captionOverrides: CaptionOverridesSchema,
-  watermark: z.null(),
-  aspect: z.literal('source'),
-  framing: z.literal('crop-center')
+  watermark: WatermarkConfigSchema.nullable(),
+  format: FormatConfigSchema
 })
 
 export type ClipCompositionProps = z.infer<typeof ClipCompositionPropsSchema>

@@ -136,7 +136,17 @@ const api: ClipForgeApi = {
       invoke(IPC.studioSaveEdits, { projectId, clipId, patch }),
     savePreset: (preset) => invoke(IPC.studioSavePreset, { preset }),
     deletePreset: (id) => invoke(IPC.studioDeletePreset, { id }),
-    setDefaultPreset: (id) => invoke(IPC.studioSetDefaultPreset, { id })
+    setDefaultPreset: (id) => invoke(IPC.studioSetDefaultPreset, { id }),
+    saveWatermark: (profile) => invoke(IPC.studioWatermarkSave, { profile }),
+    deleteWatermark: (id) => invoke(IPC.studioWatermarkDelete, { id }),
+    setDefaultWatermark: (id) => invoke(IPC.studioWatermarkDefault, { id }),
+    importWatermark: (path) => invoke(IPC.studioWatermarkImport, { path }),
+    exportClip: (projectId, clipId) => invoke(IPC.studioExportClip, { projectId, clipId }),
+    exportAll: (projectId) => invoke(IPC.studioExportAll, { projectId }),
+    outputFolder: (projectId) => invoke(IPC.studioOutputFolder, { projectId }),
+    openExport: (projectId, clipId, reveal) =>
+      invoke(IPC.studioOpenExport, { projectId, clipId, reveal }),
+    openOutput: (projectId) => invoke(IPC.studioOpenOutput, { projectId })
   },
   openrouter: {
     models: (force) => invoke(IPC.openrouterModels, { force }),

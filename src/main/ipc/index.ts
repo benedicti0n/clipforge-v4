@@ -32,6 +32,8 @@ import type { ClipsService } from '../services/clips'
 import type { OpenRouterClient } from '../services/openrouter'
 import type { PromptStore } from '../services/prompt-store'
 import type { StudioService } from '../services/studio'
+import type { WatermarkStore } from '../services/watermark'
+import type { ExportService } from '../services/export'
 
 export interface IpcServices {
   paths: AppPaths
@@ -47,6 +49,8 @@ export interface IpcServices {
   openrouter: OpenRouterClient
   prompts: PromptStore
   studio: StudioService
+  watermarks: WatermarkStore
+  exporter: ExportService
   isDev: boolean
 }
 
@@ -78,6 +82,8 @@ export function registerIpcHandlers(services: IpcServices): void {
     openrouter,
     prompts,
     studio,
+    watermarks,
+    exporter,
     paths,
     isDev
   } = services
@@ -222,6 +228,20 @@ export function registerIpcHandlers(services: IpcServices): void {
     'studio:savePreset': async (input) => studio.savePreset(input.preset),
     'studio:deletePreset': async (input) => studio.deletePreset(input.id),
     'studio:setDefaultPreset': async (input) => studio.setDefaultPreset(input.id),
+    'studio:watermarkSave': async (input) => watermarks.saveProfile(input.profile),
+    'studio:watermarkDelete': async (input) => watermarks.deleteProfile(input.id),
+    'studio:watermarkDefault': async (input) => watermarks.setDefault(input.id),
+    'studio:watermarkImport': async (input) => ({
+      path: await watermarks.importImage(input.path)
+    }),
+    'studio:exportClip': async (input) => exporter.start(input.projectId, input.clipId),
+    'studio:exportAll': async (input) => exporter.startAll(input.projectId),
+    'studio:outputFolder': async (input) => ({
+      path: await exporter.outputFolderFor(input.projectId)
+    }),
+    'studio:openExport': async (input) =>
+      exporter.openExport(input.projectId, input.clipId, input.reveal),
+    'studio:openOutput': async (input) => exporter.openOutputFolder(input.projectId),
     'openrouter:models': async (input) => openrouter.getModels(input.force ?? false),
     'openrouter:testKey': async () => {
       const active = await secrets.getActive()

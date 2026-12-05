@@ -27,7 +27,10 @@ import type {
   ClipEdits,
   ClipEditsPatch,
   StudioCutResult,
-  StudioState
+  StudioState,
+  WatermarkConfig,
+  WatermarkProfile,
+  ExportStartResult
 } from './ipc-contract'
 
 export interface PickFolderInput {
@@ -150,6 +153,23 @@ export interface ClipForgeApi {
     }): Result<CaptionPreset>
     deletePreset(id: string): Result<CaptionPreset[]>
     setDefaultPreset(id: string): Result<CaptionPreset[]>
+    saveWatermark(input: {
+      id?: string | null
+      name: string
+      config: WatermarkConfig
+    }): Result<WatermarkProfile>
+    deleteWatermark(id: string): Result<WatermarkProfile[]>
+    setDefaultWatermark(id: string | null): Result<WatermarkProfile[]>
+    importWatermark(path: string): Result<{ path: string }>
+    exportClip(projectId: string, clipId: string): Result<ExportStartResult>
+    exportAll(projectId: string): Result<ExportStartResult[]>
+    outputFolder(projectId: string): Result<{ path: string }>
+    openExport(
+      projectId: string,
+      clipId: string,
+      reveal?: boolean
+    ): Result<{ opened: boolean; path: string }>
+    openOutput(projectId: string): Result<{ opened: boolean; path: string }>
   }
   readonly openrouter: {
     models(force?: boolean): Result<OpenRouterModels>
