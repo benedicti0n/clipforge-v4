@@ -48,12 +48,21 @@ export const CaptionsUsageSchema = z.object({
   costUsd: z.number().nullable()
 })
 
+export const CaptionsRequestUsageSchema = z.object({
+  at: z.string(),
+  model: z.string(),
+  promptTokens: z.number().int().nullable(),
+  completionTokens: z.number().int().nullable(),
+  costUsd: z.number().nullable()
+})
+
 export const CaptionsRecordSchema = z.object({
   clipId: z.string(),
   current: CaptionsPlatformsSchema,
   options: CaptionsOptionsSchema,
   model: z.string(),
   usage: CaptionsUsageSchema,
+  requests: z.array(CaptionsRequestUsageSchema).default([]),
   costUsd: z.number().nullable(),
   warnings: z.array(z.string()),
   history: z.array(

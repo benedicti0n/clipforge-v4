@@ -105,6 +105,7 @@ export class CaptionsService {
       options: existing?.options ?? this.defaultOptions(),
       model: existing?.model ?? this.deps.settings.get().captionsModel ?? '',
       usage: existing?.usage ?? { promptTokens: null, completionTokens: null, costUsd: null },
+      requests: existing?.requests ?? [],
       costUsd: existing?.costUsd ?? null,
       warnings: existing?.warnings ?? [],
       history: existing
@@ -191,6 +192,13 @@ export class CaptionsService {
           }
         }
       : undefined
+    const requestLog: Array<{
+      at: string
+      model: string
+      promptTokens: number | null
+      completionTokens: number | null
+      costUsd: number | null
+    }> = []
     const first = await this.deps.openrouter.completeChat({
       key,
       model: model.id,
@@ -200,6 +208,13 @@ export class CaptionsService {
       responseFormat,
       provider: structured ? { require_parameters: true } : undefined,
       signal: context.signal
+    })
+    requestLog.push({
+      at: new Date().toISOString(),
+      model: model.id,
+      promptTokens: first.usage.promptTokens,
+      completionTokens: first.usage.completionTokens,
+      costUsd: first.usage.costUsd
     })
     context.reportProgress(0.6)
     let parsed = parseCaptionsObject(first.content)
@@ -225,6 +240,13 @@ export class CaptionsService {
         provider: structured ? { require_parameters: true } : undefined,
         signal: context.signal
       })
+      requestLog.push({
+        at: new Date().toISOString(),
+        model: model.id,
+        promptTokens: second.usage.promptTokens,
+        completionTokens: second.usage.completionTokens,
+        costUsd: second.usage.costUsd
+      })
       parsed = parseCaptionsObject(second.content)
     }
     parsed = applySafeFixes(parsed, options)
@@ -241,8 +263,14 @@ export class CaptionsService {
       current,
       options,
       model: model.id,
-      usage: first.usage,
-      costUsd: (existing?.costUsd ?? 0) + (first.usage.costUsd ?? 0),
+      usage: {
+        promptTokens: requestLog.reduce((sum, entry) => sum + (entry.promptTokens ?? 0), 0),
+        completionTokens: requestLog.reduce((sum, entry) => sum + (entry.completionTokens ?? 0), 0),
+        costUsd: requestLog.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0)
+      },
+      requests: [...(existing?.requests ?? []), ...requestLog],
+      costUsd:
+        (existing?.costUsd ?? 0) + requestLog.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0),
       warnings: violations,
       history: existing
         ? [...existing.history, { at: now, captions: existing.current, reason: 'generate' }]
