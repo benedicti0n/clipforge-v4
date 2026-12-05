@@ -47,6 +47,20 @@ function Counter({ value, limit }: { value: string; limit: number }) {
   )
 }
 
+function CopyButton({ text }: { text: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        void call(window.api.system.copyText(text)).then(() => toast.success('Copied'))
+      }
+      className="ml-1 inline-flex items-center gap-0.5 text-[8px] text-accent"
+    >
+      <Copy className="size-2.5" /> Copy
+    </button>
+  )
+}
+
 function fieldCls(): string {
   return 'w-full rounded-md border border-border/60 bg-background/40 px-2 py-1.5 text-[10px] outline-none'
 }
@@ -429,6 +443,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                       <>
                         <label className="block text-[9px] text-muted-foreground">
                           Title <Counter value={draft.youtube.title} limit={70} />
+                          <CopyButton text={draft.youtube.title} />
                           <textarea
                             value={draft.youtube.title}
                             onChange={(e) =>
@@ -443,6 +458,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                         </label>
                         <label className="block text-[9px] text-muted-foreground">
                           Description <Counter value={draft.youtube.description} limit={5000} />
+                          <CopyButton text={draft.youtube.description} />
                           <textarea
                             value={draft.youtube.description}
                             onChange={(e) =>
@@ -465,6 +481,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                             value={draft[key]!.caption}
                             limit={key === 'tiktok' ? 300 : 2200}
                           />
+                          <CopyButton text={draft[key]!.caption} />
                           <textarea
                             value={draft[key]!.caption}
                             onChange={(e) =>
@@ -479,6 +496,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                         </label>
                         <label className="block text-[9px] text-muted-foreground">
                           Hashtags
+                          <CopyButton text={draft[key]!.hashtags.join(' ')} />
                           <textarea
                             value={draft[key]!.hashtags.join(' ')}
                             onChange={(e) =>
@@ -499,6 +517,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                     {(key === 'linkedin' || key === 'x') && draft[key] && (
                       <label className="block text-[9px] text-muted-foreground">
                         Post <Counter value={draft[key]!.post} limit={key === 'x' ? 270 : 3000} />
+                        <CopyButton text={draft[key]!.post} />
                         <textarea
                           value={draft[key]!.post}
                           onChange={(e) =>
