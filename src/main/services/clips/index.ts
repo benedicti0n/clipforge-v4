@@ -21,18 +21,14 @@ import {
   type PromptFile
 } from '@shared/clips/schema'
 import { formatDurationHms } from '@shared/prompts/frontmatter'
-import {
-  contextWarning,
-  estimateCostUsd,
-  estimateTokens,
-  outputAllowance
-} from '@shared/clips/tokens'
+import { contextWarning, estimateCostUsd, estimateTokens } from '@shared/clips/tokens'
 import {
   parseAndValidateClips,
   validateClipItems,
   type ClipValidationContext
 } from '@shared/clips/validate'
 import { ClipParseError } from '@shared/clips/parse'
+import { budgetMessage, overBudget } from '@shared/openrouter/budget'
 import type { Project } from '@shared/schemas/project'
 import type { ProjectStore } from '../../stores/project-store'
 import type { SettingsStore } from '../../stores/settings-store'
@@ -59,6 +55,7 @@ export interface StartClipsInput {
   promptId: string
   bucket: PromptBucket
   maxClips: number
+  allowOverBudget?: boolean
 }
 
 interface PreparedRequest {
@@ -74,6 +71,8 @@ interface PreparedRequest {
   estimatedInputTokens: number
   estimatedCostUsd: number | null
   estimatedOutputTokens: number
+  maxTokens: number
+  allowOverBudget: boolean
   bucket: PromptBucket
   maxClips: number
   continuation?: { previous: ClipsRun }
@@ -165,6 +164,11 @@ export class ClipsService extends EventEmitter {
 
   async start(input: StartClipsInput): Promise<{ jobId: string; runId: string }> {
     const prepared = await this.prepare(input, true)
+    const limit = this.deps.settings.get().maxCostPerRequestUsd ?? 0.05
+    if (!input.allowOverBudget && overBudget(prepared.estimatedCostUsd, limit)) {
+      throw new AppError('BUDGET_EXCEEDED', budgetMessage(prepared.estimatedCostUsd!, limit))
+    }
+    prepared.allowOverBudget = input.allowOverBudget === true
     await this.deps.settings.update({ openrouterModel: input.model })
     const jobId = this.deps.jobs.start('clips.llm', (context) =>
       this.runPrepared(prepared, input.model, context)
@@ -359,6 +363,9 @@ export class ClipsService extends EventEmitter {
         promptVersion: 1,
         bucket,
         maxClips: validated.clips.length,
+        maxTokens: 16_000,
+        reasoningEffort: null,
+        provider: null,
         requestChars: raw.length,
         estimatedInputTokens: 0,
         estimatedCostUsd: null,
@@ -466,10 +473,12 @@ export class ClipsService extends EventEmitter {
     requestChars: number
     bucket: PromptBucket
     maxClips: number
+    allowOverBudget?: boolean
     continuation?: { previous: ClipsRun }
   }): PreparedRequest {
+    const maxTokens = this.deps.settings.get().clipsMaxTokens ?? 16_000
     const estimatedInputTokens = estimateTokens(input.requestChars)
-    const estimatedOutputTokens = outputAllowance(input.model)
+    const estimatedOutputTokens = maxTokens
     const estimatedCostUsd = estimateCostUsd({
       inputTokens: estimatedInputTokens,
       outputTokens: estimatedOutputTokens,
@@ -480,7 +489,9 @@ export class ClipsService extends EventEmitter {
       ...input,
       estimatedInputTokens,
       estimatedOutputTokens,
-      estimatedCostUsd
+      estimatedCostUsd,
+      maxTokens,
+      allowOverBudget: input.allowOverBudget ?? false
     }
   }
 
@@ -491,6 +502,10 @@ export class ClipsService extends EventEmitter {
   ): Promise<void> {
     const key = await this.deps.secrets.getActive()
     if (!key) throw new AppError('NO_API_KEY', 'Add an OpenRouter API key first')
+    const limit = this.deps.settings.get().maxCostPerRequestUsd ?? 0.05
+    if (!prepared.allowOverBudget && overBudget(prepared.estimatedCostUsd, limit)) {
+      throw new AppError('BUDGET_EXCEEDED', budgetMessage(prepared.estimatedCostUsd!, limit))
+    }
     context.log(
       `Sending ${prepared.requestChars.toLocaleString()} chars (~${prepared.estimatedInputTokens.toLocaleString()} tokens) to ${prepared.model.name}…`
     )
@@ -506,7 +521,7 @@ export class ClipsService extends EventEmitter {
         key: key.value,
         model: modelId,
         messages: prepared.messages,
-        maxTokens: prepared.model.maxCompletionTokens ?? 32_000,
+        maxTokens: prepared.maxTokens,
         signal: context.signal,
         onEvent: (event) => {
           if (event.kind === 'delta') {
@@ -576,6 +591,9 @@ export class ClipsService extends EventEmitter {
         promptVersion: prepared.prompt.version,
         bucket: prepared.bucket,
         maxClips: prepared.maxClips,
+        maxTokens: prepared.maxTokens,
+        reasoningEffort: null,
+        provider: null,
         requestChars: prepared.requestChars,
         estimatedInputTokens: prepared.estimatedInputTokens,
         estimatedCostUsd: prepared.estimatedCostUsd,
@@ -615,6 +633,9 @@ export class ClipsService extends EventEmitter {
         promptVersion: prepared.prompt.version,
         bucket: prepared.bucket,
         maxClips: prepared.maxClips,
+        maxTokens: prepared.maxTokens,
+        reasoningEffort: null,
+        provider: null,
         requestChars: prepared.requestChars,
         estimatedInputTokens: prepared.estimatedInputTokens,
         estimatedCostUsd: prepared.estimatedCostUsd,

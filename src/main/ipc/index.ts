@@ -251,14 +251,21 @@ export function registerIpcHandlers(services: IpcServices): void {
       exporter.openExport(input.projectId, input.clipId, input.reveal),
     'studio:openOutput': async (input) => exporter.openOutputFolder(input.projectId),
     'captions:state': async (input) => captions.getState(input.projectId),
-    'captions:generate': async (input) =>
-      captions.generate({
+    'captions:estimate': async (input) =>
+      captions.estimate({
         projectId: input.projectId,
         clipId: input.clipId,
         platform: input.platform
       }),
+    'captions:generate': async (input) =>
+      captions.generate({
+        projectId: input.projectId,
+        clipId: input.clipId,
+        platform: input.platform,
+        allowOverBudget: input.allowOverBudget
+      }),
     'captions:generateBatch': async (input) =>
-      captions.generateBatch(input.projectId, input.clipIds),
+      captions.generateBatch(input.projectId, input.clipIds, input.allowOverBudget),
     'captions:save': async (input) => captions.save(input.projectId, input.clipId, input.current),
     'captions:restore': async (input) =>
       captions.restore(input.projectId, input.clipId, input.index),

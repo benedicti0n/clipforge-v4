@@ -94,6 +94,17 @@ function pricePerMillion(value: string | number | undefined): number | null {
   return Number.isFinite(number) ? Number((number * 1_000_000).toFixed(6)) : null
 }
 
+/** Old caches predate supportedParameters and would hide reasoning support. */
+function isCurrentModelCache(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false
+  const cache = value as { schemaVersion?: unknown; models?: unknown }
+  if (cache.schemaVersion !== 2 || !Array.isArray(cache.models)) return false
+  return cache.models.every((model) => {
+    if (!model || typeof model !== 'object') return false
+    return Array.isArray((model as { supportedParameters?: unknown }).supportedParameters)
+  })
+}
+
 function retryAfterSeconds(response: Response): number {
   const header = response.headers.get('retry-after')
   if (!header) return 2
@@ -156,7 +167,7 @@ export class OpenRouterClient {
     if (!force) {
       try {
         const cached = await readJsonFile<unknown>(this.options.cacheFile)
-        if (cached) {
+        if (cached && isCurrentModelCache(cached)) {
           const parsed = OpenRouterModelsSchema.parse(cached)
           if (Date.now() - Date.parse(parsed.fetchedAt) < CACHE_TTL_MS) {
             return { ...parsed, fromCache: true }
@@ -199,10 +210,12 @@ export class OpenRouterClient {
         promptPricePerMillion: pricePerMillion(model.pricing?.prompt),
         completionPricePerMillion: pricePerMillion(model.pricing?.completion),
         supportsJsonMode:
-          parameters.includes('response_format') || parameters.includes('structured_outputs')
+          parameters.includes('response_format') || parameters.includes('structured_outputs'),
+        supportedParameters: parameters
       }
     })
     const result: OpenRouterModels = {
+      schemaVersion: 2,
       models: models.sort((a, b) => a.name.localeCompare(b.name)),
       fetchedAt: new Date().toISOString(),
       fromCache: false
@@ -251,8 +264,14 @@ export class OpenRouterClient {
     temperature?: number
     responseFormat?: unknown
     provider?: unknown
+    reasoning?: { effort: 'low' | 'medium' | 'high' }
     signal?: AbortSignal
-  }): Promise<{ content: string; reasoning: string; usage: StreamUsage }> {
+  }): Promise<{
+    content: string
+    reasoning: string
+    provider: string | null
+    usage: StreamUsage
+  }> {
     let response: Response
     try {
       response = await fetch(`${this.baseUrl}/chat/completions`, {
@@ -269,7 +288,8 @@ export class OpenRouterClient {
           max_tokens: input.maxTokens,
           temperature: input.temperature ?? 0.8,
           ...(input.responseFormat ? { response_format: input.responseFormat } : {}),
-          ...(input.provider ? { provider: input.provider } : {})
+          ...(input.provider ? { provider: input.provider } : {}),
+          ...(input.reasoning ? { reasoning: input.reasoning } : {})
         }),
         signal: input.signal ?? AbortSignal.timeout(120_000)
       })
@@ -282,6 +302,7 @@ export class OpenRouterClient {
     }
     if (!response.ok) throw mapHttpError(response.status, await response.text().catch(() => ''))
     const parsed = (await response.json()) as {
+      provider?: string | null
       choices?: Array<{
         message?: { content?: string | null; reasoning?: string | null }
       }>
@@ -291,6 +312,7 @@ export class OpenRouterClient {
     return {
       content: message?.content ?? '',
       reasoning: message?.reasoning ?? '',
+      provider: parsed.provider ?? null,
       usage: {
         promptTokens: parsed.usage?.prompt_tokens ?? null,
         completionTokens: parsed.usage?.completion_tokens ?? null,

@@ -1,9 +1,21 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { AppError } from '@shared/errors'
-import type { CaptionsOptions, CaptionsPlatforms, CaptionsRecord } from '@shared/captions/schema'
+import type {
+  CaptionsEstimate,
+  CaptionsOptions,
+  CaptionsPlatforms,
+  CaptionsRecord
+} from '@shared/captions/schema'
 import { CaptionsPlatformsSchema, CaptionsRecordSchema } from '@shared/captions/schema'
 import { applySafeFixes, captionsMarkdown, humanizerViolations } from '@shared/captions/humanizer'
+import {
+  budgetMessage,
+  estimateRequestCost,
+  overBudget,
+  resolveModelDefault
+} from '@shared/openrouter/budget'
+import type { OpenRouterModelInfo } from '@shared/clips/schema'
 import {
   captionsJsonSchema,
   fillCaptionsPrompt,
@@ -37,6 +49,17 @@ export interface CaptionsGenerateInput {
   projectId: string
   clipId: string
   platform?: keyof CaptionsPlatforms
+  allowOverBudget?: boolean
+}
+
+interface PreparedGeneration {
+  project: Awaited<ReturnType<ProjectStore['get']>>
+  clip: Awaited<ReturnType<StudioService['getState']>>['clips'][number]
+  existing: CaptionsRecord | null
+  options: CaptionsOptions
+  model: OpenRouterModelInfo
+  messages: Array<{ role: 'system' | 'user'; content: string }>
+  requestChars: number
 }
 
 export class CaptionsService {
@@ -62,17 +85,42 @@ export class CaptionsService {
   }
 
   async generate(input: CaptionsGenerateInput): Promise<{ jobId: string; clipId: string }> {
-    const state = await this.deps.studio.getState(input.projectId)
-    const clip = state.clips.find((entry) => entry.id === input.clipId)
-    if (!clip) throw new AppError('CLIP_NOT_FOUND', 'That clip was not found')
+    const prepared = await this.prepareGeneration(input)
+    this.assertBudget(prepared, input.allowOverBudget === true)
     const jobId = this.deps.jobs.start('captions.llm', (context) =>
       this.runGeneration(input, context)
     )
     return { jobId, clipId: input.clipId }
   }
 
-  async generateBatch(projectId: string, clipIds: string[]): Promise<{ jobId: string }> {
+  async estimate(input: CaptionsGenerateInput): Promise<CaptionsEstimate> {
+    const prepared = await this.prepareGeneration(input)
+    const settings = this.deps.settings.get()
+    const cost = estimateRequestCost({
+      requestChars: prepared.requestChars,
+      maxOutputTokens: settings.captionsMaxTokens ?? 4_000,
+      promptPricePerMillion: prepared.model.promptPricePerMillion,
+      completionPricePerMillion: prepared.model.completionPricePerMillion
+    })
+    return {
+      model: prepared.model.id,
+      inputTokens: cost.inputTokens,
+      outputTokens: cost.outputTokens,
+      estimatedCostUsd: cost.costUsd,
+      maxCostPerRequestUsd: settings.maxCostPerRequestUsd ?? 0.05
+    }
+  }
+
+  async generateBatch(
+    projectId: string,
+    clipIds: string[],
+    allowOverBudget = false
+  ): Promise<{ jobId: string }> {
     if (clipIds.length === 0) throw new AppError('NO_CLIPS', 'Select at least one clip')
+    for (const clipId of clipIds) {
+      const prepared = await this.prepareGeneration({ projectId, clipId })
+      this.assertBudget(prepared, allowOverBudget)
+    }
     const jobId = this.deps.jobs.start('captions.llm', async (context) => {
       const queue = [...clipIds]
       let completed = 0
@@ -80,7 +128,7 @@ export class CaptionsService {
         while (queue.length > 0) {
           const clipId = queue.shift()
           if (!clipId) return
-          await this.runGeneration({ projectId, clipId }, context)
+          await this.runGeneration({ projectId, clipId, allowOverBudget }, context)
           completed += 1
           context.reportProgress(completed / clipIds.length)
         }
@@ -104,6 +152,9 @@ export class CaptionsService {
       current: validated,
       options: existing?.options ?? this.defaultOptions(),
       model: existing?.model ?? this.deps.settings.get().captionsModel ?? '',
+      structuredOutput: existing?.structuredOutput ?? false,
+      reasoningEffort: existing?.reasoningEffort ?? null,
+      provider: existing?.provider ?? null,
       usage: existing?.usage ?? { promptTokens: null, completionTokens: null, costUsd: null },
       requests: existing?.requests ?? [],
       costUsd: existing?.costUsd ?? null,
@@ -140,6 +191,129 @@ export class CaptionsService {
   }
 
   private async runGeneration(input: CaptionsGenerateInput, context: JobContext): Promise<void> {
+    const prepared = await this.prepareGeneration(input)
+    const { clip, existing, options, model, messages } = prepared
+    const settings = this.deps.settings.get()
+    this.assertBudget(prepared, input.allowOverBudget === true)
+    const key = await this.activeKey()
+    context.log(`Generating captions for “${clip.clip.topic}” with ${model.name}…`)
+    context.reportProgress(0.15)
+    const structured = model.supportsJsonMode
+    const reasoningEffort = model.supportedParameters.includes('reasoning') ? 'low' : null
+    const responseFormat = structured
+      ? {
+          type: 'json_schema',
+          json_schema: {
+            name: 'captions',
+            strict: true,
+            schema: captionsJsonSchema(options.platforms)
+          }
+        }
+      : undefined
+    const requestLog: Array<{
+      at: string
+      model: string
+      provider: string | null
+      promptTokens: number | null
+      completionTokens: number | null
+      costUsd: number | null
+    }> = []
+    const first = await this.deps.openrouter.completeChat({
+      key,
+      model: model.id,
+      messages,
+      maxTokens: settings.captionsMaxTokens ?? 4_000,
+      temperature: 0.8,
+      responseFormat,
+      provider: structured ? { require_parameters: true } : undefined,
+      reasoning: reasoningEffort ? { effort: reasoningEffort } : undefined,
+      signal: context.signal
+    })
+    requestLog.push({
+      at: new Date().toISOString(),
+      model: model.id,
+      provider: first.provider,
+      promptTokens: first.usage.promptTokens,
+      completionTokens: first.usage.completionTokens,
+      costUsd: first.usage.costUsd
+    })
+    context.reportProgress(0.6)
+    let parsed = parseCaptionsObject(first.content)
+    let violations = humanizerViolations(parsed, options)
+    if (violations.length > 0) {
+      context.log(`Rewriting ${violations.length} humanizer violation(s)…`)
+      const second = await this.deps.openrouter.completeChat({
+        key,
+        model: model.id,
+        messages: [
+          ...messages,
+          { role: 'assistant', content: first.content },
+          {
+            role: 'user',
+            content: `Your captions violated these rules:\n${violations
+              .map((violation) => `- ${violation}`)
+              .join('\n')}\nReturn the corrected JSON only. Keep the same platforms.`
+          }
+        ],
+        maxTokens: settings.captionsMaxTokens ?? 4_000,
+        temperature: 0.8,
+        responseFormat,
+        provider: structured ? { require_parameters: true } : undefined,
+        reasoning: reasoningEffort ? { effort: reasoningEffort } : undefined,
+        signal: context.signal
+      })
+      requestLog.push({
+        at: new Date().toISOString(),
+        model: model.id,
+        provider: second.provider,
+        promptTokens: second.usage.promptTokens,
+        completionTokens: second.usage.completionTokens,
+        costUsd: second.usage.costUsd
+      })
+      parsed = parseCaptionsObject(second.content)
+    }
+    parsed = applySafeFixes(parsed, options)
+    violations = humanizerViolations(parsed, options)
+    const current = input.platform
+      ? {
+          ...(existing?.current ?? {}),
+          ...(parsed[input.platform] ? { [input.platform]: parsed[input.platform] } : {})
+        }
+      : parsed
+    const now = new Date().toISOString()
+    const record: CaptionsRecord = {
+      clipId: input.clipId,
+      current,
+      options,
+      model: model.id,
+      structuredOutput: structured,
+      reasoningEffort,
+      provider: requestLog.find((entry) => entry.provider)?.provider ?? null,
+      usage: {
+        promptTokens: requestLog.reduce((sum, entry) => sum + (entry.promptTokens ?? 0), 0),
+        completionTokens: requestLog.reduce((sum, entry) => sum + (entry.completionTokens ?? 0), 0),
+        costUsd: requestLog.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0)
+      },
+      requests: [...(existing?.requests ?? []), ...requestLog],
+      costUsd:
+        (existing?.costUsd ?? 0) + requestLog.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0),
+      warnings: violations,
+      history: existing
+        ? [...existing.history, { at: now, captions: existing.current, reason: 'generate' }]
+        : [],
+      updatedAt: now
+    }
+    const validated = CaptionsRecordSchema.parse(record)
+    await this.writeRecord(input.projectId, validated)
+    await this.writeMarkdown(input.projectId, input.clipId, validated)
+    await this.deps.projects.setStepStatus(input.projectId, 'captions', 'done')
+    context.reportProgress(1)
+    context.log(
+      `Captions ready for “${clip.clip.topic}”${violations.length ? ` with ${violations.length} warning(s)` : ''}.`
+    )
+  }
+
+  private async prepareGeneration(input: CaptionsGenerateInput): Promise<PreparedGeneration> {
     const project = await this.deps.projects.get(input.projectId)
     const studio = await this.deps.studio.getState(input.projectId)
     const clip = studio.clips.find((entry) => entry.id === input.clipId)
@@ -166,9 +340,11 @@ export class CaptionsService {
     if (options.language === 'auto') {
       options.language = project.transcription?.language ?? 'English'
     }
-    const key = await this.activeKey()
-    const modelId = settings.captionsModel ?? settings.openrouterModel
     const models = await this.deps.openrouter.getModels()
+    const modelId = resolveModelDefault(
+      settings.captionsModel ?? settings.openrouterModel,
+      models.models
+    )
     const model = models.models.find((entry) => entry.id === modelId) ?? models.models[0]
     if (!model) throw new AppError('MODEL_NOT_FOUND', 'No OpenRouter model is available')
     const template = await this.deps.prompts.readCaptionsPrompt()
@@ -179,112 +355,31 @@ export class CaptionsService {
       { role: 'system' as const, content: system },
       { role: 'user' as const, content: user }
     ]
-    context.log(`Generating captions for “${clip.clip.topic}” with ${model.name}…`)
-    context.reportProgress(0.15)
-    const structured = model.supportsJsonMode
-    const responseFormat = structured
-      ? {
-          type: 'json_schema',
-          json_schema: {
-            name: 'captions',
-            strict: true,
-            schema: captionsJsonSchema(options.platforms)
-          }
-        }
-      : undefined
-    const requestLog: Array<{
-      at: string
-      model: string
-      promptTokens: number | null
-      completionTokens: number | null
-      costUsd: number | null
-    }> = []
-    const first = await this.deps.openrouter.completeChat({
-      key,
-      model: model.id,
-      messages,
-      maxTokens: 4_000,
-      temperature: 0.8,
-      responseFormat,
-      provider: structured ? { require_parameters: true } : undefined,
-      signal: context.signal
-    })
-    requestLog.push({
-      at: new Date().toISOString(),
-      model: model.id,
-      promptTokens: first.usage.promptTokens,
-      completionTokens: first.usage.completionTokens,
-      costUsd: first.usage.costUsd
-    })
-    context.reportProgress(0.6)
-    let parsed = parseCaptionsObject(first.content)
-    let violations = humanizerViolations(parsed, options)
-    if (violations.length > 0) {
-      context.log(`Rewriting ${violations.length} humanizer violation(s)…`)
-      const second = await this.deps.openrouter.completeChat({
-        key,
-        model: model.id,
-        messages: [
-          ...messages,
-          { role: 'assistant', content: first.content },
-          {
-            role: 'user',
-            content: `Your captions violated these rules:\n${violations
-              .map((violation) => `- ${violation}`)
-              .join('\n')}\nReturn the corrected JSON only. Keep the same platforms.`
-          }
-        ],
-        maxTokens: 4_000,
-        temperature: 0.8,
-        responseFormat,
-        provider: structured ? { require_parameters: true } : undefined,
-        signal: context.signal
-      })
-      requestLog.push({
-        at: new Date().toISOString(),
-        model: model.id,
-        promptTokens: second.usage.promptTokens,
-        completionTokens: second.usage.completionTokens,
-        costUsd: second.usage.costUsd
-      })
-      parsed = parseCaptionsObject(second.content)
-    }
-    parsed = applySafeFixes(parsed, options)
-    violations = humanizerViolations(parsed, options)
-    const current = input.platform
-      ? {
-          ...(existing?.current ?? {}),
-          ...(parsed[input.platform] ? { [input.platform]: parsed[input.platform] } : {})
-        }
-      : parsed
-    const now = new Date().toISOString()
-    const record: CaptionsRecord = {
-      clipId: input.clipId,
-      current,
+    return {
+      project,
+      clip,
+      existing,
       options,
-      model: model.id,
-      usage: {
-        promptTokens: requestLog.reduce((sum, entry) => sum + (entry.promptTokens ?? 0), 0),
-        completionTokens: requestLog.reduce((sum, entry) => sum + (entry.completionTokens ?? 0), 0),
-        costUsd: requestLog.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0)
-      },
-      requests: [...(existing?.requests ?? []), ...requestLog],
-      costUsd:
-        (existing?.costUsd ?? 0) + requestLog.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0),
-      warnings: violations,
-      history: existing
-        ? [...existing.history, { at: now, captions: existing.current, reason: 'generate' }]
-        : [],
-      updatedAt: now
+      model,
+      messages,
+      requestChars: system.length + user.length
     }
-    const validated = CaptionsRecordSchema.parse(record)
-    await this.writeRecord(input.projectId, validated)
-    await this.writeMarkdown(input.projectId, input.clipId, validated)
-    await this.deps.projects.setStepStatus(input.projectId, 'captions', 'done')
-    context.reportProgress(1)
-    context.log(
-      `Captions ready for “${clip.clip.topic}”${violations.length ? ` with ${violations.length} warning(s)` : ''}.`
-    )
+  }
+
+  private assertBudget(prepared: PreparedGeneration, allowOverBudget: boolean): void {
+    const settings = this.deps.settings.get()
+    const estimate = estimateRequestCost({
+      requestChars: prepared.requestChars,
+      maxOutputTokens: settings.captionsMaxTokens ?? 4_000,
+      promptPricePerMillion: prepared.model.promptPricePerMillion,
+      completionPricePerMillion: prepared.model.completionPricePerMillion
+    })
+    if (!allowOverBudget && overBudget(estimate.costUsd, settings.maxCostPerRequestUsd ?? 0.05)) {
+      throw new AppError(
+        'BUDGET_EXCEEDED',
+        budgetMessage(estimate.costUsd!, settings.maxCostPerRequestUsd ?? 0.05)
+      )
+    }
   }
 
   private userMessage(

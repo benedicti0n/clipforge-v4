@@ -51,6 +51,7 @@ export const CaptionsUsageSchema = z.object({
 export const CaptionsRequestUsageSchema = z.object({
   at: z.string(),
   model: z.string(),
+  provider: z.string().nullable().default(null),
   promptTokens: z.number().int().nullable(),
   completionTokens: z.number().int().nullable(),
   costUsd: z.number().nullable()
@@ -61,6 +62,9 @@ export const CaptionsRecordSchema = z.object({
   current: CaptionsPlatformsSchema,
   options: CaptionsOptionsSchema,
   model: z.string(),
+  structuredOutput: z.boolean().default(false),
+  reasoningEffort: z.enum(['low', 'medium', 'high']).nullable().default(null),
+  provider: z.string().nullable().default(null),
   usage: CaptionsUsageSchema,
   requests: z.array(CaptionsRequestUsageSchema).default([]),
   costUsd: z.number().nullable(),
@@ -93,3 +97,12 @@ export const CaptionsGenerateResultSchema = z.object({
   jobId: z.string(),
   clipId: z.string()
 })
+
+export const CaptionsEstimateSchema = z.object({
+  model: z.string(),
+  inputTokens: z.number().int(),
+  outputTokens: z.number().int(),
+  estimatedCostUsd: z.number().nullable(),
+  maxCostPerRequestUsd: z.number()
+})
+export type CaptionsEstimate = z.infer<typeof CaptionsEstimateSchema>

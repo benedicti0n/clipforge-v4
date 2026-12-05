@@ -34,6 +34,7 @@ import type {
   CaptionsState,
   CaptionsRecord,
   CaptionsPlatforms,
+  CaptionsEstimate,
   CaptionPlatform
 } from './ipc-contract'
 
@@ -123,6 +124,7 @@ export interface ClipForgeApi {
       promptId: string
       bucket: PromptBucket
       maxClips: number
+      allowOverBudget?: boolean
     }): Result<{ jobId: string; runId: string }>
     continueRun(projectId: string, runId: string): Result<{ jobId: string; runId: string }>
     fixup(projectId: string, runId: string): Result<{ jobId: string; runId: string }>
@@ -196,15 +198,25 @@ export interface ClipForgeApi {
   }
   readonly captions: {
     state(projectId: string): Result<CaptionsState>
-    generate(
+    estimate(
       projectId: string,
       clipId: string,
       platform?: CaptionPlatform
+    ): Result<CaptionsEstimate>
+    generate(
+      projectId: string,
+      clipId: string,
+      platform?: CaptionPlatform,
+      allowOverBudget?: boolean
     ): Result<{
       jobId: string
       clipId: string
     }>
-    generateBatch(projectId: string, clipIds: string[]): Result<{ jobId: string }>
+    generateBatch(
+      projectId: string,
+      clipIds: string[],
+      allowOverBudget?: boolean
+    ): Result<{ jobId: string }>
     save(projectId: string, clipId: string, current: CaptionsPlatforms): Result<CaptionsRecord>
     restore(projectId: string, clipId: string, index: number): Result<CaptionsRecord>
   }

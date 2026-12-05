@@ -49,17 +49,17 @@ The app opens at 1440×960. Data lives in `~/Library/Application Support/ClipFor
 
 ## Scripts
 
-| Script              | What it does                                                        |
-| ------------------- | ------------------------------------------------------------------- |
-| `npm run dev`       | electron-vite dev server + Electron app                             |
-| `npm run build`     | typecheck, then build main, preload and renderer                    |
-| `npm run typecheck` | TypeScript strict checks for main/preload/tests and renderer/shared |
-| `npm run lint`      | ESLint (typescript-eslint + react-hooks)                            |
-| `npm test`          | Vitest unit/integration tests                                       |
-| `npm run format`    | Prettier write                                                      |
-| `npm run preflight` | Verify Node 22 + arm64 before running the app                       |
-| `npm run bundle:remotion` | Build the Remotion composition bundle for packaging          |
-| `npm run dist:mac`  | Build an unsigned arm64 DMG + ZIP with electron-builder             |
+| Script                    | What it does                                                        |
+| ------------------------- | ------------------------------------------------------------------- |
+| `npm run dev`             | electron-vite dev server + Electron app                             |
+| `npm run build`           | typecheck, then build main, preload and renderer                    |
+| `npm run typecheck`       | TypeScript strict checks for main/preload/tests and renderer/shared |
+| `npm run lint`            | ESLint (typescript-eslint + react-hooks)                            |
+| `npm test`                | Vitest unit/integration tests                                       |
+| `npm run format`          | Prettier write                                                      |
+| `npm run preflight`       | Verify Node 22 + arm64 before running the app                       |
+| `npm run bundle:remotion` | Build the Remotion composition bundle for packaging                 |
+| `npm run dist:mac`        | Build an unsigned arm64 DMG + ZIP with electron-builder             |
 
 ## Docs
 
@@ -76,7 +76,6 @@ Electron and Node are installed as arm64. Source uploads use APFS clones when po
 posters are captured with VideoToolbox hardware decode. Whisper.cpp is built with Metal and ffprobe/posters stay
 local; later phases use ffmpeg VideoToolbox cuts and a Remotion render worker tuned for the M1. See
 `docs/reports/` for exact versions, timings and verification numbers.
-
 
 ## Install the unsigned prototype
 

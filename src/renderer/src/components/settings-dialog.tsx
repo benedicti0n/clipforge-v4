@@ -108,6 +108,10 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
       keepAudio: form.keepAudio,
       renderConcurrency: Math.max(1, Math.min(8, Number(form.renderConcurrency) || 6)),
       exportQuality: form.exportQuality,
+      maxCostPerRequestUsd: Math.max(0, Number(form.maxCostPerRequestUsd) || 0.05),
+      maxPromptPricePerM: Math.max(0, Number(form.maxPromptPricePerM) || 0.6),
+      clipsMaxTokens: Math.max(256, Math.min(200_000, Number(form.clipsMaxTokens) || 16_000)),
+      captionsMaxTokens: Math.max(256, Math.min(100_000, Number(form.captionsMaxTokens) || 4_000)),
       theme: form.theme
     })
     setSaving(false)
@@ -248,6 +252,102 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
               <p className="text-[10px] leading-relaxed text-muted-foreground">
                 Remotion tabs rendered in parallel. 6 was fastest on this M1.
               </p>
+            </div>
+          </section>
+
+          <section className="space-y-2">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              AI budget
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium">Max cost per request</label>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    value={form.maxCostPerRequestUsd}
+                    onChange={(event) =>
+                      setForm((current) =>
+                        current
+                          ? { ...current, maxCostPerRequestUsd: Number(event.target.value) }
+                          : current
+                      )
+                    }
+                    className="h-9 pr-8"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                    $
+                  </span>
+                </div>
+                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  Requests estimated above this are blocked unless you press Allow once.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium">Max prompt price</label>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    value={form.maxPromptPricePerM}
+                    onChange={(event) =>
+                      setForm((current) =>
+                        current
+                          ? { ...current, maxPromptPricePerM: Number(event.target.value) }
+                          : current
+                      )
+                    }
+                    className="h-9 pr-14"
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                    $/M
+                  </span>
+                </div>
+                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  The model picker hides pricier models by default.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium">Clips max tokens</label>
+                <Input
+                  type="number"
+                  min={256}
+                  max={200_000}
+                  value={form.clipsMaxTokens}
+                  onChange={(event) =>
+                    setForm((current) =>
+                      current ? { ...current, clipsMaxTokens: Number(event.target.value) } : current
+                    )
+                  }
+                  className="h-9"
+                />
+                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  Output cap for Clips JSON (default 16,000).
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-medium">Captions max tokens</label>
+                <Input
+                  type="number"
+                  min={256}
+                  max={100_000}
+                  value={form.captionsMaxTokens}
+                  onChange={(event) =>
+                    setForm((current) =>
+                      current
+                        ? { ...current, captionsMaxTokens: Number(event.target.value) }
+                        : current
+                    )
+                  }
+                  className="h-9"
+                />
+                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  Output cap per captions request (default 4,000).
+                </p>
+              </div>
             </div>
           </section>
 

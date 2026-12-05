@@ -92,6 +92,9 @@ export type ClipsRunSummary = z.infer<typeof ClipsRunSummarySchema>
 export const ClipsRunSchema = ClipsRunSummarySchema.extend({
   projectId: z.string(),
   maxClips: z.number().int(),
+  maxTokens: z.number().int().default(16_000),
+  reasoningEffort: z.enum(['low', 'medium', 'high']).nullable().default(null),
+  provider: z.string().nullable().default(null),
   requestChars: z.number().int(),
   estimatedInputTokens: z.number().int(),
   estimatedCostUsd: z.number().nullable(),
@@ -162,12 +165,14 @@ export const OpenRouterModelInfoSchema = z.object({
   maxCompletionTokens: z.number().int().nullable(),
   promptPricePerMillion: z.number().nullable(),
   completionPricePerMillion: z.number().nullable(),
-  supportsJsonMode: z.boolean()
+  supportsJsonMode: z.boolean(),
+  supportedParameters: z.array(z.string()).default([])
 })
 
 export type OpenRouterModelInfo = z.infer<typeof OpenRouterModelInfoSchema>
 
 export const OpenRouterModelsSchema = z.object({
+  schemaVersion: z.literal(2).default(2),
   models: z.array(OpenRouterModelInfoSchema),
   fetchedAt: z.string(),
   fromCache: z.boolean()

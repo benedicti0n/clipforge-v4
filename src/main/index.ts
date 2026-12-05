@@ -14,6 +14,7 @@ import { CaptionsService } from './services/captions'
 import { recoverProjects } from './recovery'
 import { runtimeResources } from './resources'
 import { AppLogger } from './logger'
+import { applyImmediateModelDefaults, reconcileModelDefaults } from './model-defaults'
 import { WatermarkStore } from './services/watermark'
 import { findPromptsDir, PromptStore } from './services/prompt-store'
 import { OpenRouterClient } from './services/openrouter'
@@ -47,6 +48,7 @@ async function bootstrap(): Promise<void> {
     outputDir: paths.outputDir
   })
   await settings.init()
+  await applyImmediateModelDefaults(settings)
 
   const secrets = new SecretStore(paths.secretsFile, safeStorageEncryptor)
   await secrets.init()
@@ -109,6 +111,9 @@ async function bootstrap(): Promise<void> {
   })
   const logger = new AppLogger(paths.logsDir)
   await logger.init()
+  void reconcileModelDefaults(settings, openrouter).catch((error) => {
+    logger.log(`model defaults: ${error instanceof Error ? error.message : String(error)}`)
+  })
   process.on('uncaughtException', (error) =>
     logger.log(`uncaughtException: ${error.stack ?? error.message}`)
   )

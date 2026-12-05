@@ -19,6 +19,12 @@ import { STEP_NUMBERS, type StepStatus } from '@shared/project-steps'
 import type { OpenRouterModelInfo, Project, PromptBucket, PromptFile } from '@shared/ipc-contract'
 import { BUCKET_DEFAULT_MAX_CLIPS, BUCKET_LABELS, PromptBucketSchema } from '@shared/clips/schema'
 import { estimateTokens } from '@shared/clips/tokens'
+import {
+  budgetMessage,
+  filterModelsByBudget,
+  sortModels,
+  type ModelSort
+} from '@shared/openrouter/budget'
 import { call } from '@renderer/lib/api'
 import { errorMessage } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
@@ -212,6 +218,7 @@ export function ModelPicker({
   modelId,
   loading,
   favorites,
+  maxPromptPricePerM,
   onSelect,
   onFavorite,
   onRefresh
@@ -220,37 +227,35 @@ export function ModelPicker({
   modelId: string | null
   loading: boolean
   favorites: string[]
+  maxPromptPricePerM?: number
   onSelect: (model: OpenRouterModelInfo) => void
   onFavorite: (id: string) => void
   onRefresh: () => void
 }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const [sort, setSort] = useState<'name' | 'price' | 'context'>('name')
+  const [sort, setSort] = useState<ModelSort>('name')
+  const [budgetOnly, setBudgetOnly] = useState(true)
+  const limit = maxPromptPricePerM ?? 0.6
   const selected = models.find((model) => model.id === modelId) ?? null
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase()
-    return models
-      .filter(
+    const withinBudget = filterModelsByBudget(models, {
+      maxPromptPricePerM: limit,
+      favorites,
+      currentModelId: modelId,
+      budgetOnly
+    })
+    return sortModels(
+      withinBudget.filter(
         (model) =>
           !needle ||
           model.name.toLowerCase().includes(needle) ||
           model.id.toLowerCase().includes(needle)
-      )
-      .sort((a, b) => {
-        const aFav = favorites.includes(a.id) ? -1 : 0
-        const bFav = favorites.includes(b.id) ? -1 : 0
-        if (aFav !== bFav) return aFav - bFav
-        if (sort === 'price') {
-          return (
-            (a.promptPricePerMillion ?? Number.POSITIVE_INFINITY) -
-            (b.promptPricePerMillion ?? Number.POSITIVE_INFINITY)
-          )
-        }
-        if (sort === 'context') return b.contextLength - a.contextLength
-        return a.name.localeCompare(b.name)
-      })
-  }, [models, search, sort, favorites])
+      ),
+      { sort, favorites }
+    )
+  }, [models, search, sort, favorites, limit, modelId, budgetOnly])
 
   return (
     <div className="relative">
@@ -281,11 +286,11 @@ export function ModelPicker({
               </div>
               <select
                 value={sort}
-                onChange={(event) => setSort(event.target.value as typeof sort)}
+                onChange={(event) => setSort(event.target.value as ModelSort)}
                 className="h-7 rounded-md border border-border/60 bg-background/40 px-1 text-[9px]"
               >
                 <option value="name">Name</option>
-                <option value="price">Price</option>
+                <option value="cheapest">Cheapest first</option>
                 <option value="context">Context</option>
               </select>
               <Button
@@ -298,10 +303,20 @@ export function ModelPicker({
                 <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
               </Button>
             </div>
-            <div className="mt-2 max-h-[280px] overflow-auto">
+            <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 px-1 text-[9px] text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={budgetOnly}
+                onChange={(event) => setBudgetOnly(event.target.checked)}
+                className="size-3 accent-[var(--primary)]"
+              />
+              Budget models only · prompt ≤ ${limit.toFixed(2)}/M (favorites and current always
+              shown)
+            </label>
+            <div className="mt-1 max-h-[280px] overflow-auto">
               {filtered.length === 0 ? (
                 <div className="px-2 py-4 text-center text-[10px] text-muted-foreground">
-                  No models match.
+                  No models match. Turn off “Budget models only” to see the full list.
                 </div>
               ) : (
                 filtered.map((model) => (
@@ -400,6 +415,10 @@ export function ClipsStep({ project }: ClipsStepProps) {
   const [addKeyOpen, setAddKeyOpen] = useState(false)
   const [promptEditor, setPromptEditor] = useState<PromptFile | null>(null)
   const [promptLoading, setPromptLoading] = useState(false)
+  const [budgetBlocked, setBudgetBlocked] = useState<{
+    costUsd: number
+    limitUsd: number
+  } | null>(null)
   const importPromptRef = useRef<HTMLInputElement>(null)
 
   const activeSecret = secrets.find((secret) => secret.active)
@@ -467,7 +486,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
     }
   }
 
-  const send = async (): Promise<void> => {
+  const send = async (allowOverBudget = false): Promise<void> => {
     if (!selectedModel || !selectedPrompt) {
       toast.error('Choose a model and prompt first')
       return
@@ -476,12 +495,24 @@ export function ClipsStep({ project }: ClipsStepProps) {
       toast.error('Add an OpenRouter API key first')
       return
     }
+    const limit = settings?.maxCostPerRequestUsd ?? 0.05
+    if (
+      !allowOverBudget &&
+      clipsEstimate?.estimatedCostUsd !== null &&
+      clipsEstimate?.estimatedCostUsd !== undefined &&
+      clipsEstimate.estimatedCostUsd > limit
+    ) {
+      setBudgetBlocked({ costUsd: clipsEstimate.estimatedCostUsd, limitUsd: limit })
+      return
+    }
+    setBudgetBlocked(null)
     const started = await startClipsRun({
       projectId: project.id,
       model: selectedModel.id,
       promptId: selectedPrompt.id,
       bucket,
-      maxClips
+      maxClips,
+      allowOverBudget
     })
     if (started) toast.message(`Sending transcript to ${selectedModel.name}…`)
   }
@@ -634,6 +665,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                 modelId={effectiveModelId}
                 loading={modelsLoading}
                 favorites={favorites}
+                maxPromptPricePerM={settings?.maxPromptPricePerM}
                 onSelect={(model) => setModelId(model.id)}
                 onFavorite={(id) => void toggleFavoriteModel(id)}
                 onRefresh={() => void refreshOpenRouterModels(true)}
@@ -836,6 +868,23 @@ export function ClipsStep({ project }: ClipsStepProps) {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            )}
+
+            {budgetBlocked && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-2.5 py-2 text-[9.5px] leading-relaxed text-[var(--danger)]">
+                <AlertTriangle className="size-3 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  {budgetMessage(budgetBlocked.costUsd, budgetBlocked.limitUsd)}
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-6 text-[9px]"
+                  onClick={() => void send(true)}
+                >
+                  Allow once
+                </Button>
               </div>
             )}
 

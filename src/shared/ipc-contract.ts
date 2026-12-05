@@ -31,6 +31,7 @@ import {
 import { SettingsPatchSchema, SettingsSchema } from './schemas/settings'
 import {
   CaptionPlatformSchema,
+  CaptionsEstimateSchema,
   CaptionsPlatformsSchema,
   CaptionsRecordSchema,
   CaptionsStateSchema
@@ -61,7 +62,8 @@ const ClipsStartSchema = zod.object({
   model: zod.string().min(1),
   promptId: zod.string().min(1),
   bucket: PromptBucketSchema,
-  maxClips: zod.number().int().min(1).max(50)
+  maxClips: zod.number().int().min(1).max(50),
+  allowOverBudget: zod.boolean().optional()
 })
 
 export const AppInfoSchema = zod.object({
@@ -278,15 +280,26 @@ export const ipcContract = {
   [IPC.studioExportAll]: invoke(SourceProjectIdSchema, zod.array(ExportStartResultSchema)),
   [IPC.studioOutputFolder]: invoke(SourceProjectIdSchema, zod.object({ path: zod.string() })),
   [IPC.captionsState]: invoke(SourceProjectIdSchema, CaptionsStateSchema),
-  [IPC.captionsGenerate]: invoke(
+  [IPC.captionsEstimate]: invoke(
     SourceProjectIdSchema.extend({
       clipId: zod.string().min(1),
       platform: CaptionPlatformSchema.optional()
     }),
+    CaptionsEstimateSchema
+  ),
+  [IPC.captionsGenerate]: invoke(
+    SourceProjectIdSchema.extend({
+      clipId: zod.string().min(1),
+      platform: CaptionPlatformSchema.optional(),
+      allowOverBudget: zod.boolean().optional()
+    }),
     zod.object({ jobId: zod.string(), clipId: zod.string() })
   ),
   [IPC.captionsGenerateBatch]: invoke(
-    SourceProjectIdSchema.extend({ clipIds: zod.array(zod.string().min(1)).min(1) }),
+    SourceProjectIdSchema.extend({
+      clipIds: zod.array(zod.string().min(1)).min(1),
+      allowOverBudget: zod.boolean().optional()
+    }),
     zod.object({ jobId: zod.string() })
   ),
   [IPC.captionsSave]: invoke(
@@ -408,6 +421,7 @@ export type {
   CaptionsState,
   CaptionsRecord,
   CaptionsOptions,
+  CaptionsEstimate,
   CaptionsPlatforms,
   CaptionPlatform
 } from './captions/schema'

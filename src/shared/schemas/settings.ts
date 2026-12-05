@@ -1,5 +1,11 @@
 import { z } from 'zod'
 import { CAPTION_EMOJIS, CAPTION_PLATFORMS, CAPTION_TONES } from '../captions/schema'
+import {
+  DEFAULT_CAPTIONS_MAX_TOKENS,
+  DEFAULT_CLIPS_MAX_TOKENS,
+  DEFAULT_MAX_COST_PER_REQUEST_USD,
+  DEFAULT_MAX_PROMPT_PRICE_PER_M
+} from '../openrouter/budget'
 import { WhisperModelSchema } from './transcription'
 
 export const SETTINGS_SCHEMA_VERSION = 1
@@ -22,6 +28,10 @@ export const SettingsSchema = z.object({
   keepAudio: z.boolean().default(false),
   openrouterModel: z.string().nullable().default(null),
   favoriteOpenRouterModels: z.array(z.string()).default([]),
+  maxCostPerRequestUsd: z.number().min(0).max(100).default(DEFAULT_MAX_COST_PER_REQUEST_USD),
+  maxPromptPricePerM: z.number().min(0).max(1000).default(DEFAULT_MAX_PROMPT_PRICE_PER_M),
+  clipsMaxTokens: z.number().int().min(256).max(200_000).default(DEFAULT_CLIPS_MAX_TOKENS),
+  captionsMaxTokens: z.number().int().min(256).max(100_000).default(DEFAULT_CAPTIONS_MAX_TOKENS),
   defaultCaptionPresetId: z.string().min(1).default('bold-pop'),
   defaultWatermarkProfileId: z.string().nullable().default(null),
   renderConcurrency: z.number().int().min(1).max(8).default(6),
@@ -47,6 +57,10 @@ export const SettingsPatchSchema = z.object({
   keepAudio: z.boolean().optional(),
   openrouterModel: z.string().nullable().optional(),
   favoriteOpenRouterModels: z.array(z.string()).optional(),
+  maxCostPerRequestUsd: z.number().min(0).max(100).optional(),
+  maxPromptPricePerM: z.number().min(0).max(1000).optional(),
+  clipsMaxTokens: z.number().int().min(256).max(200_000).optional(),
+  captionsMaxTokens: z.number().int().min(256).max(100_000).optional(),
   defaultCaptionPresetId: z.string().min(1).optional(),
   defaultWatermarkProfileId: z.string().nullable().optional(),
   renderConcurrency: z.number().int().min(1).max(8).optional(),

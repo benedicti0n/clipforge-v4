@@ -138,6 +138,7 @@ interface AppStore {
     promptId: string
     bucket: PromptBucket
     maxClips: number
+    allowOverBudget?: boolean
   }) => Promise<boolean>
   continueClipsRun: (runId: string) => Promise<boolean>
   fixupClipsRun: (runId: string) => Promise<boolean>
@@ -167,8 +168,12 @@ interface AppStore {
   openExport: (clipId: string, reveal?: boolean) => Promise<void>
   openOutputFolder: () => Promise<void>
   refreshCaptionsState: (projectId?: string) => Promise<CaptionsState | null>
-  generateCaptions: (clipId: string, platform?: CaptionPlatform) => Promise<boolean>
-  generateCaptionsBatch: (clipIds: string[]) => Promise<boolean>
+  generateCaptions: (
+    clipId: string,
+    platform?: CaptionPlatform,
+    allowOverBudget?: boolean
+  ) => Promise<boolean>
+  generateCaptionsBatch: (clipIds: string[], allowOverBudget?: boolean) => Promise<boolean>
   saveCaptions: (clipId: string, current: CaptionsPlatforms) => Promise<boolean>
   restoreCaptionsHistory: (clipId: string, index: number) => Promise<boolean>
   updateClip: (
@@ -962,11 +967,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }
   },
 
-  generateCaptions: async (clipId, platform) => {
+  generateCaptions: async (clipId, platform, allowOverBudget) => {
     const project = get().project
     if (!project) return false
     try {
-      const result = await call(window.api.captions.generate(project.id, clipId, platform))
+      const result = await call(
+        window.api.captions.generate(project.id, clipId, platform, allowOverBudget)
+      )
       set({ currentJob: newJob(result.jobId, 'captions.llm', project.id) })
       return true
     } catch (error) {
@@ -975,11 +982,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }
   },
 
-  generateCaptionsBatch: async (clipIds) => {
+  generateCaptionsBatch: async (clipIds, allowOverBudget) => {
     const project = get().project
     if (!project) return false
     try {
-      const result = await call(window.api.captions.generateBatch(project.id, clipIds))
+      const result = await call(
+        window.api.captions.generateBatch(project.id, clipIds, allowOverBudget)
+      )
       set({ currentJob: newJob(result.jobId, 'captions.llm', project.id) })
       return true
     } catch (error) {

@@ -4,8 +4,10 @@ import { toast } from 'sonner'
 import type { CaptionPlatform, CaptionsPlatforms, Project, Settings } from '@shared/ipc-contract'
 import { CAPTION_PLATFORMS, CAPTION_TONES } from '@shared/captions/schema'
 import { platformClipboardText } from '@shared/captions/humanizer'
+import { budgetMessage } from '@shared/openrouter/budget'
 import { formatShort } from '@shared/time'
 import { call } from '@renderer/lib/api'
+import { errorMessage } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { useAppStore } from '@renderer/stores/app-store'
 import { Badge } from '@renderer/components/ui/badge'
@@ -89,6 +91,12 @@ export function CaptionsStep({ project }: { project: Project }) {
   const [platform, setPlatform] = useState<CaptionPlatform>('youtube')
   const [draft, setDraft] = useState<CaptionsPlatforms>({})
   const [checked, setChecked] = useState<Set<string>>(new Set())
+  const [budgetNotice, setBudgetNotice] = useState<{
+    costUsd: number
+    limitUsd: number
+    clipIds: string[]
+    platform?: CaptionPlatform
+  } | null>(null)
   const [loaded, setLoaded] = useState('')
   const saveTimer = useRef<number | null>(null)
   const selected = state?.clips.find((c) => c.clipId === selectedId) ?? state?.clips[0] ?? null
@@ -131,6 +139,40 @@ export function CaptionsStep({ project }: { project: Project }) {
 
   const option = async (patch: Partial<Settings>): Promise<void> => {
     await updateSettings(patch)
+  }
+
+  const attemptGenerate = async (
+    clipIds: string[],
+    allowOverBudget = false,
+    platform?: CaptionPlatform
+  ): Promise<void> => {
+    if (clipIds.length === 0) return
+    if (!allowOverBudget) {
+      try {
+        const estimate = await call(window.api.captions.estimate(project.id, clipIds[0]!))
+        if (
+          estimate.estimatedCostUsd !== null &&
+          estimate.estimatedCostUsd > estimate.maxCostPerRequestUsd
+        ) {
+          setBudgetNotice({
+            costUsd: estimate.estimatedCostUsd,
+            limitUsd: estimate.maxCostPerRequestUsd,
+            clipIds,
+            platform
+          })
+          return
+        }
+      } catch (error) {
+        toast.error(errorMessage(error))
+        return
+      }
+    }
+    setBudgetNotice(null)
+    if (clipIds.length === 1) {
+      await generate(clipIds[0]!, platform, allowOverBudget)
+    } else {
+      await generateBatch(clipIds, allowOverBudget)
+    }
   }
 
   const platforms = record ? CAPTION_PLATFORMS.filter((key) => record.current[key]) : []
@@ -177,9 +219,25 @@ export function CaptionsStep({ project }: { project: Project }) {
             size="sm"
             variant="outline"
             className="h-6 text-[9px]"
-            onClick={() => selected && void generate(selected.clipId)}
+            onClick={() => selected && void attemptGenerate([selected.clipId])}
           >
             <RefreshCw className="size-2.5" /> Retry
+          </Button>
+        </div>
+      )}
+
+      {budgetNotice && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-3 py-2 text-[10px] text-[var(--danger)]">
+          <span className="min-w-0 flex-1">
+            {budgetMessage(budgetNotice.costUsd, budgetNotice.limitUsd)}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-6 text-[9px]"
+            onClick={() => void attemptGenerate(budgetNotice.clipIds, true, budgetNotice.platform)}
+          >
+            Allow once
           </Button>
         </div>
       )}
@@ -209,7 +267,7 @@ export function CaptionsStep({ project }: { project: Project }) {
               variant="outline"
               className="ml-auto h-6 gap-1 px-1.5 text-[8.5px]"
               disabled={checked.size === 0 || generating}
-              onClick={() => void generateBatch([...checked])}
+              onClick={() => void attemptGenerate([...checked])}
             >
               {generating ? (
                 <Loader2 className="size-2.5 animate-spin" />
@@ -274,6 +332,7 @@ export function CaptionsStep({ project }: { project: Project }) {
               modelId={opt?.captionsModel ?? models[0]?.id ?? null}
               loading={modelsLoading}
               favorites={settings?.favoriteOpenRouterModels ?? []}
+              maxPromptPricePerM={settings?.maxPromptPricePerM}
               onSelect={(model) => void option({ captionsModel: model.id })}
               onFavorite={(id) => void toggleFavorite(id)}
               onRefresh={() => void refreshModels(true)}
@@ -373,7 +432,7 @@ export function CaptionsStep({ project }: { project: Project }) {
             className="w-full gap-2"
             disabled={!selected || generating}
             onClick={() => {
-              if (selected) void generate(selected.clipId)
+              if (selected) void attemptGenerate([selected.clipId])
             }}
           >
             {generating ? (
@@ -399,7 +458,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                   size="sm"
                   variant="outline"
                   className="h-7 gap-1 text-[9px]"
-                  onClick={() => void generate(selected.clipId)}
+                  onClick={() => void attemptGenerate([selected.clipId])}
                 >
                   <RefreshCw className="size-3" /> Regenerate all
                 </Button>
@@ -559,7 +618,9 @@ export function CaptionsStep({ project }: { project: Project }) {
                         size="sm"
                         variant="ghost"
                         className="h-7 gap-1 text-[9px]"
-                        onClick={() => selected && void generate(selected.clipId, key)}
+                        onClick={() =>
+                          selected && void attemptGenerate([selected.clipId], false, key)
+                        }
                       >
                         <RefreshCw className="size-3" /> Regenerate {LABELS[key]}
                       </Button>

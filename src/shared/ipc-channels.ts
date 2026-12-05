@@ -66,6 +66,7 @@ export const IPC = {
   studioOpenExport: 'studio:openExport',
   studioOpenOutput: 'studio:openOutput',
   captionsState: 'captions:state',
+  captionsEstimate: 'captions:estimate',
   captionsGenerate: 'captions:generate',
   captionsGenerateBatch: 'captions:generateBatch',
   captionsSave: 'captions:save',
