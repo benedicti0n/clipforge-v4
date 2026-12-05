@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClipsState } from '@shared/clips/schema'
 import type { Project } from '@shared/schemas/project'
 import type { Word } from '@shared/schemas/transcription'
-import type { CutInfo } from '@shared/schemas/studio'
+import { DEFAULT_FORMAT, type CutInfo } from '@shared/schemas/studio'
 import { StudioService } from '@main/services/studio'
 import { JobManager } from '@main/jobs/job-manager'
 import type { ClipsService } from '@main/services/clips'
@@ -148,8 +148,11 @@ beforeEach(async () => {
   const settings = {
     get: () => ({
       workspaceDir: root,
+      outputDir: join(root, 'output'),
       cutPaddingSec: 2,
-      defaultCaptionPresetId: 'bold-pop'
+      defaultCaptionPresetId: 'bold-pop',
+      defaultWatermarkProfileId: null,
+      renderConcurrency: 6
     }),
     update: vi.fn(async () => undefined)
   }
@@ -181,7 +184,9 @@ beforeEach(async () => {
     clips,
     cutter,
     jobs,
-    presetsDir: join(root, 'caption-presets')
+    presetsDir: join(root, 'caption-presets'),
+    watermarks: { listProfiles: async () => [] } as never,
+    mediaUrl: (path: string) => `media://${path}`
   })
 })
 
@@ -194,6 +199,9 @@ describe('StudioService', () => {
     const state = await service.getState('proj1')
     expect(state.presets).toHaveLength(6)
     expect(state.defaultPresetId).toBe('bold-pop')
+    expect(state.watermarkProfiles).toEqual([])
+    expect(state.exports).toEqual([])
+    expect(state.clips[0]?.exportRecord).toBeNull()
     expect(state.clips).toHaveLength(2)
     expect(state.clips[0]).toMatchObject({
       id: 'clip-1',
@@ -206,7 +214,10 @@ describe('StudioService', () => {
       presetId: 'bold-pop',
       styleOverrides: {},
       textOverrides: {},
-      trim: null
+      trim: null,
+      format: DEFAULT_FORMAT,
+      watermark: null,
+      watermarkEnabled: true
     })
   })
 

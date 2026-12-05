@@ -33,7 +33,9 @@ describe('SettingsSchema defaults', () => {
       keepAudio: false,
       openrouterModel: null,
       favoriteOpenRouterModels: [],
-      defaultCaptionPresetId: 'bold-pop'
+      defaultCaptionPresetId: 'bold-pop',
+      defaultWatermarkProfileId: null,
+      renderConcurrency: 6
     })
   })
 
