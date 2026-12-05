@@ -121,12 +121,16 @@ describe('JobManager', () => {
       if (event.jobId === jobId && event.kind === 'progress') events.push(event)
     })
     await waitForStatus(manager, jobId, 'done')
-    expect(events.at(-1)?.detail).toMatchObject({
-      stage: 'Rendering',
-      renderedFrames: 120,
-      encodedFrames: 0,
-      etaMs: 4_000
-    })
+    const last = events.at(-1)
+    expect(last?.kind).toBe('progress')
+    if (last?.kind === 'progress') {
+      expect(last.detail).toMatchObject({
+        stage: 'Rendering',
+        renderedFrames: 120,
+        encodedFrames: 0,
+        etaMs: 4_000
+      })
+    }
   })
 
   it('runs one heavy job at a time and queues the rest in order', async () => {

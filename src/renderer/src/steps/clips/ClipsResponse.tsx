@@ -12,7 +12,6 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatShort, parseTimestamp } from '@shared/time'
-import { isNearBottom } from '@shared/ui/scroll'
 import type { ClipsState, Project, PromptBucket } from '@shared/ipc-contract'
 import { call } from '@renderer/lib/api'
 import { cn } from '@renderer/lib/utils'
@@ -30,6 +29,7 @@ import {
 } from '@renderer/components/ui/dialog'
 import { Input } from '@renderer/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
+import { StreamingRawPanel } from '@renderer/components/streaming-raw-panel'
 
 interface ClipsResponseProps {
   project: Project
@@ -320,8 +320,6 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
   const [minValue, setMinValue] = useState(0)
   const [fitOnly, setFitOnly] = useState(false)
   const [focusIndex, setFocusIndex] = useState(0)
-  const [autoScroll, setAutoScroll] = useState(true)
-  const rawRef = useRef<HTMLDivElement>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
   const bucket = clipsState?.run?.bucket ?? 'short'
   const clips = useMemo(() => clipsState?.clips ?? [], [clipsState])
@@ -416,12 +414,6 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
   const reasoning = clipsReasoning || clipsState?.run?.reasoning || ''
   const showRaw = streaming || view === 'raw' || currentJobFailed
 
-  useEffect(() => {
-    if (!streaming || !autoScroll) return
-    const element = rawRef.current
-    if (element) element.scrollTop = element.scrollHeight
-  }, [raw, streaming, autoScroll])
-
   return (
     <div className="flex min-h-0 flex-col gap-3">
       <Card className="flex flex-1 flex-col overflow-hidden">
@@ -487,36 +479,7 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
                 </pre>
               </details>
             )}
-            <div className="relative h-[40vh] min-h-[240px] max-h-[520px] shrink-0 overflow-hidden border-b border-border/40">
-              <div
-                ref={rawRef}
-                onScroll={(event) => {
-                  const element = event.currentTarget
-                  setAutoScroll(
-                    isNearBottom(element.scrollHeight, element.scrollTop, element.clientHeight)
-                  )
-                }}
-                className="h-full overflow-y-auto overflow-x-hidden p-4"
-              >
-                <pre className="whitespace-pre-wrap font-mono text-2xs leading-relaxed text-foreground/85 [overflow-wrap:anywhere]">
-                  {raw || (streaming ? 'Waiting for the first token…' : 'No response yet.')}
-                </pre>
-              </div>
-              {streaming && !autoScroll && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="absolute bottom-3 right-3 h-8 gap-1 text-2xs shadow-lg"
-                  onClick={() => {
-                    setAutoScroll(true)
-                    const element = rawRef.current
-                    if (element) element.scrollTop = element.scrollHeight
-                  }}
-                >
-                  Jump to latest
-                </Button>
-              )}
-            </div>
+            <StreamingRawPanel text={raw} streaming={streaming} />
             {currentJobFailed && currentRunId && (
               <div className="flex items-center gap-2 border-t border-[rgba(239,107,107,0.2)] bg-[rgba(239,107,107,0.05)] px-3 py-2 text-2xs text-[var(--danger)]">
                 <span className="min-w-0 flex-1 truncate">{job?.error ?? 'Validation failed'}</span>
@@ -697,6 +660,9 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
                   {visible.map(({ clip, index }, rowIndex) => {
                     const item = meta[index]
                     const warnings = item?.warnings ?? []
+                    const infoOnly =
+                      warnings.length > 0 &&
+                      warnings.every((warning) => warning.startsWith('Info:'))
                     return (
                       <tr
                         key={index}
@@ -743,7 +709,12 @@ export function ClipsResponse({ project }: ClipsResponseProps) {
                           {warnings.length > 0 && (
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <span className="inline-flex text-[var(--warning)]">
+                                <span
+                                  className={cn(
+                                    'inline-flex',
+                                    infoOnly ? 'text-muted-foreground' : 'text-[var(--warning)]'
+                                  )}
+                                >
                                   <AlertTriangle className="size-3.5" />
                                 </span>
                               </TooltipTrigger>

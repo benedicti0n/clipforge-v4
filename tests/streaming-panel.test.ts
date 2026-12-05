@@ -6,7 +6,7 @@ import { isNearBottom } from '@shared/ui/scroll'
 describe('streaming response panel', () => {
   it('uses a fixed 40vh height with its own vertical scroll', () => {
     const source = readFileSync(
-      join(process.cwd(), 'src/renderer/src/steps/clips/ClipsResponse.tsx'),
+      join(process.cwd(), 'src/renderer/src/components/streaming-raw-panel.tsx'),
       'utf8'
     )
     expect(source).toContain('h-[40vh]')

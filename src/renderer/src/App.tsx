@@ -23,6 +23,7 @@ import { CaptionsStep } from '@renderer/steps/captions/CaptionsStep'
 import { Button } from '@renderer/components/ui/button'
 import { Toaster } from '@renderer/components/ui/sonner'
 import { StepErrorBoundary } from '@renderer/components/step-error-boundary'
+import { cn } from '@renderer/lib/utils'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
 
 function BootScreen({ booting, error }: { booting: boolean; error: string | null }) {
@@ -73,6 +74,7 @@ export default function App() {
   const activeStep = useAppStore((state) => state.activeStep)
   const theme = useAppStore((state) => state.settings?.theme ?? 'dark')
   const logsOpen = useAppStore((state) => state.logsOpen)
+  const studioFullHeight = activeStep === 'studio'
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [doctorOpen, setDoctorOpen] = useState(false)
@@ -152,8 +154,18 @@ export default function App() {
                   onSelect={(step) => useAppStore.getState().setActiveStep(step)}
                 />
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="mx-auto w-full max-w-[1200px] px-5 pb-28 pt-5">
+              <div
+                className={cn(
+                  'min-h-0 flex-1',
+                  studioFullHeight ? 'overflow-hidden' : 'overflow-y-auto'
+                )}
+              >
+                <div
+                  className={cn(
+                    'mx-auto w-full max-w-[1200px]',
+                    studioFullHeight ? 'h-full px-5 pb-4 pt-3' : 'px-5 pb-28 pt-5'
+                  )}
+                >
                   {activeStep === 'source' ? (
                     <StepErrorBoundary step="source">
                       <SourceStep project={project} />

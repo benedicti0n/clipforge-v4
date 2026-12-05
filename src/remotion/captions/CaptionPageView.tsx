@@ -20,7 +20,15 @@ function pageOpacity(style: CaptionStyle, frame: number): number {
   return interpolate(frame, [0, 8], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
 }
 
-export function CaptionPageView({ page, caption }: { page: CaptionPage; caption: CaptionStyle }) {
+export function CaptionPageView({
+  page,
+  caption,
+  fontScale = 1
+}: {
+  page: CaptionPage
+  caption: CaptionStyle
+  fontScale?: number
+}) {
   const frame = useCurrentFrame()
   const { fps, width, height } = useVideoConfig()
   const unit = Math.min(width, height)
@@ -62,7 +70,7 @@ export function CaptionPageView({ page, caption }: { page: CaptionPage; caption:
     pointerEvents: 'none'
   }
 
-  const baseFontSize = captionFontPx(caption.fontSize, width, height)
+  const baseFontSize = captionFontPx(caption.fontSize, width, height) * fontScale
   const fitted = fitTextOnNLines({
     text: page.words.map((word) => word.text).join(''),
     maxLines: 2,

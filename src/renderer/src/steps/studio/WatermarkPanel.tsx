@@ -102,7 +102,7 @@ function WatermarkPreview({ config }: { config: WatermarkConfig }) {
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <span className="text-2xs text-muted-foreground">{children}</span>
+  return <span className="text-xs text-muted-foreground">{children}</span>
 }
 
 function RangeField({

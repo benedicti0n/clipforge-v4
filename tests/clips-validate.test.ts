@@ -115,6 +115,32 @@ describe('validateClipItems', () => {
     expect(result.metaItems).toEqual([])
   })
 
+  it('marks a medium clip up to 15s over the max as info, and more as a warning', () => {
+    const medium = { sourceDurationMs: 700_000, bucket: 'medium' as const, words: [] }
+    const at612 = validateClipItems(
+      [
+        candidate({
+          startTime: '00:00:00,000',
+          endTime: '00:10:12,000',
+          totalDuration: '00:10:12,000'
+        })
+      ],
+      medium
+    )
+    expect(at612.metaItems[0]?.warnings.join(' ')).toContain('Info: Duration 612s')
+    const at620 = validateClipItems(
+      [
+        candidate({
+          startTime: '00:00:00,000',
+          endTime: '00:10:20,000',
+          totalDuration: '00:10:20,000'
+        })
+      ],
+      medium
+    )
+    expect(at620.metaItems[0]?.warnings.join(' ')).toContain('outside the medium bucket')
+  })
+
   it('drops schema-invalid items and allows an empty result', () => {
     const empty = validateClipItems([{ nope: true }], context)
     expect(empty.clips).toHaveLength(0)

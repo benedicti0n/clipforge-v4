@@ -1621,10 +1621,9 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         startedAt: existing?.startedAt ?? new Date().toISOString(),
         error: event.error?.message ?? null
       }
+      if (!existing) return
       set({
-        exportQueue: existing
-          ? queue.map((item) => (item.jobId === event.jobId ? next : item))
-          : [...queue, next]
+        exportQueue: queue.map((item) => (item.jobId === event.jobId ? next : item))
       })
       if (event.status === 'done') {
         const projectId = get().project?.id

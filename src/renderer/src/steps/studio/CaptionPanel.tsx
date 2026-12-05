@@ -40,7 +40,7 @@ interface CaptionPanelProps {
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <span className="text-2xs text-muted-foreground">{children}</span>
+  return <span className="text-xs text-muted-foreground">{children}</span>
 }
 
 function ColorField({
@@ -217,7 +217,9 @@ export function CaptionPanel({
                 <div className="relative aspect-video overflow-hidden">
                   <CaptionMiniPreview caption={entry.style} />
                   <div className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/70 to-transparent px-1.5 py-1">
-                    <span className="truncate text-2xs font-medium text-white">{entry.name}</span>
+                    <span className="line-clamp-2 text-xs font-medium text-white">
+                      {entry.name}
+                    </span>
                     {entry.id === defaultPresetId && (
                       <Star className="size-2.5 fill-current text-[var(--warning)]" />
                     )}

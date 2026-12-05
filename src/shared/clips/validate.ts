@@ -130,11 +130,18 @@ function bucketWarning(durationMs: number, bucket: PromptBucket): string | null 
   ) {
     return `Duration ${Math.round(durationMs / 1000)}s is outside the short bucket (2–5 min).`
   }
-  if (
-    bucket === 'medium' &&
-    (durationMs < 300_000 - tolerance || durationMs > 600_000 + tolerance)
-  ) {
-    return `Duration ${Math.round(durationMs / 1000)}s is outside the medium bucket (5–10 min).`
+  if (bucket === 'medium') {
+    if (durationMs < 300_000 - tolerance) {
+      return `Duration ${Math.round(durationMs / 1000)}s is outside the medium bucket (5–10 min).`
+    }
+    if (durationMs > 600_000 + 15_000) {
+      return `Duration ${Math.round(durationMs / 1000)}s is outside the medium bucket (5–10 min).`
+    }
+    if (durationMs > 600_000) {
+      return `Info: Duration ${Math.round(durationMs / 1000)}s is ${Math.round(
+        (durationMs - 600_000) / 1000
+      )}s over the medium maximum; kept.`
+    }
   }
   if (bucket === 'long' && durationMs < 600_000 - tolerance) {
     return `Duration ${Math.round(durationMs / 1000)}s is shorter than the long bucket (10+ min).`

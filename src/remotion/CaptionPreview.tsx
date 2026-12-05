@@ -15,7 +15,13 @@ const previewPage: CaptionPage = {
   ]
 }
 
-export function CaptionPreview({ caption }: { caption: CaptionStyle }) {
+export function CaptionPreview({
+  caption,
+  fontScale = 2.2
+}: {
+  caption: CaptionStyle
+  fontScale?: number
+}) {
   return (
     <AbsoluteFill
       style={{
@@ -23,7 +29,7 @@ export function CaptionPreview({ caption }: { caption: CaptionStyle }) {
       }}
     >
       <Sequence durationInFrames={54} name="Caption preview">
-        <CaptionPageView page={previewPage} caption={caption} />
+        <CaptionPageView page={previewPage} caption={caption} fontScale={fontScale} />
       </Sequence>
     </AbsoluteFill>
   )
