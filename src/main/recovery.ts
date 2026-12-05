@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { Project } from '@shared/schemas/project'
 import { STEP_IDS } from '@shared/project-steps'
 import { isTemporaryArtifact, recoverStepStatus, type RecoveryOutputs } from '@shared/recovery'
+import { slugifyName } from '@shared/export'
 import type { ProjectStore } from './stores/project-store'
 import type { SettingsStore } from './stores/settings-store'
 
@@ -15,7 +16,11 @@ async function hasFile(dir: string, name: string): Promise<boolean> {
   }
 }
 
-async function outputsFor(project: Project, workspaceDir: string): Promise<RecoveryOutputs> {
+async function outputsFor(
+  project: Project,
+  workspaceDir: string,
+  outputDir: string
+): Promise<RecoveryOutputs> {
   const projectDir = join(workspaceDir, project.id)
   return {
     source: project.source !== null,
@@ -26,7 +31,8 @@ async function outputsFor(project: Project, workspaceDir: string): Promise<Recov
       (await hasFile(join(projectDir, 'captions'), 'clip-1.json')) ||
       (await readdir(join(projectDir, 'captions'))
         .then((names) => names.some((name) => name.endsWith('.json')))
-        .catch(() => false))
+        .catch(() => false)),
+    export: await hasFile(join(outputDir, slugifyName(project.name, 60)), 'exports.json')
   }
 }
 
@@ -53,7 +59,7 @@ export async function recoverProjects(
   await removeTemporaryArtifacts(outputDir)
   const all = await projects.list()
   for (const project of all) {
-    const outputs = await outputsFor(project, workspaceDir)
+    const outputs = await outputsFor(project, workspaceDir, outputDir)
     let changed = false
     for (const step of STEP_IDS) {
       const status = project.steps[step]

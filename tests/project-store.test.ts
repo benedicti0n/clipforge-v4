@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ProjectStore } from '@main/stores/project-store'
+import { ProjectSchema } from '@shared/schemas/project'
 
 let root: string
 let workspaceDir: string
@@ -44,8 +45,31 @@ describe('ProjectStore', () => {
     expect(project.name).toBe('My podcast')
     expect(project.steps.source).toBe('ready')
     expect(project.steps.transcription).toBe('locked')
+    expect(project.steps.export).toBe('locked')
     expect(lastProjectId).toBe(project.id)
     expect((await readProject(project.id)).name).toBe('My podcast')
+  })
+
+  it('unlocks Export for old projects whose Captions are done', () => {
+    const parsed = ProjectSchema.parse({
+      id: 'old1',
+      name: 'Old project',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      source: null,
+      transcription: null,
+      transcriptionLanguage: 'auto',
+      clipsRunId: null,
+      uploadModeUsed: null,
+      steps: {
+        source: 'done',
+        transcription: 'done',
+        clips: 'done',
+        studio: 'done',
+        captions: 'done'
+      }
+    })
+    expect(parsed.steps.export).toBe('ready')
   })
 
   it('lists projects newest first and opens one', async () => {

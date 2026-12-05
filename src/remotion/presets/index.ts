@@ -29,7 +29,7 @@ const builtins = [
       textColor: '#FFFFFF',
       activeColor: '#FFD400',
       strokeColor: '#000000',
-      strokeWidth: 5,
+      strokeWidth: 0,
       shadow: { color: 'rgba(0,0,0,0.5)', blur: 8, offsetX: 0, offsetY: 4 },
       background: null,
       textTransform: 'none',

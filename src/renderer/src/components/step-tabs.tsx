@@ -51,7 +51,7 @@ function StatusGlyph({ status }: { status: StepStatus }) {
 export function StepTabs({ project, activeStep, onSelect }: StepTabsProps) {
   return (
     <Tabs value={activeStep} onValueChange={(value) => onSelect(value as StepId)}>
-      <TabsList className="grid h-[62px] w-full grid-cols-5 gap-1 rounded-[21px] border-border/50 bg-card/25 p-1.5 shadow-inner">
+      <TabsList className="grid h-[62px] w-full grid-cols-6 gap-1 rounded-[21px] border-border/50 bg-card/25 p-1.5 shadow-inner">
         {STEP_IDS.map((step) => {
           const status = project.steps[step]
           const Icon = STEP_ICONS[step]

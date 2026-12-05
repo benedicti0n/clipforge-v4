@@ -60,6 +60,17 @@ describe('humanizer', () => {
     expect(violations.some((v) => v.includes('exactly 2 hashtags'))).toBe(true)
   })
 
+  it('requires a first-person voice for the main caption text', () => {
+    const third = { x: { post: 'This clip explains why ideas matter.' } }
+    expect(humanizerViolations(third, { ...options, platforms: ['x'] })).toContain(
+      'Write in the first person (I, my, me) so it sounds like your opinion.'
+    )
+    const first = { x: { post: 'I think this clip explains why ideas matter.' } }
+    expect(humanizerViolations(first, { ...options, platforms: ['x'] })).not.toContain(
+      'Write in the first person (I, my, me) so it sounds like your opinion.'
+    )
+  })
+
   it('applies safe dash and hashtag fixes', () => {
     const fixed = applySafeFixes(bad, options)
     expect(JSON.stringify(fixed)).not.toMatch(/[—–]/)

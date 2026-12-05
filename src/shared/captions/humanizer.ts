@@ -70,6 +70,17 @@ export function humanizerViolations(
     const pattern = new RegExp(`\\b${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')
     if (pattern.test(text)) violations.push(`Remove banned phrase “${phrase}”.`)
   }
+  const firstPerson = /\b(i|i'm|i’ve|i've|i'll|i’ll|i'd|i’d|my|me|mine)\b/i
+  const mainTexts = [
+    captions.youtube?.description,
+    captions.instagram?.caption,
+    captions.tiktok?.caption,
+    captions.linkedin?.post,
+    captions.x?.post
+  ].filter((value): value is string => Boolean(value && value.trim()))
+  if (mainTexts.length > 0 && mainTexts.some((value) => !firstPerson.test(value))) {
+    violations.push('Write in the first person (I, my, me) so it sounds like your opinion.')
+  }
   const allowedEmojis = options.emojis === 'none' ? 0 : 2
   if (emojiCount(text) > allowedEmojis) {
     violations.push(`Use at most ${allowedEmojis} emojis.`)

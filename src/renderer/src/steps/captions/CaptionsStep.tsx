@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, Download, Loader2, RefreshCw, Sparkles, Wand2 } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Download,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+  Wand2
+} from 'lucide-react'
 import { toast } from 'sonner'
 import type { CaptionPlatform, CaptionsPlatforms, Project, Settings } from '@shared/ipc-contract'
 import { CAPTION_PLATFORMS, CAPTION_TONES } from '@shared/captions/schema'
@@ -367,7 +376,7 @@ export function CaptionsStep({ project }: { project: Project }) {
             <label className="space-y-1 text-2xs text-muted-foreground">
               Tone
               <Select
-                value={opt?.captionTone ?? 'casual'}
+                value={opt?.captionTone ?? 'educational'}
                 onValueChange={(v) => void option({ captionTone: v as Settings['captionTone'] })}
               >
                 <SelectTrigger className="h-8 text-2xs">
@@ -388,7 +397,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                 type="number"
                 min={0}
                 max={10}
-                value={opt?.captionHashtagCount ?? 5}
+                value={opt?.captionHashtagCount ?? 0}
                 onChange={(e) => void option({ captionHashtagCount: Number(e.target.value) })}
                 className="h-8 text-2xs"
               />
@@ -663,16 +672,25 @@ export function CaptionsStep({ project }: { project: Project }) {
       </div>
 
       {project.steps.captions === 'done' && (
-        <div className="flex items-center justify-between rounded-xl border border-[rgba(117,199,154,0.2)] bg-[rgba(117,199,154,0.06)] px-3 py-2 text-2xs text-[var(--success)]">
-          Captions are saved for this project.
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 text-2xs"
-            onClick={() => setActiveStep('studio')}
-          >
-            Back to Clip Studio
-          </Button>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(117,199,154,0.2)] bg-[rgba(117,199,154,0.06)] px-3 py-2 text-2xs text-[var(--success)]">
+          <span>Captions are saved for this project.</span>
+          <div className="flex items-center gap-1.5">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-8 text-2xs"
+              onClick={() => setActiveStep('studio')}
+            >
+              Back to Clip Studio
+            </Button>
+            <Button
+              size="sm"
+              className="h-8 gap-1.5 text-2xs"
+              onClick={() => setActiveStep('export')}
+            >
+              Continue to Export <ArrowRight className="size-3.5" />
+            </Button>
+          </div>
         </div>
       )}
     </div>

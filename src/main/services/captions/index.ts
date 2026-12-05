@@ -19,7 +19,7 @@ import type { OpenRouterModelInfo } from '@shared/clips/schema'
 import { fillCaptionsPrompt, optionsPromptVars, truncateTranscript } from '@shared/captions/prompt'
 import { parseCaptionsText } from '@shared/captions/text'
 import { ExportManifestSchema, type ExportRecord } from '@shared/schemas/studio'
-import { slugifyName } from '@shared/export'
+import { captionFileName, slugifyName } from '@shared/export'
 import { formatTimestamp } from '@shared/time'
 import { writeJsonAtomic } from '../../stores/json-file'
 import type { JobContext, JobManager } from '../../jobs/job-manager'
@@ -458,7 +458,7 @@ export class CaptionsService {
     let exportRecord: ExportRecord | null = null
     if (clip?.exportRecord) {
       exportRecord = clip.exportRecord
-      file = exportRecord.file.replace(/\.mp4$/i, '.captions.md')
+      file = captionFileName(exportRecord.file)
     }
     await mkdir(join(this.projectDir(projectId), 'captions'), { recursive: true })
     await writeFile(file, captionsMarkdown(record.current), 'utf8')

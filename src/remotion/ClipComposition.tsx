@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   AbsoluteFill,
+  Audio,
   continueRender,
   delayRender,
   OffthreadVideo,
@@ -21,7 +22,7 @@ import { WatermarkLayer } from './WatermarkLayer'
 import { waitForCaptionFonts } from './fonts'
 
 export function ClipComposition(props: ClipCompositionProps) {
-  const { fps, width, height } = useVideoConfig()
+  const { fps, width, height, durationInFrames } = useVideoConfig()
   const [fontHandle] = useState(() => delayRender('Loading caption and watermark fonts'))
 
   useEffect(() => {
@@ -66,7 +67,7 @@ export function ClipComposition(props: ClipCompositionProps) {
           src={props.videoSrc}
           trimBefore={trimBefore}
           pauseWhenBuffering
-          muted={options.muted}
+          muted
           style={{ width: '100%', height: '100%', objectFit: 'fill' }}
         />
       </div>
@@ -75,6 +76,7 @@ export function ClipComposition(props: ClipCompositionProps) {
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#08080A', overflow: 'hidden' }}>
+      <Audio src={props.videoSrc} trimBefore={trimBefore} durationInFrames={durationInFrames} />
       {props.format.framing === 'fit-blur' && (
         <>
           {video('cover', { muted: true, filter: 'blur(24px) brightness(0.55)' })}

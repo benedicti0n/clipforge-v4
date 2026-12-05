@@ -90,7 +90,8 @@ beforeEach(async () => {
       transcription: 'done',
       clips: 'done',
       studio: 'ready',
-      captions: 'locked'
+      captions: 'locked',
+      export: 'locked'
     }
   }
   await mkdir(join(root, projectId, 'transcript'), { recursive: true })
@@ -286,6 +287,7 @@ describe('StudioService', () => {
           fontWeight: 800,
           color: '#ffffff',
           strokeColor: '#000000',
+          strokeEnabled: false,
           strokeWidth: 0,
           shadow: null,
           position: 'top-right',

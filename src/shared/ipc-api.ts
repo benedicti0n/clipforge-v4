@@ -167,7 +167,7 @@ export interface ClipForgeApi {
     setDefaultWatermark(id: string | null): Result<WatermarkProfile[]>
     importWatermark(path: string): Result<{ path: string }>
     exportClip(projectId: string, clipId: string): Result<ExportStartResult>
-    exportAll(projectId: string): Result<ExportStartResult[]>
+    exportAll(projectId: string, all?: boolean): Result<ExportStartResult[]>
     outputFolder(projectId: string): Result<{ path: string }>
     openExport(
       projectId: string,

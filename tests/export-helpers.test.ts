@@ -9,7 +9,9 @@ import {
   slugifyName,
   stableStringify,
   verifyExportProbe,
-  watermarkLayout
+  watermarkLayout,
+  exportClipRelativeFolder,
+  captionFileName
 } from '@shared/export'
 import { DEFAULT_FORMAT, ExportManifestSchema } from '@shared/schemas/studio'
 import { clampPlayerFrame, formatPlayerClock, frameToMs } from '@shared/studio/player'
@@ -93,6 +95,16 @@ describe('naming and hashes', () => {
     expect(stableStringify({ b: 1, a: [2, { d: 3, c: 4 }] })).toBe('{"a":[2,{"c":4,"d":3}],"b":1}')
     expect(hashString('abc')).toBe(hashString('abc'))
     expect(hashString('abc')).not.toBe(hashString('abd'))
+  })
+
+  it('builds the watermark/clip folder and caption file name', () => {
+    expect(exportClipRelativeFolder('My Logo', 0, 'Why rockets are expensive')).toBe(
+      'my-logo/01-why-rockets-are-expensive'
+    )
+    expect(exportClipRelativeFolder(null, 2, 'A topic')).toBe('no-watermark/03-a-topic')
+    expect(captionFileName('/out/my-logo/01-topic/01-topic.mp4')).toBe(
+      '/out/my-logo/01-topic/01-topic_caption.txt'
+    )
   })
 
   it('changes the export hash when edits or format change', () => {

@@ -65,7 +65,8 @@ beforeEach(async () => {
       transcription: 'done',
       clips: 'done',
       studio: 'ready',
-      captions: 'locked'
+      captions: 'locked',
+      export: 'locked'
     }
   }
 

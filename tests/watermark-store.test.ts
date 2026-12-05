@@ -14,6 +14,7 @@ const config: WatermarkConfig = {
   fontWeight: 800,
   color: '#FFFFFF',
   strokeColor: '#000000',
+  strokeEnabled: false,
   strokeWidth: 2,
   shadow: null,
   position: 'bottom-right',

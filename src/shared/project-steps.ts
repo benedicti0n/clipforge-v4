@@ -1,4 +1,11 @@
-export const STEP_IDS = ['source', 'transcription', 'clips', 'studio', 'captions'] as const
+export const STEP_IDS = [
+  'source',
+  'transcription',
+  'clips',
+  'studio',
+  'captions',
+  'export'
+] as const
 export type StepId = (typeof STEP_IDS)[number]
 
 export const STEP_STATUSES = ['locked', 'ready', 'running', 'done', 'error'] as const
@@ -11,7 +18,8 @@ export const STEP_LABELS: Record<StepId, string> = {
   transcription: 'Transcription',
   clips: 'Clips JSON',
   studio: 'Clip Studio',
-  captions: 'Captions'
+  captions: 'Captions',
+  export: 'Export'
 }
 
 export const STEP_NUMBERS: Record<StepId, number> = {
@@ -19,7 +27,8 @@ export const STEP_NUMBERS: Record<StepId, number> = {
   transcription: 2,
   clips: 3,
   studio: 4,
-  captions: 5
+  captions: 5,
+  export: 6
 }
 
 export const STEP_PHASES: Record<StepId, number> = {
@@ -27,7 +36,8 @@ export const STEP_PHASES: Record<StepId, number> = {
   transcription: 2,
   clips: 3,
   studio: 4,
-  captions: 6
+  captions: 6,
+  export: 7
 }
 
 export const STEP_DESCRIPTIONS: Record<StepId, string> = {
@@ -40,7 +50,9 @@ export const STEP_DESCRIPTIONS: Record<StepId, string> = {
   studio:
     'Cut the selected clips, style word-synced captions, add a watermark and export with Remotion.',
   captions:
-    'Generate human-sounding titles, descriptions and hashtags for each platform, then save them with the clip.'
+    'Generate human-sounding titles, descriptions and hashtags for each platform, then save them with the clip.',
+  export:
+    'Export every clip into its watermark folder with the video and caption file, ready to post.'
 }
 
 export class StepLockedError extends Error {
@@ -58,7 +70,8 @@ export function createInitialSteps(): StepState {
     transcription: 'locked',
     clips: 'locked',
     studio: 'locked',
-    captions: 'locked'
+    captions: 'locked',
+    export: 'locked'
   }
 }
 

@@ -154,7 +154,7 @@ const api: ClipForgeApi = {
     setDefaultWatermark: (id) => invoke(IPC.studioWatermarkDefault, { id }),
     importWatermark: (path) => invoke(IPC.studioWatermarkImport, { path }),
     exportClip: (projectId, clipId) => invoke(IPC.studioExportClip, { projectId, clipId }),
-    exportAll: (projectId) => invoke(IPC.studioExportAll, { projectId }),
+    exportAll: (projectId, all) => invoke(IPC.studioExportAll, { projectId, all }),
     outputFolder: (projectId) => invoke(IPC.studioOutputFolder, { projectId }),
     openExport: (projectId, clipId, reveal) =>
       invoke(IPC.studioOpenExport, { projectId, clipId, reveal }),

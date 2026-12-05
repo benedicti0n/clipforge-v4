@@ -243,7 +243,7 @@ export function registerIpcHandlers(services: IpcServices): void {
       path: await watermarks.importImage(input.path)
     }),
     'studio:exportClip': async (input) => exporter.start(input.projectId, input.clipId),
-    'studio:exportAll': async (input) => exporter.startAll(input.projectId),
+    'studio:exportAll': async (input) => exporter.startAll(input.projectId, input.all ?? false),
     'studio:outputFolder': async (input) => ({
       path: await exporter.outputFolderFor(input.projectId)
     }),

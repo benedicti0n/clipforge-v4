@@ -6,6 +6,7 @@ export interface RecoveryOutputs {
   clips: boolean
   studio: boolean
   captions: boolean
+  export: boolean
 }
 
 export function recoverStepStatus(

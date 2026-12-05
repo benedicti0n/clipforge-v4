@@ -158,6 +158,20 @@ export function exportBitrateFor(
   return Math.round(base * (quality === 'high' ? 1.5 : 1))
 }
 
+export function exportClipRelativeFolder(
+  watermarkName: string | null,
+  index: number,
+  topic: string
+): string {
+  const profile = slugifyName(watermarkName ?? 'No watermark', 60)
+  const base = `${String(index + 1).padStart(2, '0')}-${slugifyName(topic, 60)}`
+  return `${profile}/${base}`
+}
+
+export function captionFileName(videoFileName: string): string {
+  return videoFileName.replace(/\.mp4$/i, '_caption.txt')
+}
+
 export function slugifyName(value: string, maxLength = 60): string {
   const slug = value
     .toLowerCase()

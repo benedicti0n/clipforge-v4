@@ -120,6 +120,7 @@ export const WatermarkConfigSchema = z.object({
   fontWeight: z.number().int().min(100).max(900),
   color: z.string(),
   strokeColor: z.string(),
+  strokeEnabled: z.boolean().optional(),
   strokeWidth: z.number().min(0).max(20),
   shadow: CaptionShadowSchema.nullable(),
   position: WatermarkPositionSchema,

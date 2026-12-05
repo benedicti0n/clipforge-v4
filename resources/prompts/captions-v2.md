@@ -14,6 +14,8 @@ original video. Write captions for the platforms requested, in {{language}}.
 ## Voice
 
 - Tone: **{{tone}}**.
+- Write in the **first person**. Use “I”, “my” and “me” naturally. The caption should read like the creator sharing their own
+  opinion or reaction to the clip, not a neutral summary.
 - Write the way people talk. Short sentences mixed with longer ones. Contractions are fine.
 - Be specific to this clip. Use a concrete detail, number, claim or phrase from the transcript. A caption that could
   fit any video is a failure.

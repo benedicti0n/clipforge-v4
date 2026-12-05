@@ -165,7 +165,7 @@ interface AppStore {
   setDefaultWatermark: (id: string | null) => Promise<boolean>
   importWatermark: (path: string) => Promise<string | null>
   exportClip: (clipId: string) => Promise<boolean>
-  exportAll: () => Promise<boolean>
+  exportAll: (all?: boolean) => Promise<boolean>
   cancelExport: (jobId: string) => Promise<void>
   openExport: (clipId: string, reveal?: boolean) => Promise<void>
   openOutputFolder: () => Promise<void>
@@ -895,11 +895,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }
   },
 
-  exportAll: async () => {
+  exportAll: async (all = false) => {
     const project = get().project
     if (!project) return false
     try {
-      const results = await call(window.api.studio.exportAll(project.id))
+      const results = await call(window.api.studio.exportAll(project.id, all))
       const existing = get().exportQueue.filter(
         (item) => !results.some((result) => result.jobId === item.jobId)
       )

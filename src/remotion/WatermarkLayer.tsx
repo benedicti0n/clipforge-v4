@@ -62,7 +62,7 @@ export function WatermarkLayer({
         color: config.color,
         whiteSpace: 'nowrap',
         lineHeight: 1.1,
-        ...(config.strokeWidth > 0
+        ...(config.strokeEnabled && config.strokeWidth > 0
           ? { WebkitTextStroke: `${config.strokeWidth}px ${config.strokeColor}` }
           : {}),
         ...(config.shadow

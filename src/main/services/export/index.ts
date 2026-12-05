@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { shell, utilityProcess, type UtilityProcess } from 'electron'
 import { AppError } from '@shared/errors'
@@ -9,13 +9,16 @@ import {
 } from '@shared/schemas/studio'
 import {
   bundleHash,
+  captionFileName,
+  exportClipRelativeFolder,
   exportBitrateFor,
-  nextFileName,
   slugifyName,
   verifyExportProbe,
   type BundleEntry
 } from '@shared/export'
 import type { Project } from '@shared/schemas/project'
+import { CaptionsRecordSchema } from '@shared/captions/schema'
+import { captionsMarkdown } from '@shared/captions/humanizer'
 import { ensureFreeSpace, formatBytes } from '../disk'
 import { probeMedia } from '../ffmpeg/probe'
 import type { JobContext, JobManager } from '../../jobs/job-manager'
@@ -77,8 +80,6 @@ async function readTree(dir: string, root: string, entries: BundleEntry[]): Prom
 }
 
 export class ExportService {
-  private readonly reserved = new Set<string>()
-
   constructor(private readonly deps: ExportServiceDeps) {}
 
   async start(projectId: string, clipId: string): Promise<ExportStartResult> {
@@ -86,17 +87,15 @@ export class ExportService {
     if (!project.source) throw new AppError('NO_SOURCE', 'Add a source video first')
     const built = await this.deps.studio.buildComposition(projectId, clipId)
     const outputFolder = this.outputFolder(project)
-    await mkdir(outputFolder, { recursive: true })
-    const existing = await readdir(outputFolder).catch(() => [] as string[])
-    const taken = new Set([...existing, ...this.reserved].map((name) => name.toLowerCase()))
-    const base = `${String(built.clip.index + 1).padStart(2, '0')}-${slugifyName(
-      built.clip.clip.topic,
-      60
-    )}`
-    const fileName = nextFileName(base, 'mp4', taken)
-    this.reserved.add(fileName.toLowerCase())
-    const finalPath = join(outputFolder, fileName)
-    const tempPath = join(outputFolder, `.render-${built.clip.id}-${Date.now()}.mp4`)
+    const profileLabel =
+      built.watermarkName ??
+      (built.edits.watermarkEnabled && built.edits.watermark ? 'Custom watermark' : 'No watermark')
+    const relative = exportClipRelativeFolder(profileLabel, built.clip.index, built.clip.clip.topic)
+    const base = relative.split('/').at(-1) ?? 'clip'
+    const clipFolder = join(outputFolder, relative)
+    await mkdir(clipFolder, { recursive: true })
+    const finalPath = join(clipFolder, `${base}.mp4`)
+    const tempPath = join(clipFolder, `.render-${built.clip.id}-${Date.now()}.mp4`)
     const durationMs = Math.max(1, built.props.clipEndMs - built.props.clipStartMs)
     const videoBitrate = exportBitrateFor(
       built.outputWidth,
@@ -108,30 +107,26 @@ export class ExportService {
     const jobId = this.deps.jobs.start(
       'studio.export',
       async (context) => {
-        try {
-          await this.renderClip({
-            projectId,
-            project,
-            clipId,
-            finalPath,
-            tempPath,
-            built,
-            videoBitrate,
-            durationMs,
-            context
-          })
-        } finally {
-          this.reserved.delete(fileName.toLowerCase())
-        }
+        await this.renderClip({
+          projectId,
+          project,
+          clipId,
+          finalPath,
+          tempPath,
+          built,
+          videoBitrate,
+          durationMs,
+          context
+        })
       },
       { heavy: true }
     )
     return { jobId, clipId }
   }
 
-  async startAll(projectId: string): Promise<ExportStartResult[]> {
+  async startAll(projectId: string, all = false): Promise<ExportStartResult[]> {
     const state = await this.deps.studio.getState(projectId)
-    const selected = state.clips.filter((clip) => clip.selected)
+    const selected = all ? state.clips : state.clips.filter((clip) => clip.selected)
     const results: ExportStartResult[] = []
     for (const clip of selected) {
       results.push(await this.start(projectId, clip.id))
@@ -209,6 +204,7 @@ export class ExportService {
         context
       )
       await rename(input.tempPath, input.finalPath)
+      await this.writeCaptionFile(input.projectId, input.clipId, input.finalPath)
       const sizeBytes = await stat(input.finalPath).then((entry) => entry.size)
       const probe = await probeMedia(input.finalPath, this.deps.userDataDir)
       const warnings = verifyExportProbe(probe, {
@@ -248,6 +244,25 @@ export class ExportService {
       context.reportProgress(1, { stage: 'Done' })
     } finally {
       await rm(input.tempPath, { force: true }).catch(() => undefined)
+    }
+  }
+
+  private async writeCaptionFile(
+    projectId: string,
+    clipId: string,
+    finalPath: string
+  ): Promise<void> {
+    const recordFile = join(
+      this.deps.settings.get().workspaceDir,
+      projectId,
+      'captions',
+      `${clipId}.json`
+    )
+    try {
+      const record = CaptionsRecordSchema.parse(JSON.parse(await readFile(recordFile, 'utf8')))
+      await writeFile(captionFileName(finalPath), captionsMarkdown(record.current), 'utf8')
+    } catch {
+      // Captions are optional; the export still succeeds without them.
     }
   }
 

@@ -15,7 +15,8 @@ describe('stepper rules', () => {
       transcription: 'locked',
       clips: 'locked',
       studio: 'locked',
-      captions: 'locked'
+      captions: 'locked',
+      export: 'locked'
     })
   })
 
@@ -32,7 +33,8 @@ describe('stepper rules', () => {
       transcription: 'done',
       clips: 'done',
       studio: 'done',
-      captions: 'done'
+      captions: 'done',
+      export: 'done'
     }
     const reset = applyStepStatus(complete, 'transcription', 'ready')
     expect(reset).toEqual({
@@ -40,7 +42,8 @@ describe('stepper rules', () => {
       transcription: 'ready',
       clips: 'locked',
       studio: 'locked',
-      captions: 'locked'
+      captions: 'locked',
+      export: 'locked'
     })
   })
 
@@ -67,11 +70,12 @@ describe('stepper rules', () => {
     steps = applyStepStatus(steps, 'clips', 'done')
     steps = applyStepStatus(steps, 'studio', 'done')
     steps = applyStepStatus(steps, 'captions', 'done')
-    expect(furthestUnlockedStep(steps)).toBe('captions')
+    expect(furthestUnlockedStep(steps)).toBe('export')
   })
 
   it('returns the last step as its own next step', () => {
-    expect(nextStepId('captions')).toBeNull()
+    expect(nextStepId('export')).toBeNull()
+    expect(nextStepId('captions')).toBe('export')
     expect(nextStepId('source')).toBe('transcription')
   })
 })

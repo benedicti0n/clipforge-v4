@@ -20,6 +20,7 @@ import { TranscriptionStep } from '@renderer/steps/transcription/TranscriptionSt
 import { ClipsStep } from '@renderer/steps/clips/ClipsStep'
 import { StudioStep } from '@renderer/steps/studio/StudioStep'
 import { CaptionsStep } from '@renderer/steps/captions/CaptionsStep'
+import { ExportStep } from '@renderer/steps/export/ExportStep'
 import { Button } from '@renderer/components/ui/button'
 import { Toaster } from '@renderer/components/ui/sonner'
 import { StepErrorBoundary } from '@renderer/components/step-error-boundary'
@@ -185,6 +186,10 @@ export default function App() {
                   ) : activeStep === 'captions' ? (
                     <StepErrorBoundary step="captions">
                       <CaptionsStep project={project} />
+                    </StepErrorBoundary>
+                  ) : activeStep === 'export' ? (
+                    <StepErrorBoundary step="export">
+                      <ExportStep projectId={project.id} />
                     </StepErrorBoundary>
                   ) : (
                     <StepErrorBoundary step={activeStep}>

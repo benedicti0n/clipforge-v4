@@ -1,4 +1,12 @@
-import { AudioLines, Braces, Captions, Clapperboard, Film, type LucideIcon } from 'lucide-react'
+import {
+  Archive,
+  AudioLines,
+  Braces,
+  Captions,
+  Clapperboard,
+  Film,
+  type LucideIcon
+} from 'lucide-react'
 import type { StepId } from '@shared/ipc-contract'
 
 export const STEP_ICONS: Record<StepId, LucideIcon> = {
@@ -6,7 +14,8 @@ export const STEP_ICONS: Record<StepId, LucideIcon> = {
   transcription: AudioLines,
   clips: Braces,
   studio: Clapperboard,
-  captions: Captions
+  captions: Captions,
+  export: Archive
 }
 
 export const STEP_HEADLINES: Record<StepId, string> = {
@@ -14,7 +23,8 @@ export const STEP_HEADLINES: Record<StepId, string> = {
   transcription: 'Turn speech into timed text',
   clips: 'Find the moments worth clipping',
   studio: 'Cut it, caption it, style it',
-  captions: 'Captions that sound human'
+  captions: 'Captions that sound human',
+  export: 'Export everything, ready to post'
 }
 
 export const STEP_PLANS: Record<StepId, string[]> = {
@@ -42,5 +52,10 @@ export const STEP_PLANS: Record<StepId, string[]> = {
     'YouTube, Instagram, TikTok, LinkedIn and X in one pass',
     'Tone, hashtag count and CTA controls per clip',
     'Humanized copy that reads like a creator, saved next to each export'
+  ],
+  export: [
+    'One button exports every clip in the project',
+    'Each clip gets its own watermark folder and subfolder',
+    'Video and caption text land together, ready to upload'
   ]
 }

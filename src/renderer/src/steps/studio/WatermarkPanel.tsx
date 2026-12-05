@@ -77,7 +77,7 @@ function previewStyle(config: WatermarkConfig, width = 320, height = 180): React
     color: config.color,
     whiteSpace: 'nowrap',
     lineHeight: 1.1,
-    ...(config.strokeWidth > 0
+    ...(config.strokeEnabled && config.strokeWidth > 0
       ? { WebkitTextStroke: `${config.strokeWidth}px ${config.strokeColor}` }
       : {}),
     ...(config.shadow
@@ -236,6 +236,7 @@ function emptyTextConfig(): WatermarkConfig {
     fontWeight: 800,
     color: '#FFFFFF',
     strokeColor: '#000000',
+    strokeEnabled: false,
     strokeWidth: 2,
     shadow: { color: 'rgba(0,0,0,0.5)', blur: 6, offsetX: 0, offsetY: 2 },
     position: 'bottom-right',
@@ -516,12 +517,34 @@ export function WatermarkPanel({
                 value={active.color}
                 onChange={(value) => patch({ color: value })}
               />
-              <ColorField
-                label="Stroke"
-                value={active.strokeColor}
-                onChange={(value) => patch({ strokeColor: value })}
-              />
+              {active.strokeEnabled && (
+                <ColorField
+                  label="Stroke"
+                  value={active.strokeColor}
+                  onChange={(value) => patch({ strokeColor: value })}
+                />
+              )}
             </div>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={active.strokeEnabled}
+                onChange={(event) => patch({ strokeEnabled: event.target.checked })}
+              />
+              Enable text stroke
+            </label>
+            {active.strokeEnabled && (
+              <RangeField
+                label="Stroke width"
+                value={active.strokeWidth}
+                min={0}
+                max={10}
+                step={0.5}
+                suffix="px"
+                defaultValue={2}
+                onChange={(value) => patch({ strokeWidth: value })}
+              />
+            )}
           </div>
         )}
 

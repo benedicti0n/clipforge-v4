@@ -276,7 +276,10 @@ export const ipcContract = {
     SourceProjectIdSchema.extend({ clipId: zod.string().min(1) }),
     ExportStartResultSchema
   ),
-  [IPC.studioExportAll]: invoke(SourceProjectIdSchema, zod.array(ExportStartResultSchema)),
+  [IPC.studioExportAll]: invoke(
+    SourceProjectIdSchema.extend({ all: zod.boolean().optional() }),
+    zod.array(ExportStartResultSchema)
+  ),
   [IPC.studioOutputFolder]: invoke(SourceProjectIdSchema, zod.object({ path: zod.string() })),
   [IPC.captionsState]: invoke(SourceProjectIdSchema, CaptionsStateSchema),
   [IPC.captionsEstimate]: invoke(

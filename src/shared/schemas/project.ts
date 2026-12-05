@@ -5,13 +5,19 @@ import { WhisperLanguageSchema, WhisperModelSchema } from './transcription'
 export const StepStatusSchema = z.enum(STEP_STATUSES)
 export const StepIdSchema = z.enum(STEP_IDS)
 
-export const StepStateSchema = z.object({
-  source: StepStatusSchema,
-  transcription: StepStatusSchema,
-  clips: StepStatusSchema,
-  studio: StepStatusSchema,
-  captions: StepStatusSchema
-})
+export const StepStateSchema = z
+  .object({
+    source: StepStatusSchema,
+    transcription: StepStatusSchema,
+    clips: StepStatusSchema,
+    studio: StepStatusSchema,
+    captions: StepStatusSchema,
+    export: StepStatusSchema.default('locked')
+  })
+  .transform((steps) => ({
+    ...steps,
+    export: steps.export === 'locked' && steps.captions === 'done' ? 'ready' : steps.export
+  }))
 
 export const SourceSchema = z.object({
   kind: z.enum(['upload', 'youtube']),

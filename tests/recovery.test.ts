@@ -6,7 +6,8 @@ const none = {
   transcription: false,
   clips: false,
   studio: false,
-  captions: false
+  captions: false,
+  export: false
 }
 
 describe('startup recovery', () => {
