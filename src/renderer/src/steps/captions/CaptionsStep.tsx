@@ -20,6 +20,7 @@ import {
   SelectValue
 } from '@renderer/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
+import { ModelPicker } from '@renderer/steps/clips/ClipsStep'
 
 const LABELS: Record<CaptionPlatform, string> = {
   youtube: 'YouTube',
@@ -74,6 +75,8 @@ export function CaptionsStep({ project }: { project: Project }) {
   const job = useAppStore((s) => s.currentJob)
   const refreshState = useAppStore((s) => s.refreshCaptionsState)
   const refreshModels = useAppStore((s) => s.refreshOpenRouterModels)
+  const modelsLoading = useAppStore((s) => s.modelsLoading)
+  const toggleFavorite = useAppStore((s) => s.toggleFavoriteModel)
   const generate = useAppStore((s) => s.generateCaptions)
   const generateBatch = useAppStore((s) => s.generateCaptionsBatch)
   const cancelJob = useAppStore((s) => s.cancelJob)
@@ -250,24 +253,18 @@ export function CaptionsStep({ project }: { project: Project }) {
 
         <Card className="space-y-2 p-3">
           <div className="text-[11px] font-semibold">Options</div>
-          <label className="block space-y-1 text-[9px] text-muted-foreground">
-            Model
-            <Select
-              value={opt?.captionsModel ?? models[0]?.id ?? ''}
-              onValueChange={(v) => void option({ captionsModel: v })}
-            >
-              <SelectTrigger className="h-7 text-[9px]">
-                <SelectValue placeholder="Choose a model" />
-              </SelectTrigger>
-              <SelectContent>
-                {models.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
+          <div className="space-y-1 text-[9px] text-muted-foreground">
+            <div>Model</div>
+            <ModelPicker
+              models={models}
+              modelId={opt?.captionsModel ?? models[0]?.id ?? null}
+              loading={modelsLoading}
+              favorites={settings?.favoriteOpenRouterModels ?? []}
+              onSelect={(model) => void option({ captionsModel: model.id })}
+              onFavorite={(id) => void toggleFavorite(id)}
+              onRefresh={() => void refreshModels(true)}
+            />
+          </div>
           <div className="grid grid-cols-2 gap-1 text-[9px]">
             {CAPTION_PLATFORMS.map((key) => (
               <label key={key} className="flex items-center gap-1">

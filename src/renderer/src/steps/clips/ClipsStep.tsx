@@ -207,7 +207,7 @@ function PromptEditorDialog({
   )
 }
 
-function ModelPicker({
+export function ModelPicker({
   models,
   modelId,
   loading,
