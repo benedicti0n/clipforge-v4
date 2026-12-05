@@ -4,7 +4,10 @@ import {
   AlertTriangle,
   ArrowRight,
   Check,
+  Download,
+  ExternalLink,
   Film,
+  FolderOpen,
   Loader2,
   Maximize,
   Minimize,
@@ -17,6 +20,7 @@ import {
   Sparkles,
   Timer,
   Type,
+  X,
   Volume2,
   VolumeX
 } from 'lucide-react'
@@ -25,10 +29,14 @@ import type {
   CaptionPreset,
   CaptionStyle,
   ClipEditsPatch,
+  FormatConfig,
   Project,
-  StudioClip
+  StudioClip,
+  WatermarkConfig
 } from '@shared/ipc-contract'
-import { mergeCaptionStyle } from '@shared/schemas/studio'
+import { DEFAULT_FORMAT, mergeCaptionStyle } from '@shared/schemas/studio'
+import { outputSizeFor } from '@shared/export'
+import { clampPlayerFrame, formatPlayerClock } from '@shared/studio/player'
 import { buildCaptionPages, wordsForClip, applyCaptionTextOverrides } from '@shared/studio/captions'
 import { formatShort, parseTimestamp } from '@shared/time'
 import { cn } from '@renderer/lib/utils'
@@ -43,6 +51,8 @@ import { BUILTIN_CAPTION_PRESETS } from '@video/presets'
 import { CaptionPanel } from './CaptionPanel'
 import { CaptionPageStrip } from './CaptionPageStrip'
 import { ClipPanel } from './ClipPanel'
+import { FormatPanel } from './FormatPanel'
+import { WatermarkPanel } from './WatermarkPanel'
 import { useMediaUrl } from './use-media-url'
 
 interface StudioStepProps {
@@ -121,12 +131,30 @@ export function StudioStep({ project }: StudioStepProps) {
   const saveCaptionPreset = useAppStore((state) => state.saveCaptionPreset)
   const deleteCaptionPreset = useAppStore((state) => state.deleteCaptionPreset)
   const setDefaultCaptionPreset = useAppStore((state) => state.setDefaultCaptionPreset)
+  const saveWatermark = useAppStore((state) => state.saveWatermark)
+  const deleteWatermark = useAppStore((state) => state.deleteWatermark)
+  const setDefaultWatermark = useAppStore((state) => state.setDefaultWatermark)
+  const importWatermark = useAppStore((state) => state.importWatermark)
+  const exportQueue = useAppStore((state) => state.exportQueue)
+  const exportClip = useAppStore((state) => state.exportClip)
+  const exportAll = useAppStore((state) => state.exportAll)
+  const cancelExport = useAppStore((state) => state.cancelExport)
+  const openExport = useAppStore((state) => state.openExport)
+  const openOutputFolder = useAppStore((state) => state.openOutputFolder)
   const setActiveStep = useAppStore((state) => state.setActiveStep)
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draftStyle, setDraftStyle] = useState<CaptionStyle | null>(null)
   const [draftTrim, setDraftTrim] = useState<{ startMs: number; endMs: number } | null>(null)
   const [draftText, setDraftText] = useState<Record<string, string>>({})
+  const [draftFormat, setDraftFormat] = useState<FormatConfig | undefined>(undefined)
+  const [draftWatermark, setDraftWatermark] = useState<WatermarkConfig | null | undefined>(
+    undefined
+  )
+  const [draftWatermarkEnabled, setDraftWatermarkEnabled] = useState<boolean | undefined>(undefined)
+  const [draftWatermarkProfileId, setDraftWatermarkProfileId] = useState<string | null | undefined>(
+    undefined
+  )
   const [loop, setLoop] = useState(true)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
@@ -154,10 +182,22 @@ export function StudioStep({ project }: StudioStepProps) {
   const clipEndMs = selected ? parseTimestamp(selected.clip.endTime) : 0
   const trim = draftTrim ?? { startMs: clipStartMs, endMs: clipEndMs }
   const fps = project.source?.fps ?? 30
-  const width = project.source?.width ?? 1920
-  const height = project.source?.height ?? 1080
+  const sourceWidth = project.source?.width ?? 1920
+  const sourceHeight = project.source?.height ?? 1080
+  const format = draftFormat ?? edits?.format ?? DEFAULT_FORMAT
+  const output = outputSizeFor(format.aspect, sourceWidth, sourceHeight, format.matchSource)
+  const width = output.width
+  const height = output.height
   const cut = selected?.cut ?? null
   const videoUrl = useMediaUrl(cut?.path, cut?.createdAt)
+  const watermarkConfig = draftWatermark === undefined ? (edits?.watermark ?? null) : draftWatermark
+  const watermarkEnabled =
+    draftWatermarkEnabled === undefined ? (edits?.watermarkEnabled ?? true) : draftWatermarkEnabled
+  const watermarkProfileId =
+    draftWatermarkProfileId === undefined
+      ? (edits?.watermarkProfileId ?? null)
+      : draftWatermarkProfileId
+  const watermarkUrl = useMediaUrl(watermarkConfig?.imagePath ?? null)
   const cutting =
     currentJob?.type === 'studio.cut' &&
     (currentJob.status === 'running' || currentJob.status === 'queued')
@@ -199,6 +239,10 @@ export function StudioStep({ project }: StudioStepProps) {
     setDraftStyle(null)
     setDraftTrim(null)
     setDraftText({})
+    setDraftFormat(undefined)
+    setDraftWatermark(undefined)
+    setDraftWatermarkEnabled(undefined)
+    setDraftWatermarkProfileId(undefined)
   }, [])
 
   const syncDraft = useCallback(
@@ -212,6 +256,10 @@ export function StudioStep({ project }: StudioStepProps) {
         }
       )
       setDraftText(nextEdits.textOverrides)
+      setDraftFormat(nextEdits.format)
+      setDraftWatermark(nextEdits.watermark)
+      setDraftWatermarkEnabled(nextEdits.watermarkEnabled)
+      setDraftWatermarkProfileId(nextEdits.watermarkProfileId)
     },
     []
   )
@@ -288,7 +336,7 @@ export function StudioStep({ project }: StudioStepProps) {
   }, [selected?.id, videoUrl, durationInFrames])
 
   const seek = (nextFrame: number): void => {
-    playerRef.current?.seekTo(Math.max(0, Math.min(durationInFrames - 1, nextFrame)))
+    playerRef.current?.seekTo(clampPlayerFrame(nextFrame, durationInFrames))
   }
 
   const onKeyDown = (event: React.KeyboardEvent): void => {
@@ -377,36 +425,133 @@ export function StudioStep({ project }: StudioStepProps) {
     toast.message(extraPadding ? 'Re-cutting with extra padding…' : 'Re-cutting clip…')
   }
 
-  const inputProps = useMemo(
-    () => ({
+  const changeFormat = (next: FormatConfig): void => {
+    setDraftFormat(next)
+    scheduleSave({ format: next })
+  }
+
+  const changeWatermark = (next: WatermarkConfig | null): void => {
+    setDraftWatermark(next)
+    scheduleSave({ watermark: next })
+  }
+
+  const toggleWatermark = (enabled: boolean): void => {
+    setDraftWatermarkEnabled(enabled)
+    scheduleSave({ watermarkEnabled: enabled })
+  }
+
+  const selectWatermarkProfile = (profile: { id: string; config: WatermarkConfig }): void => {
+    setDraftWatermark(profile.config)
+    setDraftWatermarkProfileId(profile.id)
+    setDraftWatermarkEnabled(true)
+    saveNow({
+      watermark: profile.config,
+      watermarkProfileId: profile.id,
+      watermarkEnabled: true
+    })
+  }
+
+  const saveWatermarkProfile = async (name: string, existingId?: string): Promise<void> => {
+    if (!watermarkConfig) return
+    const saved = await saveWatermark({ id: existingId ?? null, name, config: watermarkConfig })
+    if (!saved) return
+    setDraftWatermark(saved.config)
+    setDraftWatermarkProfileId(saved.id)
+    setDraftWatermarkEnabled(true)
+    saveNow({
+      watermark: saved.config,
+      watermarkProfileId: saved.id,
+      watermarkEnabled: true
+    })
+    await refreshStudioState(project.id)
+  }
+
+  const removeWatermarkProfile = async (id: string): Promise<void> => {
+    const deleted = await deleteWatermark(id)
+    if (!deleted) return
+    const next = useAppStore.getState().studioState
+    const fallback =
+      next?.watermarkProfiles.find((profile) => profile.id === next.defaultWatermarkProfileId) ??
+      next?.watermarkProfiles[0] ??
+      null
+    if (watermarkProfileId === id) {
+      setDraftWatermark(fallback?.config ?? null)
+      setDraftWatermarkProfileId(fallback?.id ?? null)
+      setDraftWatermarkEnabled(Boolean(fallback))
+      saveNow({
+        watermark: fallback?.config ?? null,
+        watermarkProfileId: fallback?.id ?? null,
+        watermarkEnabled: Boolean(fallback)
+      })
+    }
+    await refreshStudioState(project.id)
+  }
+
+  const applyWatermarkToAll = async (): Promise<void> => {
+    flushPending()
+    for (const clip of selectedClips) {
+      await saveClipEdits(clip.id, {
+        watermark: watermarkConfig,
+        watermarkEnabled,
+        watermarkProfileId
+      })
+    }
+    toast.success(`Applied watermark to ${selectedClips.length} clips`)
+  }
+
+  const applyFormatToAll = async (): Promise<void> => {
+    flushPending()
+    for (const clip of selectedClips) {
+      await saveClipEdits(clip.id, { format })
+    }
+    toast.success(`Applied ${format.aspect} format to ${selectedClips.length} clips`)
+  }
+
+  const startExport = (): void => {
+    if (selected) void exportClip(selected.id)
+  }
+
+  const inputProps = useMemo(() => {
+    const rawWatermark = edits?.watermarkEnabled ? edits.watermark : null
+    const watermark =
+      rawWatermark && (rawWatermark.type !== 'image' || watermarkUrl)
+        ? { ...rawWatermark, imagePath: watermarkUrl }
+        : null
+    return {
       videoSrc: videoUrl ?? '',
       fps,
       width,
       height,
+      sourceWidth,
+      sourceHeight,
       cutStartMs: cut?.cutStartMs ?? clipStartMs,
       clipStartMs: trim.startMs,
       clipEndMs: trim.endMs,
       words: compositionWords,
       caption: style ?? BUILTIN_CAPTION_PRESETS[0]!.style,
       captionOverrides: { style: {}, text: draftText },
-      watermark: null,
-      aspect: 'source' as const,
-      framing: 'crop-center' as const
-    }),
-    [
-      videoUrl,
-      fps,
-      width,
-      height,
-      cut?.cutStartMs,
-      clipStartMs,
-      trim.startMs,
-      trim.endMs,
-      compositionWords,
-      style,
-      draftText
-    ]
-  )
+      watermark,
+      format
+    }
+  }, [
+    videoUrl,
+    fps,
+    width,
+    height,
+    sourceWidth,
+    sourceHeight,
+    cut?.cutStartMs,
+    clipStartMs,
+    trim.startMs,
+    trim.endMs,
+    compositionWords,
+    style,
+    draftText,
+    edits?.watermark,
+    edits?.watermarkEnabled,
+    watermarkUrl,
+    format
+  ])
 
   if (!studioState && studioLoading) {
     return (
@@ -443,7 +588,9 @@ export function StudioStep({ project }: StudioStepProps) {
             </span>
             <span className="text-[10px] text-muted-foreground">
               {selectedClips.length} selected clip{selectedClips.length === 1 ? '' : 's'} ·{' '}
-              {project.source ? `${width}×${height} · ${fps.toFixed(2)} fps` : 'no source'}
+              {project.source
+                ? `${sourceWidth}×${sourceHeight} → ${width}×${height} · ${fps.toFixed(2)} fps`
+                : 'no source'}
             </span>
           </div>
           <h1 className="mt-2.5 text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">
@@ -454,12 +601,42 @@ export function StudioStep({ project }: StudioStepProps) {
             word-synced captions, fine-trim inside the cut, and keep every edit per clip.
           </p>
         </div>
-        {project.steps.studio === 'done' && (
-          <Button size="lg" className="gap-2" onClick={() => setActiveStep('captions')}>
-            Continue to Captions
-            <ArrowRight className="size-4" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 px-2.5 text-[10px]"
+            onClick={() => void openOutputFolder()}
+          >
+            <FolderOpen className="size-3.5" />
+            Output folder
           </Button>
-        )}
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 px-2.5 text-[10px]"
+            disabled={selectedClips.length === 0}
+            onClick={() => void exportAll()}
+          >
+            <Download className="size-3.5" />
+            Export all
+          </Button>
+          <Button
+            size="sm"
+            className="h-8 gap-1.5 px-2.5 text-[10px]"
+            disabled={!selected || !selected.cut || selected.cutState !== 'ready'}
+            onClick={startExport}
+          >
+            <Download className="size-3.5" />
+            Export clip
+          </Button>
+          {project.steps.studio === 'done' && (
+            <Button size="lg" className="gap-2" onClick={() => setActiveStep('captions')}>
+              Continue to Captions
+              <ArrowRight className="size-4" />
+            </Button>
+          )}
+        </div>
       </div>
 
       {cutFailed && currentJob?.error && (
@@ -521,11 +698,30 @@ export function StudioStep({ project }: StudioStepProps) {
                       </span>
                       <span className="truncate text-[10px] font-medium">{clip.clip.topic}</span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <CutStatusPill clip={clip} cutting={cutting} />
                       <span className="text-[8.5px] text-muted-foreground">
                         V{clip.clip.viralityScore} · Val{clip.clip.valueScore}
                       </span>
+                      {clip.exportRecord && (
+                        <span
+                          className={cn(
+                            'text-[8px]',
+                            clip.exportStale ? 'text-[var(--warning)]' : 'text-[var(--success)]'
+                          )}
+                          title={clip.exportRecord.file}
+                        >
+                          {clip.exportStale
+                            ? 'Re-export'
+                            : `Exported ${new Date(clip.exportRecord.createdAt).toLocaleTimeString(
+                                [],
+                                {
+                                  hour: '2-digit',
+                                  minute: '2-digit'
+                                }
+                              )}`}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <span
@@ -596,8 +792,12 @@ export function StudioStep({ project }: StudioStepProps) {
                   tabIndex={0}
                   data-studio-player="true"
                   onKeyDown={onKeyDown}
-                  className="relative flex items-center justify-center bg-black outline-none"
-                  style={{ aspectRatio: `${width} / ${height}` }}
+                  className="relative mx-auto overflow-hidden bg-black outline-none"
+                  style={{
+                    width: '100%',
+                    maxWidth: `${Math.round((560 * width) / height)}px`,
+                    aspectRatio: `${width} / ${height}`
+                  }}
                 >
                   <Player
                     ref={playerRef}
@@ -619,7 +819,7 @@ export function StudioStep({ project }: StudioStepProps) {
                     type="range"
                     min={0}
                     max={Math.max(0, durationInFrames - 1)}
-                    value={Math.min(frame, Math.max(0, durationInFrames - 1))}
+                    value={clampPlayerFrame(frame, durationInFrames)}
                     onChange={(event) => seek(Number(event.target.value))}
                     aria-label="Scrub video"
                     className="h-1 w-full cursor-pointer accent-[var(--accent)]"
@@ -634,7 +834,7 @@ export function StudioStep({ project }: StudioStepProps) {
                       {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
                     </Button>
                     <span className="font-mono text-[9.5px] text-muted-foreground">
-                      {formatShort(currentMs)} / {formatShort(durationMs)}
+                      {formatPlayerClock(currentMs)} / {formatPlayerClock(durationMs)}
                     </span>
                     <Button
                       variant="ghost"
@@ -761,23 +961,133 @@ export function StudioStep({ project }: StudioStepProps) {
                 />
               ) : null}
             </TabsContent>
-            <TabsContent value="watermark" className="p-4">
-              <div className="rounded-xl border border-dashed border-border/60 bg-background/20 p-4 text-center">
-                <Settings2 className="mx-auto size-5 text-muted-foreground/50" />
-                <div className="mt-2 text-[11px] font-medium">Watermark</div>
-                <p className="mt-1 text-[9.5px] text-muted-foreground">Coming in Phase 5.</p>
-              </div>
+            <TabsContent value="watermark" className="flex min-h-0 flex-1 flex-col">
+              {studioState ? (
+                <WatermarkPanel
+                  profiles={studioState.watermarkProfiles}
+                  defaultProfileId={studioState.defaultWatermarkProfileId}
+                  config={watermarkConfig}
+                  enabled={watermarkEnabled}
+                  profileId={watermarkProfileId}
+                  onConfigChange={changeWatermark}
+                  onEnabledChange={toggleWatermark}
+                  onSelectProfile={selectWatermarkProfile}
+                  onSaveProfile={saveWatermarkProfile}
+                  onDeleteProfile={removeWatermarkProfile}
+                  onSetDefaultProfile={async (id) => {
+                    await setDefaultWatermark(id)
+                  }}
+                  onImportImage={importWatermark}
+                  onApplyAll={applyWatermarkToAll}
+                />
+              ) : null}
             </TabsContent>
-            <TabsContent value="format" className="p-4">
-              <div className="rounded-xl border border-dashed border-border/60 bg-background/20 p-4 text-center">
-                <Sparkles className="mx-auto size-5 text-muted-foreground/50" />
-                <div className="mt-2 text-[11px] font-medium">Format & export</div>
-                <p className="mt-1 text-[9.5px] text-muted-foreground">Coming in Phase 5.</p>
-              </div>
+            <TabsContent value="format" className="flex min-h-0 flex-1 flex-col">
+              <FormatPanel
+                format={format}
+                sourceWidth={sourceWidth}
+                sourceHeight={sourceHeight}
+                onChange={changeFormat}
+                onApplyAll={applyFormatToAll}
+              />
             </TabsContent>
           </Tabs>
         </Card>
       </div>
+
+      {exportQueue.length > 0 && (
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-border/50 px-3 py-2">
+            <div>
+              <div className="text-[11px] font-semibold">Export queue</div>
+              <div className="text-[9px] text-muted-foreground">
+                Heavy jobs render one at a time · outputs go to the project folder
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1 px-2 text-[9px]"
+              onClick={() => void openOutputFolder()}
+            >
+              <FolderOpen className="size-3" /> Open output
+            </Button>
+          </div>
+          <div className="divide-y divide-border/30">
+            {exportQueue.map((item) => {
+              const clip = studioState?.clips.find((entry) => entry.id === item.clipId)
+              const done = item.status === 'done'
+              const failed = item.status === 'failed' || item.status === 'cancelled'
+              return (
+                <div key={item.jobId} className="flex items-center gap-2 px-3 py-2">
+                  <div className="flex size-6 items-center justify-center rounded-full bg-background/40">
+                    {done ? (
+                      <Check className="size-3.5 text-[var(--success)]" />
+                    ) : failed ? (
+                      <AlertTriangle className="size-3.5 text-[var(--danger)]" />
+                    ) : (
+                      <Loader2 className="size-3.5 animate-spin text-accent" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-[10px] font-medium">
+                        {clip
+                          ? `${String(clip.index + 1).padStart(2, '0')} · ${clip.clip.topic}`
+                          : item.clipId}
+                      </span>
+                      <span className="text-[8.5px] text-muted-foreground">
+                        {item.status === 'queued'
+                          ? 'Queued'
+                          : item.status === 'running'
+                            ? `${Math.round(item.progress * 100)}%`
+                            : item.status}
+                      </span>
+                    </div>
+                    {!done && !failed && (
+                      <Progress value={item.progress * 100} className="mt-1 h-1" />
+                    )}
+                    {failed && item.error && (
+                      <div className="truncate text-[8.5px] text-[var(--danger)]">{item.error}</div>
+                    )}
+                  </div>
+                  {(item.status === 'queued' || item.status === 'running') && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Cancel export"
+                      className="text-muted-foreground hover:text-[var(--danger)]"
+                      onClick={() => void cancelExport(item.jobId)}
+                    >
+                      <X className="size-3" />
+                    </Button>
+                  )}
+                  {done && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 gap-1 px-1.5 text-[9px]"
+                        onClick={() => void openExport(item.clipId)}
+                      >
+                        <ExternalLink className="size-2.5" /> Open
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 px-1.5 text-[9px]"
+                        onClick={() => void openExport(item.clipId, true)}
+                      >
+                        Reveal
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </Card>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 text-[9px] text-muted-foreground">
         <Timer className="size-3" />

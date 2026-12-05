@@ -22,7 +22,8 @@ const JOB_LABELS: Record<string, string> = {
   'whisper.transcribe': 'Whisper · transcription',
   'transcription.whisper': 'Transcription · whisper.cpp',
   'clips.llm': 'Clips · OpenRouter run',
-  'studio.cut': 'Clip Studio · smart cut'
+  'studio.cut': 'Clip Studio · smart cut',
+  'studio.export': 'Clip Studio · export'
 }
 
 const STATUS_VARIANT: Record<JobStatus, 'default' | 'success' | 'danger' | 'warning' | 'outline'> =

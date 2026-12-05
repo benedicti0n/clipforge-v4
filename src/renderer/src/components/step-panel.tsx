@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   AlertTriangle,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   Clock3,
   FolderOpen,
   Loader2,
+  Download,
   Play,
   RotateCcw,
   Sparkles,
@@ -71,8 +72,16 @@ function MetaRow({ label, children }: { label: string; children: ReactNode }) {
 export function StepPanel({ project, step }: StepPanelProps) {
   const appInfo = useAppStore((state) => state.appInfo)
   const setStepStatus = useAppStore((state) => state.setStepStatus)
+  const studioState = useAppStore((state) => state.studioState)
+  const refreshStudioState = useAppStore((state) => state.refreshStudioState)
   const openProjectFolder = useAppStore((state) => state.openProjectFolder)
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (step === 'captions' && !studioState) {
+      void refreshStudioState(project.id)
+    }
+  }, [step, project.id, studioState, refreshStudioState])
 
   const Icon = STEP_ICONS[step]
   const status = project.steps[step]
@@ -151,6 +160,19 @@ export function StepPanel({ project, step }: StepPanelProps) {
               ))}
             </div>
           </div>
+
+          {step === 'captions' && studioState && studioState.exports.length === 0 && (
+            <div className="mt-5 flex items-start gap-2 rounded-xl border border-[rgba(255,196,0,0.25)] bg-[rgba(255,196,0,0.06)] px-3 py-2.5 text-[10px] leading-relaxed text-[var(--warning)]">
+              <Download className="mt-0.5 size-3.5 shrink-0" />
+              <div>
+                <div className="font-medium">Export at least one clip first</div>
+                <div className="mt-0.5">
+                  The Captions step writes copy for finished clips. Open Clip Studio, export a clip,
+                  then come back.
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="mt-5 flex items-center gap-3 rounded-xl border border-border/55 bg-background/20 px-4 py-3">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted/60">

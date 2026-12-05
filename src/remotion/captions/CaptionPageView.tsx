@@ -61,7 +61,7 @@ export function CaptionPageView({ page, caption }: { page: CaptionPage; caption:
 
   const box: CSSProperties = {
     display: 'inline-block',
-    maxWidth: '94%',
+    maxWidth: '90%',
     textAlign: 'center',
     fontFamily: fontFamilyFor(caption.fontFamily),
     fontSize: `${(caption.fontSize / 100) * height}px`,

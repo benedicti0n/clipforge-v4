@@ -26,7 +26,9 @@ import type {
   SecretSummary,
   CaptionPreset,
   ClipEditsPatch,
-  StudioState
+  StudioState,
+  WatermarkConfig,
+  WatermarkProfile
 } from '@shared/ipc-contract'
 import { furthestUnlockedStep, nextStepId } from '@shared/project-steps'
 import { handleClipsRunEnd, mergeClipsRunList } from '@shared/clips/run-refresh'
@@ -37,6 +39,15 @@ import { applyTheme } from '@renderer/lib/theme'
 export interface LogLine {
   line: string
   at: string
+}
+
+export interface ExportQueueItem {
+  jobId: string
+  clipId: string
+  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
+  progress: number
+  etaMs: number | null
+  error: string | null
 }
 
 export interface CurrentJob {
@@ -81,6 +92,7 @@ interface AppStore {
   clipsStreaming: boolean
   studioState: StudioState | null
   studioLoading: boolean
+  exportQueue: ExportQueueItem[]
 
   boot: () => Promise<void>
   refreshProjects: () => Promise<Project[]>
@@ -136,6 +148,19 @@ interface AppStore {
   }) => Promise<CaptionPreset | null>
   deleteCaptionPreset: (id: string) => Promise<boolean>
   setDefaultCaptionPreset: (id: string) => Promise<boolean>
+  saveWatermark: (input: {
+    id?: string | null
+    name: string
+    config: WatermarkConfig
+  }) => Promise<WatermarkProfile | null>
+  deleteWatermark: (id: string) => Promise<boolean>
+  setDefaultWatermark: (id: string | null) => Promise<boolean>
+  importWatermark: (path: string) => Promise<string | null>
+  exportClip: (clipId: string) => Promise<boolean>
+  exportAll: () => Promise<boolean>
+  cancelExport: (jobId: string) => Promise<void>
+  openExport: (clipId: string, reveal?: boolean) => Promise<void>
+  openOutputFolder: () => Promise<void>
   updateClip: (
     index: number,
     patch: {
@@ -235,6 +260,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   clipsStreaming: false,
   studioState: null,
   studioLoading: false,
+  exportQueue: [],
 
   boot: async () => {
     if (get().booting || get().booted) return
@@ -269,6 +295,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         transcriptionOutput: null,
         clipsState: null,
         studioState: null,
+        exportQueue: [],
         currentClipsRunId: null,
         clipsRaw: '',
         clipsReasoning: '',
@@ -756,6 +783,159 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }
   },
 
+  saveWatermark: async (input) => {
+    try {
+      const profile = await call(window.api.studio.saveWatermark(input))
+      await get().refreshStudioState()
+      toast.success(`Saved “${profile.name}”`)
+      return profile
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return null
+    }
+  },
+
+  deleteWatermark: async (id) => {
+    try {
+      const profiles = await call(window.api.studio.deleteWatermark(id))
+      const current = get().studioState
+      if (current) {
+        set({
+          studioState: {
+            ...current,
+            watermarkProfiles: profiles,
+            defaultWatermarkProfileId:
+              current.defaultWatermarkProfileId === id ? null : current.defaultWatermarkProfileId
+          }
+        })
+      }
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  setDefaultWatermark: async (id) => {
+    try {
+      const profiles = await call(window.api.studio.setDefaultWatermark(id))
+      const current = get().studioState
+      if (current) {
+        set({
+          studioState: {
+            ...current,
+            watermarkProfiles: profiles,
+            defaultWatermarkProfileId: id
+          }
+        })
+      }
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  importWatermark: async (path) => {
+    try {
+      const result = await call(window.api.studio.importWatermark(path))
+      return result.path
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return null
+    }
+  },
+
+  exportClip: async (clipId) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const result = await call(window.api.studio.exportClip(project.id, clipId))
+      set({
+        exportQueue: [
+          ...get().exportQueue.filter((item) => item.jobId !== result.jobId),
+          {
+            jobId: result.jobId,
+            clipId: result.clipId,
+            status: 'queued',
+            progress: 0,
+            etaMs: null,
+            error: null
+          }
+        ],
+        currentJob: newJob(result.jobId, 'studio.export', project.id)
+      })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  exportAll: async () => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const results = await call(window.api.studio.exportAll(project.id))
+      const existing = get().exportQueue.filter(
+        (item) => !results.some((result) => result.jobId === item.jobId)
+      )
+      const added = results.map((result) => ({
+        jobId: result.jobId,
+        clipId: result.clipId,
+        status: 'queued' as const,
+        progress: 0,
+        etaMs: null,
+        error: null
+      }))
+      set({
+        exportQueue: [...existing, ...added],
+        currentJob: added[0]
+          ? newJob(added[0].jobId, 'studio.export', project.id)
+          : get().currentJob
+      })
+      return results.length > 0
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  cancelExport: async (jobId) => {
+    try {
+      const { cancelled } = await call(window.api.jobs.cancel(jobId))
+      if (cancelled) {
+        set({
+          exportQueue: get().exportQueue.map((item) =>
+            item.jobId === jobId ? { ...item, status: 'cancelled', error: null } : item
+          )
+        })
+      }
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  },
+
+  openExport: async (clipId, reveal = false) => {
+    const project = get().project
+    if (!project) return
+    try {
+      await call(window.api.studio.openExport(project.id, clipId, reveal))
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  },
+
+  openOutputFolder: async () => {
+    const project = get().project
+    if (!project) return
+    try {
+      await call(window.api.studio.openOutput(project.id))
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  },
+
   updateClip: async (index, patch) => {
     const project = get().project
     if (!project) return false
@@ -857,6 +1037,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         transcriptionOutput: null,
         clipsState: null,
         studioState: null,
+        exportQueue: [],
         currentClipsRunId: null,
         clipsRaw: '',
         clipsReasoning: '',
@@ -880,6 +1061,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         transcriptionOutput: null,
         clipsState: null,
         studioState: null,
+        exportQueue: [],
         currentClipsRunId: null,
         clipsRaw: '',
         clipsReasoning: '',
@@ -921,6 +1103,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         transcriptionOutput: null,
         clipsState: null,
         studioState: null,
+        exportQueue: [],
         currentClipsRunId: null,
         clipsRaw: '',
         clipsReasoning: '',
@@ -1284,6 +1467,40 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   handleJobEvent: (event) => {
     const current = get().currentJob
 
+    if (event.kind === 'progress') {
+      const queue = get().exportQueue
+      if (queue.some((item) => item.jobId === event.jobId)) {
+        set({
+          exportQueue: queue.map((item) =>
+            item.jobId === event.jobId ? { ...item, progress: event.progress } : item
+          )
+        })
+      }
+    }
+
+    if (event.kind === 'status' && event.type === 'studio.export') {
+      const queue = get().exportQueue
+      const existing = queue.find((item) => item.jobId === event.jobId)
+      const next = {
+        jobId: event.jobId,
+        clipId: existing?.clipId ?? '',
+        status: event.status,
+        progress: event.status === 'done' ? 1 : (existing?.progress ?? 0),
+        etaMs: event.status === 'done' ? 0 : (existing?.etaMs ?? null),
+        error: event.error?.message ?? null
+      }
+      set({
+        exportQueue: existing
+          ? queue.map((item) => (item.jobId === event.jobId ? next : item))
+          : [...queue, next]
+      })
+      if (event.status === 'done') {
+        const projectId = get().project?.id
+        void get().refreshStudioState(projectId)
+        void get().refreshProject(projectId)
+      }
+    }
+
     if (event.kind === 'status') {
       const sameJob = current?.id === event.jobId
       if (current && !sameJob) {
@@ -1322,6 +1539,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         const isWhisper = event.type.startsWith('whisper.')
         const isClips = event.type === 'clips.llm'
         const isStudio = event.type === 'studio.cut'
+        const isExport = event.type === 'studio.export'
         if (event.status === 'failed') {
           toast.error(event.error?.message ?? 'Job failed')
           set({ logsOpen: true })
@@ -1335,6 +1553,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
           else if (event.type === 'whisper.transcribe') toast.success('Transcription ready')
           else if (isClips) toast.success('Clips ready')
           else if (isStudio) toast.success('Clips cut')
+          else if (isExport) toast.success('Export ready')
           else toast.success('Job finished')
         } else if (event.status === 'cancelled') {
           toast.message('Job cancelled')

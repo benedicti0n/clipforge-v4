@@ -106,6 +106,7 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
       uploadMode: form.uploadMode,
       cutPaddingSec: Number.isFinite(padding) ? Math.max(0, Math.min(30, padding)) : 0,
       keepAudio: form.keepAudio,
+      renderConcurrency: Math.max(1, Math.min(8, Number(form.renderConcurrency) || 6)),
       theme: form.theme
     })
     setSaving(false)
@@ -198,7 +199,28 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
                 </span>
               </div>
               <p className="text-[10px] leading-relaxed text-muted-foreground">
-                Extra handle around auto-cuts. Applied in Phase 4.
+                Extra handle around auto-cuts and re-cuts.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium">Render concurrency</label>
+              <Input
+                type="number"
+                min={1}
+                max={8}
+                value={form.renderConcurrency}
+                onChange={(event) =>
+                  setForm((current) =>
+                    current
+                      ? { ...current, renderConcurrency: Number(event.target.value) }
+                      : current
+                  )
+                }
+                className="h-9"
+              />
+              <p className="text-[10px] leading-relaxed text-muted-foreground">
+                Remotion tabs rendered in parallel. 6 was fastest on this M1.
               </p>
             </div>
           </section>
