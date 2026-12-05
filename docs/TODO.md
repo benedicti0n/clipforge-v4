@@ -58,9 +58,9 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [x] Export queue UI; output naming; open folder; apply-to-all
 
 ## Phase 6 — Humanized captions
-- [ ] Platform/tone/hashtag options; model picker
-- [ ] Humanized system prompt + JSON output schema + em-dash/cliché post-filter
-- [ ] Results editor with char limits, copy, regenerate; save `.captions.md`
+- [x] Platform/tone/hashtag options; model picker
+- [x] Humanized system prompt + JSON output schema + em-dash/cliché post-filter
+- [x] Results editor with char limits, copy, regenerate; save `.captions.md`
 
 ## Phase 7 — Hardening
 - [ ] Full E2E on a 1–2 h podcast; record timings

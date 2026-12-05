@@ -14,7 +14,9 @@ editable clips table, JSON import/export and run history. Phase 4 adds Clip Stud
 cuts with a VideoToolbox fallback, a Remotion Player with word-synced caption presets, per-clip caption edits,
 fine trim and automatic per-clip edit files. Phase 5 adds watermarks and profiles, five aspect ratios with
 crop/pan, fit-blur and fit-black framing, and an export queue that renders verified MP4s through a Remotion
-utilityProcess with a cached bundle and VideoToolbox encoding.
+utilityProcess with a cached bundle and VideoToolbox encoding. Phase 6 adds the Humanized Captions step: per-clip
+OpenRouter generation with structured outputs, a deterministic humanizer with one automatic rewrite, editable
+platform results, history and paste-ready `.captions.md` files next to exports.
 
 ## Requirements
 

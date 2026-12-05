@@ -63,12 +63,12 @@ post captions.
 - ✅ **F4.10** Export one / export all selected → rendered MP4s in `output/<project>/`; render queue with progress, cancel; "Open output folder".
 
 ## F5 — Step 5: Humanized Captions
-- ⬜ **F5.1** Select which clips to generate captions for (default: exported clips).
-- ⬜ **F5.2** Choose platforms: YouTube (title + description), Instagram, TikTok, LinkedIn, X.
-- ⬜ **F5.3** Tone (casual / professional / bold / educational), hashtag count, CTA on/off, optional extra instructions.
-- ⬜ **F5.4** Separate OpenRouter model picker; humanized prompt rules (no em dashes, no AI clichés, varied rhythm, hook first line).
-- ⬜ **F5.5** Results per clip per platform: editable text, character count vs platform limit, copy button, regenerate.
-- ⬜ **F5.6** Save to project and write `<NN>-<slug>.captions.md` next to the exported video.
+- ✅ **F5.1** Select which clips to generate captions for (default: exported clips).
+- ✅ **F5.2** Choose platforms: YouTube (title + description), Instagram, TikTok, LinkedIn, X.
+- ✅ **F5.3** Tone (casual / professional / bold / educational), hashtag count, CTA on/off, optional extra instructions.
+- ✅ **F5.4** Separate OpenRouter model picker; humanized prompt rules (no em dashes, no AI clichés, varied rhythm, hook first line).
+- ✅ **F5.5** Results per clip per platform: editable text, character count vs platform limit, copy button, regenerate.
+- ✅ **F5.6** Save to project and write `<NN>-<slug>.captions.md` next to the exported video.
 
 ## Later (after first prototype, Ashesh to refine)
 - Transcript chunking for very long videos vs small-context models.
