@@ -78,6 +78,11 @@ post captions.
 - ✅ **F5.8** Plain-text `builtin-captions-v2` with tolerant `[SECTION]` parsing, no JSON mode, raw `captions.txt`.
 - ✅ **F5.9** Default Poppins preset at 7% of output height, max 2 lines, `fitTextOnNLines` shrink at 90% width.
 
+## F6 — Export
+- ✅ **F6.1** Final Export step with one **Export all clips** button; every clip renders without re-selecting.
+- ✅ **F6.2** Output layout `PROJECT/WATERMARK_PROFILE/CLIP/CLIP.mp4` plus `CLIP_caption.txt` in the same folder.
+- ✅ **F6.3** Export queue, header/dock progress, completion notification, Open and Reveal in Finder.
+
 ## Later (after first prototype, Ashesh to refine)
 - Transcript chunking for very long videos vs small-context models.
 - Speaker diarization / active-speaker auto-reframe for 9:16.

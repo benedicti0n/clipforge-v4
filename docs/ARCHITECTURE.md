@@ -365,3 +365,18 @@ Default model suggestion on M1: **small** or **medium** for speed/accuracy balan
 - **Export progress:** the worker reports rendered/encoded frames and stage through throttled job-progress detail; the
   renderer shows a docked queue, the header shows a progress bar, and the main process drives the dock progress bar and
   a completion notification.
+
+
+### Output layout (post-Phase 9 follow-up)
+
+```
+~/ClipForge/output/<PROJECT_NAME>/
+  exports.json
+  <WATERMARK_PROFILE>/
+    <NN-topic>/
+      <NN-topic>.mp4
+      <NN-topic>_caption.txt
+```
+
+The watermark folder is the saved profile name, or `No-watermark` / `Custom-watermark`. The caption file is written
+both at export time (if a caption record exists) and whenever captions are saved after an export.

@@ -99,7 +99,8 @@ content-hashed cache in `~/Library/Application Support/ClipForge/remotion-bundle
 2. Go to **Transcription**, install the Whisper engine, download a model (Tiny for a quick test, Base/Small for real work).
 3. Add an OpenRouter key in **Clips JSON** (or import `OPENROUTER_API_KEY` from the environment). The cheap
    `deepseek/deepseek-v4.1-flash` model is preselected and starred.
-4. Create a project, add a source, transcribe, generate clips, open **Clip Studio**, then **Captions**.
+4. Create a project, add a source, transcribe, generate clips, open **Clip Studio**, then **Captions**, then **Export**.
+5. In **Export**, press **Export all clips**. Output lands in `PROJECT / WATERMARK_PROFILE / CLIP / CLIP.mp4 + CLIP_caption.txt`.
 
 The **Settings → AI budget** section caps spend: a request estimated above `$0.05` is blocked until you press
 **Allow once**, and the model picker hides models above `$0.60/M` prompt tokens by default (favorites and the current
