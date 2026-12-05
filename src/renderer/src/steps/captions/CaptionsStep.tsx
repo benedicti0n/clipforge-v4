@@ -1,0 +1,514 @@
+import { useEffect, useRef, useState } from 'react'
+import { Check, Copy, Download, Loader2, RefreshCw, Sparkles, Wand2 } from 'lucide-react'
+import { toast } from 'sonner'
+import type { CaptionPlatform, CaptionsPlatforms, Project, Settings } from '@shared/ipc-contract'
+import { CAPTION_PLATFORMS, CAPTION_TONES } from '@shared/captions/schema'
+import { platformClipboardText } from '@shared/captions/humanizer'
+import { formatShort } from '@shared/time'
+import { call } from '@renderer/lib/api'
+import { cn } from '@renderer/lib/utils'
+import { useAppStore } from '@renderer/stores/app-store'
+import { Badge } from '@renderer/components/ui/badge'
+import { Button } from '@renderer/components/ui/button'
+import { Card } from '@renderer/components/ui/card'
+import { Input } from '@renderer/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@renderer/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
+
+const LABELS: Record<CaptionPlatform, string> = {
+  youtube: 'YouTube',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  linkedin: 'LinkedIn',
+  x: 'X'
+}
+
+function Counter({ value, limit }: { value: string; limit: number }) {
+  const ratio = value.length / limit
+  return (
+    <span
+      className={cn(
+        'text-[8.5px]',
+        ratio > 1
+          ? 'text-[var(--danger)]'
+          : ratio > 0.9
+            ? 'text-[var(--warning)]'
+            : 'text-muted-foreground'
+      )}
+    >
+      {value.length}/{limit}
+    </span>
+  )
+}
+
+function fieldCls(): string {
+  return 'w-full rounded-md border border-border/60 bg-background/40 px-2 py-1.5 text-[10px] outline-none'
+}
+
+export function CaptionsStep({ project }: { project: Project }) {
+  const settings = useAppStore((s) => s.settings)
+  const state = useAppStore((s) => s.captionsState)
+  const loading = useAppStore((s) => s.captionsLoading)
+  const openrouterModels = useAppStore((s) => s.openrouterModels)
+  const models = openrouterModels?.models ?? []
+  const job = useAppStore((s) => s.currentJob)
+  const refreshState = useAppStore((s) => s.refreshCaptionsState)
+  const refreshModels = useAppStore((s) => s.refreshOpenRouterModels)
+  const generate = useAppStore((s) => s.generateCaptions)
+  const save = useAppStore((s) => s.saveCaptions)
+  const restore = useAppStore((s) => s.restoreCaptionsHistory)
+  const updateSettings = useAppStore((s) => s.updateSettings)
+  const openOutput = useAppStore((s) => s.openOutputFolder)
+  const setActiveStep = useAppStore((s) => s.setActiveStep)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [platform, setPlatform] = useState<CaptionPlatform>('youtube')
+  const [draft, setDraft] = useState<CaptionsPlatforms>({})
+  const [loaded, setLoaded] = useState('')
+  const saveTimer = useRef<number | null>(null)
+  const selected = state?.clips.find((c) => c.clipId === selectedId) ?? state?.clips[0] ?? null
+  const record = selected?.record ?? null
+  const generating =
+    job?.type === 'captions.llm' && (job.status === 'running' || job.status === 'queued')
+
+  useEffect(() => {
+    void refreshState(project.id)
+    void refreshModels()
+  }, [project.id, refreshState, refreshModels])
+
+  useEffect(() => {
+    if (!record || !selected) return
+    const key = `${selected.clipId}:${record.updatedAt}`
+    if (key !== loaded) {
+      // Syncing the editor draft from the saved record is intentional.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDraft(record.current)
+      setLoaded(key)
+    }
+  }, [record, selected, loaded])
+
+  const changeField = (next: CaptionsPlatforms): void => {
+    setDraft(next)
+    if (saveTimer.current) window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(() => {
+      if (selected) void save(selected.clipId, next)
+    }, 500)
+  }
+
+  const option = async (patch: Partial<Settings>): Promise<void> => {
+    await updateSettings(patch)
+  }
+
+  const platforms = record ? CAPTION_PLATFORMS.filter((key) => record.current[key]) : []
+  const active = platforms.includes(platform) ? platform : (platforms[0] ?? 'youtube')
+  const opt = settings
+
+  return (
+    <div className="fade-up space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              Step 05 of 05
+            </span>
+            <span className="rounded-full border border-border/60 px-2.5 py-1 text-[10px] text-muted-foreground">
+              Phase 6
+            </span>
+            {project.steps.captions === 'done' && (
+              <Badge variant="success">
+                <Check className="size-2.5" /> Captions saved
+              </Badge>
+            )}
+            <span className="text-[10px] text-muted-foreground">
+              {state?.clips.length ?? 0} clips · {models.length} models
+            </span>
+          </div>
+          <h1 className="mt-2.5 text-[28px] font-semibold tracking-[-0.02em] sm:text-[32px]">
+            Captions that sound human
+          </h1>
+          <p className="mt-1 max-w-[760px] text-[12px] leading-relaxed text-muted-foreground">
+            One request per clip. The humanizer catches dashes, clichés, emoji counts and platform
+            limits, rewrites once, then saves editable captions and a paste-ready markdown file.
+          </p>
+        </div>
+        <Button variant="outline" className="gap-2" onClick={() => void openOutput()}>
+          <Download className="size-4" /> Open output folder
+        </Button>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[220px_280px_minmax(0,1fr)]">
+        <Card className="max-h-[650px] overflow-hidden">
+          <div className="border-b border-border/50 px-3 py-2 text-[11px] font-semibold">Clips</div>
+          <div className="max-h-[600px] space-y-1 overflow-auto p-1.5">
+            {loading && !state ? (
+              <div className="p-3 text-[10px] text-muted-foreground">
+                <Loader2 className="mr-1 inline size-3 animate-spin" /> Loading…
+              </div>
+            ) : (
+              state?.clips.map((clip) => (
+                <button
+                  key={clip.clipId}
+                  type="button"
+                  onClick={() => {
+                    setSelectedId(clip.clipId)
+                    setDraft(clip.record?.current ?? {})
+                    setLoaded('')
+                  }}
+                  className={cn(
+                    'w-full rounded-lg border p-1.5 text-left',
+                    selected?.clipId === clip.clipId
+                      ? 'border-primary/50 bg-[var(--accent-soft)]'
+                      : 'border-transparent hover:border-border/50'
+                  )}
+                >
+                  <div className="truncate text-[10px] font-medium">{clip.topic}</div>
+                  <div className="mt-0.5 flex flex-wrap gap-1 text-[8.5px] text-muted-foreground">
+                    <span>{formatShort(clip.durationMs)}</span>
+                    <span className={clip.exported ? 'text-[var(--success)]' : ''}>
+                      {clip.exported ? 'exported' : 'Not exported yet'}
+                    </span>
+                    {clip.record && <span className="text-accent">Captions ✓</span>}
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </Card>
+
+        <Card className="space-y-2 p-3">
+          <div className="text-[11px] font-semibold">Options</div>
+          <label className="block space-y-1 text-[9px] text-muted-foreground">
+            Model
+            <Select
+              value={opt?.captionsModel ?? models[0]?.id ?? ''}
+              onValueChange={(v) => void option({ captionsModel: v })}
+            >
+              <SelectTrigger className="h-7 text-[9px]">
+                <SelectValue placeholder="Choose a model" />
+              </SelectTrigger>
+              <SelectContent>
+                {models.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+          <div className="grid grid-cols-2 gap-1 text-[9px]">
+            {CAPTION_PLATFORMS.map((key) => (
+              <label key={key} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={opt?.captionPlatforms.includes(key) ?? true}
+                  onChange={(e) => {
+                    const cur = opt?.captionPlatforms ?? [...CAPTION_PLATFORMS]
+                    void option({
+                      captionPlatforms: e.target.checked
+                        ? [...cur, key]
+                        : cur.filter((x) => x !== key)
+                    })
+                  }}
+                />
+                {LABELS[key]}
+              </label>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <label className="space-y-1 text-[9px] text-muted-foreground">
+              Tone
+              <Select
+                value={opt?.captionTone ?? 'casual'}
+                onValueChange={(v) => void option({ captionTone: v as Settings['captionTone'] })}
+              >
+                <SelectTrigger className="h-7 text-[9px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CAPTION_TONES.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {t}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label className="space-y-1 text-[9px] text-muted-foreground">
+              Hashtags
+              <Input
+                type="number"
+                min={0}
+                max={10}
+                value={opt?.captionHashtagCount ?? 5}
+                onChange={(e) => void option({ captionHashtagCount: Number(e.target.value) })}
+                className="h-7 text-[9px]"
+              />
+            </label>
+          </div>
+          <label className="flex items-center gap-1 text-[9px]">
+            <input
+              type="checkbox"
+              checked={opt?.captionCta ?? true}
+              onChange={(e) => void option({ captionCta: e.target.checked })}
+            />{' '}
+            Natural call to action
+          </label>
+          <label className="block space-y-1 text-[9px] text-muted-foreground">
+            Emojis
+            <Select
+              value={opt?.captionEmojis ?? 'light'}
+              onValueChange={(v) => void option({ captionEmojis: v as Settings['captionEmojis'] })}
+            >
+              <SelectTrigger className="h-7 text-[9px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="light">Light (max 2)</SelectItem>
+                <SelectItem value="none">None</SelectItem>
+              </SelectContent>
+            </Select>
+          </label>
+          <label className="block space-y-1 text-[9px] text-muted-foreground">
+            Language
+            <Input
+              value={opt?.captionLanguage ?? 'auto'}
+              onChange={(e) => void option({ captionLanguage: e.target.value })}
+              className="h-7 text-[9px]"
+            />
+          </label>
+          <label className="block space-y-1 text-[9px] text-muted-foreground">
+            Extra instructions
+            <textarea
+              value={opt?.captionExtraInstructions ?? ''}
+              onChange={(e) => void option({ captionExtraInstructions: e.target.value })}
+              rows={3}
+              className={fieldCls()}
+            />
+          </label>
+          <Button
+            className="w-full gap-2"
+            disabled={!selected || generating}
+            onClick={() => {
+              if (selected) void generate(selected.clipId)
+            }}
+          >
+            {generating ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Wand2 className="size-3.5" />
+            )}{' '}
+            Generate captions
+          </Button>
+        </Card>
+
+        <Card className="min-h-[420px]">
+          {selected && record ? (
+            <div>
+              <div className="flex flex-wrap items-center gap-2 border-b border-border/50 px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[11px] font-semibold">{selected.topic}</div>
+                  <div className="text-[8.5px] text-muted-foreground">
+                    {record.model} · ${(record.costUsd ?? 0).toFixed(4)} total
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 gap-1 text-[9px]"
+                  onClick={() => void generate(selected.clipId)}
+                >
+                  <RefreshCw className="size-3" /> Regenerate all
+                </Button>
+                <select
+                  className="h-7 rounded-md border border-border/60 bg-background/40 px-1 text-[8.5px]"
+                  defaultValue=""
+                  onChange={(e) => {
+                    const i = Number(e.target.value)
+                    if (Number.isInteger(i)) void restore(selected.clipId, i)
+                    e.target.value = ''
+                  }}
+                >
+                  <option value="" disabled>
+                    History ({record.history.length})
+                  </option>
+                  {record.history.map((h, i) => (
+                    <option key={`${h.at}-${i}`} value={i}>
+                      {new Date(h.at).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })}{' '}
+                      · {h.reason}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {record.warnings.length > 0 && (
+                <div className="flex flex-wrap gap-1 border-b border-border/40 px-3 py-1.5">
+                  {record.warnings.map((w) => (
+                    <span
+                      key={w}
+                      className="rounded-full bg-[rgba(255,196,0,0.12)] px-2 py-0.5 text-[8px] text-[var(--warning)]"
+                    >
+                      {w}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <Tabs value={active} onValueChange={(v) => setPlatform(v as CaptionPlatform)}>
+                <div className="border-b border-border/40 px-2 pt-2">
+                  <TabsList className="w-full justify-start gap-0 bg-transparent p-0">
+                    {platforms.map((key) => (
+                      <TabsTrigger key={key} value={key} className="h-7 px-2 text-[9px]">
+                        {LABELS[key]}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </div>
+                {platforms.map((key) => (
+                  <TabsContent key={key} value={key} className="space-y-2 p-3">
+                    {key === 'youtube' && draft.youtube && (
+                      <>
+                        <label className="block text-[9px] text-muted-foreground">
+                          Title <Counter value={draft.youtube.title} limit={70} />
+                          <textarea
+                            value={draft.youtube.title}
+                            onChange={(e) =>
+                              changeField({
+                                ...draft,
+                                youtube: { ...draft.youtube!, title: e.target.value }
+                              })
+                            }
+                            rows={1}
+                            className={fieldCls()}
+                          />
+                        </label>
+                        <label className="block text-[9px] text-muted-foreground">
+                          Description <Counter value={draft.youtube.description} limit={5000} />
+                          <textarea
+                            value={draft.youtube.description}
+                            onChange={(e) =>
+                              changeField({
+                                ...draft,
+                                youtube: { ...draft.youtube!, description: e.target.value }
+                              })
+                            }
+                            rows={8}
+                            className={fieldCls()}
+                          />
+                        </label>
+                      </>
+                    )}
+                    {(key === 'instagram' || key === 'tiktok') && draft[key] && (
+                      <>
+                        <label className="block text-[9px] text-muted-foreground">
+                          Caption{' '}
+                          <Counter
+                            value={draft[key]!.caption}
+                            limit={key === 'tiktok' ? 300 : 2200}
+                          />
+                          <textarea
+                            value={draft[key]!.caption}
+                            onChange={(e) =>
+                              changeField({
+                                ...draft,
+                                [key]: { ...draft[key]!, caption: e.target.value }
+                              })
+                            }
+                            rows={6}
+                            className={fieldCls()}
+                          />
+                        </label>
+                        <label className="block text-[9px] text-muted-foreground">
+                          Hashtags
+                          <textarea
+                            value={draft[key]!.hashtags.join(' ')}
+                            onChange={(e) =>
+                              changeField({
+                                ...draft,
+                                [key]: {
+                                  ...draft[key]!,
+                                  hashtags: e.target.value.split(/\s+/).filter(Boolean)
+                                }
+                              })
+                            }
+                            rows={2}
+                            className={fieldCls()}
+                          />
+                        </label>
+                      </>
+                    )}
+                    {(key === 'linkedin' || key === 'x') && draft[key] && (
+                      <label className="block text-[9px] text-muted-foreground">
+                        Post <Counter value={draft[key]!.post} limit={key === 'x' ? 270 : 3000} />
+                        <textarea
+                          value={draft[key]!.post}
+                          onChange={(e) =>
+                            changeField({
+                              ...draft,
+                              [key]: { ...draft[key]!, post: e.target.value }
+                            })
+                          }
+                          rows={key === 'x' ? 4 : 9}
+                          className={fieldCls()}
+                        />
+                      </label>
+                    )}
+                    <div className="flex flex-wrap gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 gap-1 text-[9px]"
+                        onClick={() =>
+                          void call(
+                            window.api.system.copyText(platformClipboardText(draft, key))
+                          ).then(() => toast.success('Copied'))
+                        }
+                      >
+                        <Copy className="size-3" /> Copy all
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 gap-1 text-[9px]"
+                        onClick={() => selected && void generate(selected.clipId, key)}
+                      >
+                        <RefreshCw className="size-3" /> Regenerate {LABELS[key]}
+                      </Button>
+                    </div>
+                  </TabsContent>
+                ))}
+              </Tabs>
+            </div>
+          ) : (
+            <div className="flex min-h-[420px] flex-col items-center justify-center gap-2 p-6 text-center">
+              <Sparkles className="size-6 text-muted-foreground/40" />
+              <div className="text-[11px] font-medium">No captions yet</div>
+              <p className="max-w-[320px] text-[9.5px] text-muted-foreground">
+                Pick a clip and generate. Clips without exports are still allowed.
+              </p>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {project.steps.captions === 'done' && (
+        <div className="flex items-center justify-between rounded-xl border border-[rgba(117,199,154,0.2)] bg-[rgba(117,199,154,0.06)] px-3 py-2 text-[10px] text-[var(--success)]">
+          Captions are saved for this project.
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 text-[9px]"
+            onClick={() => setActiveStep('studio')}
+          >
+            Back to Clip Studio
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}

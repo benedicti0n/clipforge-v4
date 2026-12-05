@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CAPTION_EMOJIS, CAPTION_PLATFORMS, CAPTION_TONES } from '../captions/schema'
 import { WhisperModelSchema } from './transcription'
 
 export const SETTINGS_SCHEMA_VERSION = 1
@@ -23,7 +24,16 @@ export const SettingsSchema = z.object({
   favoriteOpenRouterModels: z.array(z.string()).default([]),
   defaultCaptionPresetId: z.string().min(1).default('bold-pop'),
   defaultWatermarkProfileId: z.string().nullable().default(null),
-  renderConcurrency: z.number().int().min(1).max(8).default(6)
+  renderConcurrency: z.number().int().min(1).max(8).default(6),
+  exportQuality: z.enum(['standard', 'high']).default('standard'),
+  captionsModel: z.string().nullable().default(null),
+  captionPlatforms: z.array(z.enum(CAPTION_PLATFORMS)).default([...CAPTION_PLATFORMS]),
+  captionTone: z.enum(CAPTION_TONES).default('casual'),
+  captionHashtagCount: z.number().int().min(0).max(10).default(5),
+  captionCta: z.boolean().default(true),
+  captionEmojis: z.enum(CAPTION_EMOJIS).default('light'),
+  captionLanguage: z.string().min(1).default('auto'),
+  captionExtraInstructions: z.string().default('')
 })
 
 export const SettingsPatchSchema = z.object({
@@ -39,7 +49,16 @@ export const SettingsPatchSchema = z.object({
   favoriteOpenRouterModels: z.array(z.string()).optional(),
   defaultCaptionPresetId: z.string().min(1).optional(),
   defaultWatermarkProfileId: z.string().nullable().optional(),
-  renderConcurrency: z.number().int().min(1).max(8).optional()
+  renderConcurrency: z.number().int().min(1).max(8).optional(),
+  exportQuality: z.enum(['standard', 'high']).optional(),
+  captionsModel: z.string().nullable().optional(),
+  captionPlatforms: z.array(z.enum(CAPTION_PLATFORMS)).optional(),
+  captionTone: z.enum(CAPTION_TONES).optional(),
+  captionHashtagCount: z.number().int().min(0).max(10).optional(),
+  captionCta: z.boolean().optional(),
+  captionEmojis: z.enum(CAPTION_EMOJIS).optional(),
+  captionLanguage: z.string().min(1).optional(),
+  captionExtraInstructions: z.string().optional()
 })
 
 export type Settings = z.infer<typeof SettingsSchema>

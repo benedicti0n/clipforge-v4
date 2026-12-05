@@ -119,6 +119,10 @@ export class PromptStore {
     return readFile(join(this.options.builtinDir, 'contract.md'), 'utf8')
   }
 
+  async readCaptionsPrompt(): Promise<string> {
+    return readFile(join(this.options.builtinDir, 'captions-v1.md'), 'utf8')
+  }
+
   private async loadBuiltins(): Promise<PromptFile[]> {
     if (!existsSync(this.options.builtinDir)) return []
     const names = (await readdir(this.options.builtinDir)).filter(
@@ -128,6 +132,7 @@ export class PromptStore {
     for (const name of names) {
       const text = await readFile(join(this.options.builtinDir, name), 'utf8')
       const parsed = parseFrontMatter(text)
+      if (parsed.meta.kind === 'captions') continue
       const meta = PromptFrontMatterSchema.safeParse(parsed.meta)
       if (!meta.success) continue
       prompts.push({

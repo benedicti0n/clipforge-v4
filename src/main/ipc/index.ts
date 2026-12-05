@@ -34,6 +34,7 @@ import type { PromptStore } from '../services/prompt-store'
 import type { StudioService } from '../services/studio'
 import type { WatermarkStore } from '../services/watermark'
 import type { ExportService } from '../services/export'
+import type { CaptionsService } from '../services/captions'
 
 export interface IpcServices {
   paths: AppPaths
@@ -51,6 +52,7 @@ export interface IpcServices {
   studio: StudioService
   watermarks: WatermarkStore
   exporter: ExportService
+  captions: CaptionsService
   isDev: boolean
 }
 
@@ -84,6 +86,7 @@ export function registerIpcHandlers(services: IpcServices): void {
     studio,
     watermarks,
     exporter,
+    captions,
     paths,
     isDev
   } = services
@@ -242,6 +245,16 @@ export function registerIpcHandlers(services: IpcServices): void {
     'studio:openExport': async (input) =>
       exporter.openExport(input.projectId, input.clipId, input.reveal),
     'studio:openOutput': async (input) => exporter.openOutputFolder(input.projectId),
+    'captions:state': async (input) => captions.getState(input.projectId),
+    'captions:generate': async (input) =>
+      captions.generate({
+        projectId: input.projectId,
+        clipId: input.clipId,
+        platform: input.platform
+      }),
+    'captions:save': async (input) => captions.save(input.projectId, input.clipId, input.current),
+    'captions:restore': async (input) =>
+      captions.restore(input.projectId, input.clipId, input.index),
     'openrouter:models': async (input) => openrouter.getModels(input.force ?? false),
     'openrouter:testKey': async () => {
       const active = await secrets.getActive()

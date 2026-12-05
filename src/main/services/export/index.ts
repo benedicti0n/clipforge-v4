@@ -9,6 +9,7 @@ import {
 } from '@shared/schemas/studio'
 import {
   bundleHash,
+  exportBitrateFor,
   nextFileName,
   slugifyName,
   verifyExportProbe,
@@ -93,9 +94,11 @@ export class ExportService {
     const finalPath = join(outputFolder, fileName)
     const tempPath = join(outputFolder, `.render-${built.clip.id}-${Date.now()}.mp4`)
     const durationMs = Math.max(1, built.props.clipEndMs - built.props.clipStartMs)
-    const longSide = Math.max(built.outputWidth, built.outputHeight)
-    const videoBitrate =
-      longSide >= 1900 && built.outputHeight > built.outputWidth ? 12_000_000 : 10_000_000
+    const videoBitrate = exportBitrateFor(
+      built.outputWidth,
+      built.outputHeight,
+      this.deps.settings.get().exportQuality
+    )
     const neededBytes = Math.ceil((videoBitrate / 8) * (durationMs / 1000) * 1.2) + 10 * 1024 * 1024
     await ensureFreeSpace(outputFolder, neededBytes, 100 * 1024 * 1024)
     const bundleDir = await this.prepareBundle()

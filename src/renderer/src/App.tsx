@@ -19,6 +19,7 @@ import { SourceStep } from '@renderer/steps/source/SourceStep'
 import { TranscriptionStep } from '@renderer/steps/transcription/TranscriptionStep'
 import { ClipsStep } from '@renderer/steps/clips/ClipsStep'
 import { StudioStep } from '@renderer/steps/studio/StudioStep'
+import { CaptionsStep } from '@renderer/steps/captions/CaptionsStep'
 import { Button } from '@renderer/components/ui/button'
 import { Toaster } from '@renderer/components/ui/sonner'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
@@ -160,6 +161,8 @@ export default function App() {
                     <ClipsStep project={project} />
                   ) : activeStep === 'studio' ? (
                     <StudioStep project={project} />
+                  ) : activeStep === 'captions' ? (
+                    <CaptionsStep project={project} />
                   ) : (
                     <StepPanel project={project} step={activeStep} />
                   )}

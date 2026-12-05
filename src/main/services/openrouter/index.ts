@@ -243,6 +243,62 @@ export class OpenRouterClient {
     }
   }
 
+  async completeChat(input: {
+    key: string
+    model: string
+    messages: OpenRouterMessage[]
+    maxTokens: number
+    temperature?: number
+    responseFormat?: unknown
+    provider?: unknown
+    signal?: AbortSignal
+  }): Promise<{ content: string; reasoning: string; usage: StreamUsage }> {
+    let response: Response
+    try {
+      response = await fetch(`${this.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${input.key}`,
+          'Content-Type': 'application/json',
+          'X-Title': 'ClipForge'
+        },
+        body: JSON.stringify({
+          model: input.model,
+          messages: input.messages,
+          stream: false,
+          max_tokens: input.maxTokens,
+          temperature: input.temperature ?? 0.8,
+          ...(input.responseFormat ? { response_format: input.responseFormat } : {}),
+          ...(input.provider ? { provider: input.provider } : {})
+        }),
+        signal: input.signal ?? AbortSignal.timeout(120_000)
+      })
+    } catch (error) {
+      throw new AppError(
+        'OPENROUTER_NETWORK',
+        `Could not reach OpenRouter: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error }
+      )
+    }
+    if (!response.ok) throw mapHttpError(response.status, await response.text().catch(() => ''))
+    const parsed = (await response.json()) as {
+      choices?: Array<{
+        message?: { content?: string | null; reasoning?: string | null }
+      }>
+      usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number }
+    }
+    const message = parsed.choices?.[0]?.message
+    return {
+      content: message?.content ?? '',
+      reasoning: message?.reasoning ?? '',
+      usage: {
+        promptTokens: parsed.usage?.prompt_tokens ?? null,
+        completionTokens: parsed.usage?.completion_tokens ?? null,
+        costUsd: parsed.usage?.cost ?? null
+      }
+    }
+  }
+
   async streamChat(input: StreamChatInput): Promise<StreamChatResult> {
     for (let attempt = 0; ; attempt += 1) {
       let response: Response

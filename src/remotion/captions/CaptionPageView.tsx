@@ -1,6 +1,7 @@
 import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion'
 import type { CSSProperties } from 'react'
 import type { CaptionStyle } from '@shared/schemas/studio'
+import { captionFontPx } from '@shared/studio/player'
 import type { CaptionPage } from '@shared/studio/captions'
 import { fontFamilyFor } from '../fonts'
 
@@ -20,8 +21,9 @@ function pageOpacity(style: CaptionStyle, frame: number): number {
 
 export function CaptionPageView({ page, caption }: { page: CaptionPage; caption: CaptionStyle }) {
   const frame = useCurrentFrame()
-  const { fps, height } = useVideoConfig()
-  const scale = height / 1080
+  const { fps, width, height } = useVideoConfig()
+  const unit = Math.min(width, height)
+  const scale = unit / 1080
   const timeMs = page.startMs + (frame / fps) * 1000
   const found = page.words.findIndex((word) => timeMs >= word.startMs && timeMs < word.endMs)
   const activeIndex =
@@ -64,7 +66,7 @@ export function CaptionPageView({ page, caption }: { page: CaptionPage; caption:
     maxWidth: '90%',
     textAlign: 'center',
     fontFamily: fontFamilyFor(caption.fontFamily),
-    fontSize: `${(caption.fontSize / 100) * height}px`,
+    fontSize: `${captionFontPx(caption.fontSize, width, height)}px`,
     fontWeight: caption.fontWeight,
     lineHeight: 1.16,
     textTransform: caption.textTransform,

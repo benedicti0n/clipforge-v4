@@ -184,7 +184,8 @@ export const ExportRecordSchema = z.object({
   encoder: z.string(),
   renderMs: z.number().int().nonnegative(),
   createdAt: z.string(),
-  hash: z.string()
+  hash: z.string(),
+  captionsPath: z.string().nullable().optional()
 })
 
 export type ExportRecord = z.infer<typeof ExportRecordSchema>

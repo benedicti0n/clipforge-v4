@@ -28,7 +28,10 @@ import type {
   ClipEditsPatch,
   StudioState,
   WatermarkConfig,
-  WatermarkProfile
+  WatermarkProfile,
+  CaptionsState,
+  CaptionsPlatforms,
+  CaptionPlatform
 } from '@shared/ipc-contract'
 import { furthestUnlockedStep, nextStepId } from '@shared/project-steps'
 import { handleClipsRunEnd, mergeClipsRunList } from '@shared/clips/run-refresh'
@@ -93,6 +96,8 @@ interface AppStore {
   studioState: StudioState | null
   studioLoading: boolean
   exportQueue: ExportQueueItem[]
+  captionsState: CaptionsState | null
+  captionsLoading: boolean
 
   boot: () => Promise<void>
   refreshProjects: () => Promise<Project[]>
@@ -161,6 +166,10 @@ interface AppStore {
   cancelExport: (jobId: string) => Promise<void>
   openExport: (clipId: string, reveal?: boolean) => Promise<void>
   openOutputFolder: () => Promise<void>
+  refreshCaptionsState: (projectId?: string) => Promise<CaptionsState | null>
+  generateCaptions: (clipId: string, platform?: CaptionPlatform) => Promise<boolean>
+  saveCaptions: (clipId: string, current: CaptionsPlatforms) => Promise<boolean>
+  restoreCaptionsHistory: (clipId: string, index: number) => Promise<boolean>
   updateClip: (
     index: number,
     patch: {
@@ -261,6 +270,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   studioState: null,
   studioLoading: false,
   exportQueue: [],
+  captionsState: null,
+  captionsLoading: false,
 
   boot: async () => {
     if (get().booting || get().booted) return
@@ -936,6 +947,76 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }
   },
 
+  refreshCaptionsState: async (projectId) => {
+    const id = projectId ?? get().project?.id
+    if (!id) return null
+    set({ captionsLoading: true })
+    try {
+      const state = await call(window.api.captions.state(id))
+      set({ captionsState: state, captionsLoading: false })
+      return state
+    } catch {
+      set({ captionsLoading: false })
+      return null
+    }
+  },
+
+  generateCaptions: async (clipId, platform) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const result = await call(window.api.captions.generate(project.id, clipId, platform))
+      set({ currentJob: newJob(result.jobId, 'captions.llm', project.id) })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  saveCaptions: async (clipId, current) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const record = await call(window.api.captions.save(project.id, clipId, current))
+      const state = get().captionsState
+      if (state) {
+        set({
+          captionsState: {
+            ...state,
+            clips: state.clips.map((clip) => (clip.clipId === clipId ? { ...clip, record } : clip))
+          }
+        })
+      }
+      await get().refreshProject(project.id)
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  restoreCaptionsHistory: async (clipId, index) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const record = await call(window.api.captions.restore(project.id, clipId, index))
+      const state = get().captionsState
+      if (state) {
+        set({
+          captionsState: {
+            ...state,
+            clips: state.clips.map((clip) => (clip.clipId === clipId ? { ...clip, record } : clip))
+          }
+        })
+      }
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
   updateClip: async (index, patch) => {
     const project = get().project
     if (!project) return false
@@ -1540,6 +1621,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         const isClips = event.type === 'clips.llm'
         const isStudio = event.type === 'studio.cut'
         const isExport = event.type === 'studio.export'
+        const isCaptions = event.type === 'captions.llm'
         if (event.status === 'failed') {
           toast.error(event.error?.message ?? 'Job failed')
           set({ logsOpen: true })
@@ -1554,6 +1636,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
           else if (isClips) toast.success('Clips ready')
           else if (isStudio) toast.success('Clips cut')
           else if (isExport) toast.success('Export ready')
+          else if (isCaptions) toast.success('Captions ready')
           else toast.success('Job finished')
         } else if (event.status === 'cancelled') {
           toast.message('Job cancelled')
@@ -1618,6 +1701,18 @@ export const useAppStore = create<AppStore>()((set, get) => ({
               void get().refreshClipsRuns(projectId)
             }
           })
+        }
+
+        if (isCaptions) {
+          const projectId = next.projectId ?? get().project?.id ?? undefined
+          if (
+            event.status === 'done' ||
+            event.status === 'failed' ||
+            event.status === 'cancelled'
+          ) {
+            void get().refreshCaptionsState(projectId)
+            void get().refreshProject(projectId)
+          }
         }
 
         if (isStudio) {

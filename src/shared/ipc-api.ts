@@ -30,7 +30,11 @@ import type {
   StudioState,
   WatermarkConfig,
   WatermarkProfile,
-  ExportStartResult
+  ExportStartResult,
+  CaptionsState,
+  CaptionsRecord,
+  CaptionsPlatforms,
+  CaptionPlatform
 } from './ipc-contract'
 
 export interface PickFolderInput {
@@ -188,6 +192,19 @@ export interface ClipForgeApi {
     }): Result<PromptFile>
     delete(id: string): Result<PromptLibrary>
     import(path: string): Result<PromptFile>
+  }
+  readonly captions: {
+    state(projectId: string): Result<CaptionsState>
+    generate(
+      projectId: string,
+      clipId: string,
+      platform?: CaptionPlatform
+    ): Result<{
+      jobId: string
+      clipId: string
+    }>
+    save(projectId: string, clipId: string, current: CaptionsPlatforms): Result<CaptionsRecord>
+    restore(projectId: string, clipId: string, index: number): Result<CaptionsRecord>
   }
   readonly jobs: {
     startDemo(): Result<{ jobId: string }>

@@ -107,6 +107,7 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
       cutPaddingSec: Number.isFinite(padding) ? Math.max(0, Math.min(30, padding)) : 0,
       keepAudio: form.keepAudio,
       renderConcurrency: Math.max(1, Math.min(8, Number(form.renderConcurrency) || 6)),
+      exportQuality: form.exportQuality,
       theme: form.theme
     })
     setSaving(false)
@@ -200,6 +201,31 @@ function SettingsDialogBody({ onOpenChange }: Pick<SettingsDialogProps, 'onOpenC
               </div>
               <p className="text-[10px] leading-relaxed text-muted-foreground">
                 Extra handle around auto-cuts and re-cuts.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium">Export quality</label>
+              <Select
+                value={form.exportQuality}
+                onValueChange={(value) =>
+                  setForm((current) =>
+                    current
+                      ? { ...current, exportQuality: value as Settings['exportQuality'] }
+                      : current
+                  )
+                }
+              >
+                <SelectTrigger className="h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="standard">Standard (8M / 6M / 5M)</SelectItem>
+                  <SelectItem value="high">High (1.5× bitrate)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-[10px] leading-relaxed text-muted-foreground">
+                Applies to VideoToolbox exports; software fallback stays CRF 18.
               </p>
             </div>
 

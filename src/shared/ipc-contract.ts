@@ -30,6 +30,12 @@ import {
 } from './schemas/transcription'
 import { SettingsPatchSchema, SettingsSchema } from './schemas/settings'
 import {
+  CaptionPlatformSchema,
+  CaptionsPlatformsSchema,
+  CaptionsRecordSchema,
+  CaptionsStateSchema
+} from './captions/schema'
+import {
   CaptionPresetInputSchema,
   CaptionPresetSchema,
   ClipEditsPatchSchema,
@@ -270,6 +276,28 @@ export const ipcContract = {
   ),
   [IPC.studioExportAll]: invoke(SourceProjectIdSchema, zod.array(ExportStartResultSchema)),
   [IPC.studioOutputFolder]: invoke(SourceProjectIdSchema, zod.object({ path: zod.string() })),
+  [IPC.captionsState]: invoke(SourceProjectIdSchema, CaptionsStateSchema),
+  [IPC.captionsGenerate]: invoke(
+    SourceProjectIdSchema.extend({
+      clipId: zod.string().min(1),
+      platform: CaptionPlatformSchema.optional()
+    }),
+    zod.object({ jobId: zod.string(), clipId: zod.string() })
+  ),
+  [IPC.captionsSave]: invoke(
+    SourceProjectIdSchema.extend({
+      clipId: zod.string().min(1),
+      current: CaptionsPlatformsSchema
+    }),
+    CaptionsRecordSchema
+  ),
+  [IPC.captionsRestore]: invoke(
+    SourceProjectIdSchema.extend({
+      clipId: zod.string().min(1),
+      index: zod.number().int().nonnegative()
+    }),
+    CaptionsRecordSchema
+  ),
   [IPC.studioOpenOutput]: invoke(
     SourceProjectIdSchema,
     zod.object({ opened: zod.boolean(), path: zod.string() })
@@ -371,4 +399,11 @@ export type {
   Framing,
   WatermarkPosition
 } from './schemas/studio'
+export type {
+  CaptionsState,
+  CaptionsRecord,
+  CaptionsOptions,
+  CaptionsPlatforms,
+  CaptionPlatform
+} from './captions/schema'
 export type { StepId, StepState, StepStatus } from './project-steps'

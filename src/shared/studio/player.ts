@@ -14,3 +14,7 @@ export function formatPlayerClock(ms: number): string {
   const seconds = total % 60
   return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
+
+export function captionFontPx(percent: number, width: number, height: number): number {
+  return (percent / 100) * Math.min(width, height)
+}

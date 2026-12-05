@@ -139,9 +139,23 @@ export function watermarkLayout(input: {
   if (input.kind === 'image') {
     style.width = (input.sizePercent / 100) * input.outputWidth
   } else {
-    style.fontSize = (input.sizePercent / 100) * input.outputHeight
+    style.fontSize = (input.sizePercent / 100) * Math.min(input.outputWidth, input.outputHeight)
   }
   return style
+}
+
+export function exportBitrateFor(
+  width: number,
+  height: number,
+  quality: 'standard' | 'high'
+): number {
+  const base =
+    height <= 720 && width <= 1280
+      ? 5_000_000
+      : (width === 1920 && height === 1080) || (width === 1080 && height === 1920)
+        ? 8_000_000
+        : 6_000_000
+  return Math.round(base * (quality === 'high' ? 1.5 : 1))
 }
 
 export function slugifyName(value: string, maxLength = 60): string {

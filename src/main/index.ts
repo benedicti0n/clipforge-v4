@@ -10,6 +10,7 @@ import { ClipsService } from './services/clips'
 import { CutterService } from './services/cutter'
 import { StudioService } from './services/studio'
 import { ExportService } from './services/export'
+import { CaptionsService } from './services/captions'
 import { WatermarkStore } from './services/watermark'
 import { findPromptsDir, PromptStore } from './services/prompt-store'
 import { OpenRouterClient } from './services/openrouter'
@@ -144,6 +145,16 @@ async function bootstrap(): Promise<void> {
     jobs
   })
 
+  const captions = new CaptionsService({
+    settings,
+    projects,
+    studio,
+    prompts,
+    openrouter,
+    secrets,
+    jobs
+  })
+
   registerIpcHandlers({
     paths,
     settings,
@@ -160,6 +171,7 @@ async function bootstrap(): Promise<void> {
     studio,
     watermarks,
     exporter,
+    captions,
     isDev
   })
 
