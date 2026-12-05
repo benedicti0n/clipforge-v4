@@ -24,6 +24,7 @@ import {
   segmentsToTxt,
   srtEntriesToSegments
 } from '@shared/transcript'
+import { downloadFraction, downloadStatus, verifiedModelSize } from '@shared/whisper-download'
 import { parseSrt, serializeSrt } from '@shared/srt'
 import { writeJsonAtomic } from '../../stores/json-file'
 import type { ProjectStore } from '../../stores/project-store'
@@ -194,21 +195,51 @@ export class WhisperService {
         await ensureFreeSpace(this.modelsFolder, info.sizeBytes)
         const started = performance.now()
         context.log(`Downloading ${info.label} (${info.sizeLabel}) from Hugging Face…`)
+        let lastProgressAt = 0
+        let lastSampleAt = started
+        let lastBytes = 0
+        let bytesPerSecond: number | null = null
         const result = await downloadWhisperModel({
           model,
           folder: this.modelsFolder,
           printOutput: false,
           signal: context.signal,
-          onProgress: (progress) => context.reportProgress(progress)
+          onProgress: (downloadedBytes, totalBytes) => {
+            const now = performance.now()
+            const total = totalBytes > 0 ? totalBytes : info.sizeBytes
+            if (now - lastProgressAt >= 250) {
+              lastProgressAt = now
+              context.reportProgress(downloadFraction(downloadedBytes, total))
+            }
+            if (now - lastSampleAt >= 250) {
+              const seconds = (now - lastSampleAt) / 1000
+              bytesPerSecond = (downloadedBytes - lastBytes) / seconds
+              lastSampleAt = now
+              lastBytes = downloadedBytes
+              context.log(downloadStatus(downloadedBytes, total, bytesPerSecond))
+            }
+          }
         })
         const seconds = Math.max(0.001, (performance.now() - started) / 1000)
+        const modelPath = join(this.modelsFolder, `ggml-${model}.bin`)
+        const sizeBytes = await stat(modelPath)
+          .then((entry) => entry.size)
+          .catch(() => 0)
+        if (!verifiedModelSize(sizeBytes, info.sizeBytes)) {
+          throw new AppError(
+            'WHISPER_MODEL_INCOMPLETE',
+            `Downloaded model size ${sizeBytes} does not match the expected ${info.sizeBytes} bytes`
+          )
+        }
         if (result.alreadyExisted) {
-          context.log(`${info.label} was already cached.`)
+          context.log(
+            `${info.label} was already cached (${(sizeBytes / 1024 ** 2).toFixed(1)} MB).`
+          )
         } else {
           context.log(
-            `${info.label} downloaded ${(info.sizeBytes / 1024 ** 2).toFixed(
+            `${info.label} downloaded ${(sizeBytes / 1024 ** 2).toFixed(
               1
-            )} MB in ${seconds.toFixed(1)} s (${(info.sizeBytes / 1024 ** 2 / seconds).toFixed(
+            )} MB in ${seconds.toFixed(1)} s (${(sizeBytes / 1024 ** 2 / seconds).toFixed(
               1
             )} MB/s).`
           )
