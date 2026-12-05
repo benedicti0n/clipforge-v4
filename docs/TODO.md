@@ -52,10 +52,10 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [x] Player integration in renderer via MediaServer URLs
 
 ## Phase 5 — Watermark, format, export
-- [ ] Watermark (image/text) + profiles
-- [ ] Aspect ratios + framing modes
-- [ ] render-worker (utilityProcess): bundle cache, selectComposition, renderMedia, progress, cancel
-- [ ] Export queue UI; output naming; open folder; apply-to-all
+- [x] Watermark (image/text) + profiles
+- [x] Aspect ratios + framing modes
+- [x] render-worker (utilityProcess): bundle cache, selectComposition, renderMedia, progress, cancel
+- [x] Export queue UI; output naming; open folder; apply-to-all
 
 ## Phase 6 — Humanized captions
 - [ ] Platform/tone/hashtag options; model picker

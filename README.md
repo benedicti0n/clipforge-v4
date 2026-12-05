@@ -12,7 +12,9 @@ virtualized transcript panel. Phase 3 adds the Clips JSON step: OpenRouter keys 
 prompts plus custom prompts, streamed generation with cancel, robust parsing/validation with word-level snapping, an
 editable clips table, JSON import/export and run history. Phase 4 adds Clip Studio: keyframe-aware stream-copy
 cuts with a VideoToolbox fallback, a Remotion Player with word-synced caption presets, per-clip caption edits,
-fine trim and automatic per-clip edit files.
+fine trim and automatic per-clip edit files. Phase 5 adds watermarks and profiles, five aspect ratios with
+crop/pan, fit-blur and fit-black framing, and an export queue that renders verified MP4s through a Remotion
+utilityProcess with a cached bundle and VideoToolbox encoding.
 
 ## Requirements
 
