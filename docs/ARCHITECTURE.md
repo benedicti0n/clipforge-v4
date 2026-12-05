@@ -321,3 +321,23 @@ Default model suggestion on M1: **small** or **medium** for speed/accuracy balan
 - Child processes are spawned with argument arrays (no shell strings). YouTube URLs are validated before passing to yt-dlp.
 - MediaServer binds to 127.0.0.1 only and requires the per-launch token.
 - Every job failure shows a readable error + "Copy log" button.
+
+
+---
+
+## 14. Prototype build notes (v0.1.0)
+
+- **Smart cut:** cuts are stream-copied from the last keyframe; Remotion trims with `trimBefore`. Only fallback/export
+  re-encodes. Cut temp files use `.copy-*` / `.encode-*` and are renamed atomically.
+- **Render worker:** `src/render-worker/index.mjs` is plain ESM so `utilityProcess.fork` can run it. Dev uses
+  `src/render-worker/index.mjs`; packaged builds use `out/render-worker/index.mjs` inside the app bundle.
+- **Bundle:** dev keeps a content-hash cache in `userData/remotion-bundle/<hash>`; `npm run dist:mac` builds
+  `out/remotion-bundle` and ships it as an extra resource.
+- **Browser:** dev downloads Chrome Headless Shell into `node_modules/.remotion`; packaged builds change the worker
+  cwd to `userData/remotion-browser` (with a package.json) so `ensureBrowser()` installs under app data.
+- **Compositor:** the packaged app ships `@remotion/compositor-darwin-arm64` in `Contents/Resources/compositor` and
+  passes it as `binariesDirectory` so the executable is not read from inside `app.asar`.
+- **Captions/watermarks:** font size and stroke/shadow/box scale from the **short side** of the output frame.
+- **Export bitrate:** 8M for 1080×1920 / 1920×1080, 6M for 1080×1080 / 1080×1350, 5M for ≤720p; High quality is ×1.5.
+- **Packaging:** electron-builder arm64 DMG + ZIP, ad-hoc signing, no notarization; prompts/bundle/scripts are extra
+  resources, while the worker/scripts also live in the app bundle for module resolution.

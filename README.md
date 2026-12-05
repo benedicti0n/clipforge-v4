@@ -58,6 +58,8 @@ The app opens at 1440×960. Data lives in `~/Library/Application Support/ClipFor
 | `npm test`          | Vitest unit/integration tests                                       |
 | `npm run format`    | Prettier write                                                      |
 | `npm run preflight` | Verify Node 22 + arm64 before running the app                       |
+| `npm run bundle:remotion` | Build the Remotion composition bundle for packaging          |
+| `npm run dist:mac`  | Build an unsigned arm64 DMG + ZIP with electron-builder             |
 
 ## Docs
 
@@ -74,3 +76,46 @@ Electron and Node are installed as arm64. Source uploads use APFS clones when po
 posters are captured with VideoToolbox hardware decode. Whisper.cpp is built with Metal and ffprobe/posters stay
 local; later phases use ffmpeg VideoToolbox cuts and a Remotion render worker tuned for the M1. See
 `docs/reports/` for exact versions, timings and verification numbers.
+
+
+## Install the unsigned prototype
+
+The prototype is built with **electron-builder** for **arm64 only** (`npm run dist:mac`). The DMG is ad-hoc signed,
+not notarized. macOS may block the first launch; either right-click the app and choose **Open**, or remove the
+quarantine flag:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/ClipForge.app
+open /Applications/ClipForge.app
+```
+
+The packaged app expects the same Homebrew `ffmpeg`/`ffprobe`/`yt-dlp` tools and builds Whisper locally on first use.
+Chrome Headless Shell is downloaded into `~/Library/Application Support/ClipForge/remotion-browser` on the first export.
+The Remotion composition bundle is built at package time and shipped inside the app; the dev app still uses a
+content-hashed cache in `~/Library/Application Support/ClipForge/remotion-bundle`.
+
+## First-run checklist
+
+1. Open **Doctor** (stethoscope in the header) and fix any missing tools. The disk warning is expected on a full Mac.
+2. Go to **Transcription**, install the Whisper engine, download a model (Tiny for a quick test, Base/Small for real work).
+3. Add an OpenRouter key in **Clips JSON** (or import `OPENROUTER_API_KEY` from the environment).
+4. Create a project, add a source, transcribe, generate clips, open **Clip Studio**, then **Captions**.
+
+## Troubleshooting
+
+- **Disk full**: Clip Studio and exports preflight free space. Remove old exports/models you created; the app never
+  deletes your own videos. The Doctor shows the current free space.
+- **yt-dlp errors**: use the Source step's update button; YouTube changes often. The Doctor shows the resolved binary.
+- **Whisper is slow**: make sure the Metal build is selected and Tiny/Base is cached; Small/Medium need more disk and time.
+- **Exports are slow or fail**: the app prefers VideoToolbox; if hardware encoding fails it retries with libx264. Check
+  the job log for the encoder line. Fit-blur renders two video layers and is slower.
+- **Fonts look plain**: Google Fonts need internet on first use; cached fonts still render offline after loading.
+- **OpenRouter errors**: 401 means a bad key, 402 means no credits, 429 is rate limiting. Keys are encrypted locally.
+- **Chrome download fails**: free ~300 MB and retry the export; packaged builds install it under app data, not the app bundle.
+
+## Known limitations
+
+- The prototype is unsigned/not notarized; Gatekeeper needs the manual Open/quarantine step above.
+- `resources/prompts` and the built-in prompt contract are intentionally read-only.
+- The render worker is shipped inside the app bundle; a packaged app still downloads Chrome Headless Shell on first export.
+- There is no cloud sync, no mobile app, and no automatic updates yet.

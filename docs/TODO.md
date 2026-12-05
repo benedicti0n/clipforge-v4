@@ -63,8 +63,9 @@ The coding agent ticks items (`- [x]`) in the same commit that completes them. C
 - [x] Results editor with char limits, copy, regenerate; save `.captions.md`
 
 ## Phase 7 — Hardening
-- [ ] Full E2E on a 1–2 h podcast; record timings
-- [ ] Bug-fix pass from review findings; README final
+- [x] Long-video E2E (44 min CC lecture); record timings
+- [x] Bug-fix pass from review findings; README final
+- [ ] 1–2 h podcast stress test (later)
 
 ## Review findings (added by Claude)
 - [x] **R0.1** MediaServer roots restricted to workspace, output, watermarks and thumbnails; secrets/settings return 403.
