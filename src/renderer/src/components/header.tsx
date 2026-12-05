@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import {
   Check,
   ChevronDown,
-  Clapperboard,
   Folder,
   FolderKanban,
   Pencil,
@@ -12,6 +11,7 @@ import {
   TerminalSquare,
   Trash2
 } from 'lucide-react'
+import logo from '@renderer/assets/logo.png'
 import { cn } from '@renderer/lib/utils'
 import { formatRelative } from '@renderer/lib/format'
 import { useAppStore } from '@renderer/stores/app-store'
@@ -87,8 +87,8 @@ export function Header({
   return (
     <header className="app-drag relative z-30 flex h-[60px] shrink-0 items-center gap-4 border-b border-border/40 bg-[var(--header)] pl-[92px] pr-4 backdrop-blur-xl">
       <div className="flex shrink-0 items-center gap-2.5">
-        <div className="grid size-8 place-items-center rounded-[11px] bg-gradient-to-br from-[#9093f8] to-[#5d60d8] shadow-[0_10px_24px_-10px_rgba(124,127,242,0.9)]">
-          <Clapperboard className="size-4 text-white" strokeWidth={2.2} />
+        <div className="grid size-8 place-items-center overflow-hidden rounded-[11px] bg-white shadow-[0_10px_24px_-10px_rgba(124,127,242,0.9)]">
+          <img src={logo} alt="ClipForge logo" className="size-full object-cover" />
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-[15px] font-semibold tracking-tight">ClipForge</span>

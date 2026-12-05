@@ -1,4 +1,5 @@
 import { app, BrowserWindow, shell } from 'electron'
+import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { Doctor } from './doctor'
@@ -276,7 +277,13 @@ if (!gotLock) {
 
   app
     .whenReady()
-    .then(bootstrap)
+    .then(() => {
+      if (isDev && process.platform === 'darwin') {
+        const icon = join(app.getAppPath(), 'build', 'icon.png')
+        if (existsSync(icon)) app.dock?.setIcon(icon)
+      }
+      return bootstrap()
+    })
     .catch((error) => {
       console.error('[clipforge] failed to start', error)
       app.quit()

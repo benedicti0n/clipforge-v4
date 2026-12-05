@@ -10,6 +10,7 @@ import {
 import { STEP_LABELS, type StepId } from '@shared/project-steps'
 import { formatRelative } from '@renderer/lib/format'
 import { useAppStore } from '@renderer/stores/app-store'
+import logo from '@renderer/assets/logo.png'
 import { Badge } from '@renderer/components/ui/badge'
 import { Button } from '@renderer/components/ui/button'
 
@@ -28,8 +29,8 @@ export function EmptyState({ onNewProject }: EmptyStateProps) {
           <div className="absolute inset-0 rotate-6 rounded-[24px] border border-primary/20" />
           <div className="absolute -inset-2.5 rounded-[30px] border border-border/30" />
           <div className="absolute inset-0 rounded-[24px] bg-primary/10 blur-2xl" />
-          <div className="relative grid size-[60px] place-items-center rounded-[20px] bg-gradient-to-br from-[#9093f8] to-[#5d60d8] shadow-[0_18px_40px_-16px_rgba(124,127,242,0.95)]">
-            <Clapperboard className="size-7 text-white" strokeWidth={1.9} />
+          <div className="relative size-[60px] overflow-hidden rounded-[20px] bg-white shadow-[0_18px_40px_-16px_rgba(124,127,242,0.95)]">
+            <img src={logo} alt="ClipForge logo" className="size-full object-cover" />
           </div>
         </div>
 
