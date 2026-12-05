@@ -58,6 +58,8 @@ const api: ClipForgeApi = {
     state: (projectId) => invoke(IPC.captionsState, { projectId }),
     generate: (projectId, clipId, platform) =>
       invoke(IPC.captionsGenerate, { projectId, clipId, platform }),
+    generateBatch: (projectId, clipIds) =>
+      invoke(IPC.captionsGenerateBatch, { projectId, clipIds }),
     save: (projectId, clipId, current) => invoke(IPC.captionsSave, { projectId, clipId, current }),
     restore: (projectId, clipId, index) => invoke(IPC.captionsRestore, { projectId, clipId, index })
   },

@@ -284,6 +284,10 @@ export const ipcContract = {
     }),
     zod.object({ jobId: zod.string(), clipId: zod.string() })
   ),
+  [IPC.captionsGenerateBatch]: invoke(
+    SourceProjectIdSchema.extend({ clipIds: zod.array(zod.string().min(1)).min(1) }),
+    zod.object({ jobId: zod.string() })
+  ),
   [IPC.captionsSave]: invoke(
     SourceProjectIdSchema.extend({
       clipId: zod.string().min(1),

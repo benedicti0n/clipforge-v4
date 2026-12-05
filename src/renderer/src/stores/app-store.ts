@@ -168,6 +168,7 @@ interface AppStore {
   openOutputFolder: () => Promise<void>
   refreshCaptionsState: (projectId?: string) => Promise<CaptionsState | null>
   generateCaptions: (clipId: string, platform?: CaptionPlatform) => Promise<boolean>
+  generateCaptionsBatch: (clipIds: string[]) => Promise<boolean>
   saveCaptions: (clipId: string, current: CaptionsPlatforms) => Promise<boolean>
   restoreCaptionsHistory: (clipId: string, index: number) => Promise<boolean>
   updateClip: (
@@ -966,6 +967,19 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     if (!project) return false
     try {
       const result = await call(window.api.captions.generate(project.id, clipId, platform))
+      set({ currentJob: newJob(result.jobId, 'captions.llm', project.id) })
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error))
+      return false
+    }
+  },
+
+  generateCaptionsBatch: async (clipIds) => {
+    const project = get().project
+    if (!project) return false
+    try {
+      const result = await call(window.api.captions.generateBatch(project.id, clipIds))
       set({ currentJob: newJob(result.jobId, 'captions.llm', project.id) })
       return true
     } catch (error) {

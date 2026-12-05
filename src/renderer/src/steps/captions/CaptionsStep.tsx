@@ -61,6 +61,8 @@ export function CaptionsStep({ project }: { project: Project }) {
   const refreshState = useAppStore((s) => s.refreshCaptionsState)
   const refreshModels = useAppStore((s) => s.refreshOpenRouterModels)
   const generate = useAppStore((s) => s.generateCaptions)
+  const generateBatch = useAppStore((s) => s.generateCaptionsBatch)
+  const cancelJob = useAppStore((s) => s.cancelJob)
   const save = useAppStore((s) => s.saveCaptions)
   const restore = useAppStore((s) => s.restoreCaptionsHistory)
   const updateSettings = useAppStore((s) => s.updateSettings)
@@ -69,6 +71,7 @@ export function CaptionsStep({ project }: { project: Project }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [platform, setPlatform] = useState<CaptionPlatform>('youtube')
   const [draft, setDraft] = useState<CaptionsPlatforms>({})
+  const [checked, setChecked] = useState<Set<string>>(new Set())
   const [loaded, setLoaded] = useState('')
   const saveTimer = useRef<number | null>(null)
   const selected = state?.clips.find((c) => c.clipId === selectedId) ?? state?.clips[0] ?? null
@@ -80,6 +83,15 @@ export function CaptionsStep({ project }: { project: Project }) {
     void refreshState(project.id)
     void refreshModels()
   }, [project.id, refreshState, refreshModels])
+
+  useEffect(() => {
+    if (!state) return
+    if (checked.size === 0) {
+      // Exported clips are selected by default.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setChecked(new Set(state.clips.filter((clip) => clip.exported).map((clip) => clip.clipId)))
+    }
+  }, [state, checked.size])
 
   useEffect(() => {
     if (!record || !selected) return
@@ -143,7 +155,49 @@ export function CaptionsStep({ project }: { project: Project }) {
 
       <div className="grid gap-4 xl:grid-cols-[220px_280px_minmax(0,1fr)]">
         <Card className="max-h-[650px] overflow-hidden">
-          <div className="border-b border-border/50 px-3 py-2 text-[11px] font-semibold">Clips</div>
+          <div className="flex flex-wrap items-center gap-1 border-b border-border/50 px-3 py-2">
+            <span className="text-[11px] font-semibold">Clips</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 px-1.5 text-[8.5px]"
+              onClick={() => state && setChecked(new Set(state.clips.map((clip) => clip.clipId)))}
+            >
+              All
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 px-1.5 text-[8.5px]"
+              onClick={() => setChecked(new Set())}
+            >
+              None
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="ml-auto h-6 gap-1 px-1.5 text-[8.5px]"
+              disabled={checked.size === 0 || generating}
+              onClick={() => void generateBatch([...checked])}
+            >
+              {generating ? (
+                <Loader2 className="size-2.5 animate-spin" />
+              ) : (
+                <Wand2 className="size-2.5" />
+              )}{' '}
+              Generate selected
+            </Button>
+            {generating && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-6 px-1.5 text-[8.5px] text-[var(--danger)]"
+                onClick={() => void cancelJob()}
+              >
+                Cancel all
+              </Button>
+            )}
+          </div>
           <div className="max-h-[600px] space-y-1 overflow-auto p-1.5">
             {loading && !state ? (
               <div className="p-3 text-[10px] text-muted-foreground">

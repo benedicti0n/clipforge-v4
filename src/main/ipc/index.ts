@@ -252,6 +252,8 @@ export function registerIpcHandlers(services: IpcServices): void {
         clipId: input.clipId,
         platform: input.platform
       }),
+    'captions:generateBatch': async (input) =>
+      captions.generateBatch(input.projectId, input.clipIds),
     'captions:save': async (input) => captions.save(input.projectId, input.clipId, input.current),
     'captions:restore': async (input) =>
       captions.restore(input.projectId, input.clipId, input.index),

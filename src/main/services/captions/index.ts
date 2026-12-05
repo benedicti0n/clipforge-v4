@@ -71,6 +71,25 @@ export class CaptionsService {
     return { jobId, clipId: input.clipId }
   }
 
+  async generateBatch(projectId: string, clipIds: string[]): Promise<{ jobId: string }> {
+    if (clipIds.length === 0) throw new AppError('NO_CLIPS', 'Select at least one clip')
+    const jobId = this.deps.jobs.start('captions.llm', async (context) => {
+      const queue = [...clipIds]
+      let completed = 0
+      const worker = async (): Promise<void> => {
+        while (queue.length > 0) {
+          const clipId = queue.shift()
+          if (!clipId) return
+          await this.runGeneration({ projectId, clipId }, context)
+          completed += 1
+          context.reportProgress(completed / clipIds.length)
+        }
+      }
+      await Promise.all([worker(), worker()])
+    })
+    return { jobId }
+  }
+
   async save(
     projectId: string,
     clipId: string,

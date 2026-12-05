@@ -66,6 +66,7 @@ export const IPC = {
   studioOpenOutput: 'studio:openOutput',
   captionsState: 'captions:state',
   captionsGenerate: 'captions:generate',
+  captionsGenerateBatch: 'captions:generateBatch',
   captionsSave: 'captions:save',
   captionsRestore: 'captions:restore',
   openrouterModels: 'openrouter:models',

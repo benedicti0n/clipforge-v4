@@ -203,6 +203,7 @@ export interface ClipForgeApi {
       jobId: string
       clipId: string
     }>
+    generateBatch(projectId: string, clipIds: string[]): Result<{ jobId: string }>
     save(projectId: string, clipId: string, current: CaptionsPlatforms): Result<CaptionsRecord>
     restore(projectId: string, clipId: string, index: number): Result<CaptionsRecord>
   }
