@@ -160,8 +160,7 @@ describe('ClipsService against the fake OpenRouter server', () => {
       projectId: 'proj1',
       model: 'fake/cheap',
       promptId: 'builtin-short-v1',
-      bucket: 'short',
-      maxClips: 3
+      bucket: 'short'
     })
     await expect(waitForJob(jobId)).resolves.toBe('done')
 
@@ -198,8 +197,7 @@ describe('ClipsService against the fake OpenRouter server', () => {
       projectId: 'proj1',
       model: 'fake/bad-json',
       promptId: 'builtin-short-v1',
-      bucket: 'short',
-      maxClips: 3
+      bucket: 'short'
     })
     await expect(waitForJob(failed.jobId)).resolves.toBe('failed')
     const failedRun = JSON.parse(

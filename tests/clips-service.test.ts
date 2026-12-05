@@ -106,7 +106,6 @@ beforeEach(async () => {
     clipCount: 1,
     finishReason: 'stop',
     projectId,
-    maxClips: 10,
     maxTokens: 16_000,
     reasoningEffort: null,
     provider: null,

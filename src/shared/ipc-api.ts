@@ -116,14 +116,12 @@ export interface ClipForgeApi {
       model: string
       promptId: string
       bucket: PromptBucket
-      maxClips: number
     }): Result<ClipsEstimate>
     start(input: {
       projectId: string
       model: string
       promptId: string
       bucket: PromptBucket
-      maxClips: number
       allowOverBudget?: boolean
     }): Result<{ jobId: string; runId: string }>
     continueRun(projectId: string, runId: string): Result<{ jobId: string; runId: string }>

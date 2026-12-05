@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  captionsJsonSchema,
-  fillCaptionsPrompt,
-  optionsPromptVars,
-  parseCaptionsObject,
-  truncateTranscript
-} from '@shared/captions/prompt'
+import { fillCaptionsPrompt, optionsPromptVars, truncateTranscript } from '@shared/captions/prompt'
 import {
   applySafeFixes,
   captionsMarkdown,
@@ -47,27 +41,6 @@ describe('captions prompt', () => {
     expect(cut.startsWith('a'.repeat(100))).toBe(true)
     expect(cut.endsWith('b'.repeat(100))).toBe(true)
   })
-
-  it('builds a strict object schema for the requested platforms', () => {
-    const schema = captionsJsonSchema(['youtube', 'x']) as {
-      type: string
-      required: string[]
-      additionalProperties: boolean
-      properties: Record<string, unknown>
-    }
-    expect(schema.type).toBe('object')
-    expect(schema.required).toEqual(['youtube', 'x'])
-    expect(schema.additionalProperties).toBe(false)
-    expect(schema.properties.youtube).toBeTruthy()
-  })
-
-  it('parses fenced and repaired objects', () => {
-    const clean = parseCaptionsObject('```json\n{"x":{"post":"Hello"}}\n```')
-    expect(clean.x?.post).toBe('Hello')
-    const repaired = parseCaptionsObject('{"x":{"post":"Hello",}}')
-    expect(repaired.x?.post).toBe('Hello')
-    expect(() => parseCaptionsObject('not json')).toThrow('JSON object')
-  })
 })
 
 describe('humanizer', () => {
@@ -108,10 +81,10 @@ describe('humanizer', () => {
 })
 
 describe('R5 sizing helpers', () => {
-  it('scales captions from the short side, not height', () => {
-    expect(captionFontPx(9, 1920, 1080)).toBe(97.2)
-    expect(captionFontPx(9, 1080, 1920)).toBe(97.2)
-    expect(captionFontPx(9, 1080, 1080)).toBe(97.2)
+  it('scales captions from the output height', () => {
+    expect(captionFontPx(7, 1920, 1080)).toBeCloseTo(75.6, 5)
+    expect(captionFontPx(7, 1080, 1920)).toBeCloseTo(134.4, 5)
+    expect(captionFontPx(7, 1080, 1080)).toBeCloseTo(75.6, 5)
   })
 
   it('uses the new VideoToolbox bitrate table', () => {

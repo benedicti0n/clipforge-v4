@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ClipValidationError,
+  parseAndValidateClips,
   snapClip,
   tokenOverlapRatio,
   validateClipItems
@@ -109,8 +109,16 @@ describe('validateClipItems', () => {
     expect(result.metaItems[1]?.warnings.join(' ')).toContain('Overlaps')
   })
 
-  it('drops schema-invalid items and fails when none are valid', () => {
-    expect(() => validateClipItems([{ nope: true }], context)).toThrow(ClipValidationError)
+  it('accepts an empty array as a valid answer', () => {
+    const result = parseAndValidateClips('[]', 'stop', context)
+    expect(result.clips).toEqual([])
+    expect(result.metaItems).toEqual([])
+  })
+
+  it('drops schema-invalid items and allows an empty result', () => {
+    const empty = validateClipItems([{ nope: true }], context)
+    expect(empty.clips).toHaveLength(0)
+    expect(empty.parseErrors.length).toBe(1)
     const result = validateClipItems(
       [candidate(), { nope: true }, candidate({ startTime: 'bad', endTime: 'also bad' })],
       context

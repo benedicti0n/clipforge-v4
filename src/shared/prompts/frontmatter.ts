@@ -41,7 +41,8 @@ export interface PromptVariables {
   videoTitle: string
   videoDuration: string
   language: string
-  maxClips: number
+  /** v1 prompts still use this; v2 prompts ignore it. */
+  maxClips?: number
 }
 
 export function fillPromptVariables(content: string, variables: PromptVariables): string {
@@ -49,7 +50,7 @@ export function fillPromptVariables(content: string, variables: PromptVariables)
     .replaceAll('{{videoTitle}}', variables.videoTitle)
     .replaceAll('{{videoDuration}}', variables.videoDuration)
     .replaceAll('{{language}}', variables.language)
-    .replaceAll('{{maxClips}}', String(variables.maxClips))
+    .replaceAll('{{maxClips}}', String(variables.maxClips ?? 10))
 }
 
 export function composeSystemPrompt(

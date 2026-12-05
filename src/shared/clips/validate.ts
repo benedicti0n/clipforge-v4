@@ -286,9 +286,6 @@ export function validateClipItems(
     }
   }
 
-  if (clips.length === 0) {
-    throw new ClipValidationError('The response did not contain any valid clips.', errors, '')
-  }
   return { clips, metaItems, warnings: runWarnings, parseErrors: errors }
 }
 

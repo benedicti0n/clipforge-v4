@@ -37,7 +37,7 @@ describe('SettingsSchema defaults', () => {
       maxPromptPricePerM: 0.6,
       clipsMaxTokens: 16_000,
       captionsMaxTokens: 4_000,
-      defaultCaptionPresetId: 'bold-pop',
+      defaultCaptionPresetId: 'default',
       defaultWatermarkProfileId: null,
       renderConcurrency: 6,
       exportQuality: 'standard',

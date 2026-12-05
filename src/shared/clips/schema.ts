@@ -9,12 +9,6 @@ export const BUCKET_LABELS: Record<PromptBucket, string> = {
   long: 'Long (10+ min)'
 }
 
-export const BUCKET_DEFAULT_MAX_CLIPS: Record<PromptBucket, number> = {
-  short: 10,
-  medium: 8,
-  long: 5
-}
-
 /** The fixed nine-key clips JSON contract. Output must match this exactly. */
 export const ClipContractSchema = z
   .object({
@@ -91,7 +85,6 @@ export type ClipsRunSummary = z.infer<typeof ClipsRunSummarySchema>
 
 export const ClipsRunSchema = ClipsRunSummarySchema.extend({
   projectId: z.string(),
-  maxClips: z.number().int(),
   maxTokens: z.number().int().default(16_000),
   reasoningEffort: z.enum(['none', 'minimal', 'low', 'medium', 'high']).nullable().default(null),
   provider: z.string().nullable().default(null),

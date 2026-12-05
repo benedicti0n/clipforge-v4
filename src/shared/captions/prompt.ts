@@ -1,5 +1,4 @@
-import { jsonrepair } from 'jsonrepair'
-import { CaptionsPlatformsSchema, type CaptionsOptions, type CaptionsPlatforms } from './schema'
+import type { CaptionsOptions } from './schema'
 
 export function fillCaptionsPrompt(
   template: string,
@@ -53,55 +52,4 @@ export function optionsPromptVars(options: CaptionsOptions): {
       ? `Extra instructions: ${options.extraInstructions.trim()}`
       : ''
   }
-}
-
-export function captionsJsonSchema(platforms: string[]): Record<string, unknown> {
-  const properties: Record<string, unknown> = {}
-  for (const platform of platforms) {
-    if (platform === 'youtube') {
-      properties.youtube = {
-        type: 'object',
-        properties: { title: { type: 'string' }, description: { type: 'string' } },
-        required: ['title', 'description'],
-        additionalProperties: false
-      }
-    } else if (platform === 'instagram' || platform === 'tiktok') {
-      properties[platform] = {
-        type: 'object',
-        properties: {
-          caption: { type: 'string' },
-          hashtags: { type: 'array', items: { type: 'string' } }
-        },
-        required: ['caption', 'hashtags'],
-        additionalProperties: false
-      }
-    } else {
-      properties[platform] = {
-        type: 'object',
-        properties: { post: { type: 'string' } },
-        required: ['post'],
-        additionalProperties: false
-      }
-    }
-  }
-  return {
-    type: 'object',
-    properties,
-    required: platforms,
-    additionalProperties: false
-  }
-}
-
-export function parseCaptionsObject(raw: string): CaptionsPlatforms {
-  const start = raw.indexOf('{')
-  const end = raw.lastIndexOf('}')
-  if (start < 0 || end < start) throw new Error('The response did not contain a JSON object.')
-  const extracted = raw.slice(start, end + 1)
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(extracted)
-  } catch {
-    parsed = JSON.parse(jsonrepair(extracted))
-  }
-  return CaptionsPlatformsSchema.parse(parsed)
 }

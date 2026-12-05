@@ -54,7 +54,6 @@ export interface StartClipsInput {
   model: string
   promptId: string
   bucket: PromptBucket
-  maxClips: number
   allowOverBudget?: boolean
 }
 
@@ -75,7 +74,6 @@ interface PreparedRequest {
   reasoningEffort: 'none' | 'minimal' | 'low' | 'medium' | 'high' | null
   allowOverBudget: boolean
   bucket: PromptBucket
-  maxClips: number
   continuation?: { previous: ClipsRun }
 }
 
@@ -209,7 +207,6 @@ export class ClipsService extends EventEmitter {
       messages,
       requestChars: messages.reduce((sum, message) => sum + message.content.length, 0),
       bucket: previous.bucket,
-      maxClips: previous.maxClips,
       continuation: { previous }
     })
     await this.deps.secrets.getActive().then((active) => {
@@ -257,8 +254,7 @@ export class ClipsService extends EventEmitter {
       },
       messages,
       requestChars: messages.reduce((sum, message) => sum + message.content.length, 0),
-      bucket: previous.bucket,
-      maxClips: previous.maxClips
+      bucket: previous.bucket
     })
     await this.deps.secrets.getActive().then((active) => {
       if (!active) throw new AppError('NO_API_KEY', 'Add an OpenRouter API key first')
@@ -271,7 +267,7 @@ export class ClipsService extends EventEmitter {
 
   async selectRun(projectId: string, runId: string): Promise<ClipsState> {
     const run = await this.readRun(projectId, runId)
-    if (!run || run.clips.length === 0) {
+    if (!run) {
       throw new AppError('RUN_HAS_NO_CLIPS', 'That run has no valid clips to load')
     }
     await this.writeClips(projectId, run.clips, run.metaItems, runId)
@@ -363,7 +359,6 @@ export class ClipsService extends EventEmitter {
         promptName: 'Uploaded JSON',
         promptVersion: 1,
         bucket,
-        maxClips: validated.clips.length,
         maxTokens: 16_000,
         reasoningEffort: null,
         provider: null,
@@ -425,7 +420,7 @@ export class ClipsService extends EventEmitter {
       videoTitle: source.title ?? basename(source.path),
       videoDuration: formatDurationHms(source.durationMs),
       language: project.transcription?.language ?? project.transcriptionLanguage,
-      maxClips: input.maxClips
+      maxClips: 10
     }
     const system = `${prompt.content.trim()}\n\n${contract.trim()}`
       .replaceAll('{{videoTitle}}', variables.videoTitle)
@@ -457,8 +452,7 @@ export class ClipsService extends EventEmitter {
       prompt,
       messages,
       requestChars: messages.reduce((sum, message) => sum + message.content.length, 0),
-      bucket: input.bucket,
-      maxClips: input.maxClips
+      bucket: input.bucket
     })
   }
 
@@ -473,7 +467,6 @@ export class ClipsService extends EventEmitter {
     messages: OpenRouterMessage[]
     requestChars: number
     bucket: PromptBucket
-    maxClips: number
     allowOverBudget?: boolean
     continuation?: { previous: ClipsRun }
   }): PreparedRequest {
@@ -597,7 +590,6 @@ export class ClipsService extends EventEmitter {
         promptName: prepared.prompt.name,
         promptVersion: prepared.prompt.version,
         bucket: prepared.bucket,
-        maxClips: prepared.maxClips,
         maxTokens: prepared.maxTokens,
         reasoningEffort: prepared.reasoningEffort,
         provider: null,
@@ -639,7 +631,6 @@ export class ClipsService extends EventEmitter {
         promptName: prepared.prompt.name,
         promptVersion: prepared.prompt.version,
         bucket: prepared.bucket,
-        maxClips: prepared.maxClips,
         maxTokens: prepared.maxTokens,
         reasoningEffort: prepared.reasoningEffort,
         provider: null,

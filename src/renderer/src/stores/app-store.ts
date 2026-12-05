@@ -49,7 +49,11 @@ export interface ExportQueueItem {
   clipId: string
   status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
   progress: number
+  stage: 'Queued' | 'Preparing' | 'Bundling' | 'Rendering' | 'Encoding' | 'Done' | 'Failed'
+  renderedFrames: number
+  encodedFrames: number
   etaMs: number | null
+  startedAt: string
   error: string | null
 }
 
@@ -130,14 +134,12 @@ interface AppStore {
     model: string
     promptId: string
     bucket: PromptBucket
-    maxClips: number
   }) => Promise<ClipsEstimate | null>
   startClipsRun: (input: {
     projectId: string
     model: string
     promptId: string
     bucket: PromptBucket
-    maxClips: number
     allowOverBudget?: boolean
   }) => Promise<boolean>
   continueClipsRun: (runId: string) => Promise<boolean>
@@ -876,7 +878,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
             clipId: result.clipId,
             status: 'queued',
             progress: 0,
+            stage: 'Queued',
+            renderedFrames: 0,
+            encodedFrames: 0,
             etaMs: null,
+            startedAt: new Date().toISOString(),
             error: null
           }
         ],
@@ -902,7 +908,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         clipId: result.clipId,
         status: 'queued' as const,
         progress: 0,
+        stage: 'Queued' as const,
+        renderedFrames: 0,
+        encodedFrames: 0,
         etaMs: null,
+        startedAt: new Date().toISOString(),
         error: null
       }))
       set({
@@ -1576,7 +1586,16 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       if (queue.some((item) => item.jobId === event.jobId)) {
         set({
           exportQueue: queue.map((item) =>
-            item.jobId === event.jobId ? { ...item, progress: event.progress } : item
+            item.jobId === event.jobId
+              ? {
+                  ...item,
+                  progress: event.progress,
+                  stage: event.detail?.stage ?? item.stage,
+                  renderedFrames: event.detail?.renderedFrames ?? item.renderedFrames,
+                  encodedFrames: event.detail?.encodedFrames ?? item.encodedFrames,
+                  etaMs: event.detail?.etaMs ?? item.etaMs
+                }
+              : item
           )
         })
       }
@@ -1590,7 +1609,16 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         clipId: existing?.clipId ?? '',
         status: event.status,
         progress: event.status === 'done' ? 1 : (existing?.progress ?? 0),
+        stage:
+          event.status === 'done'
+            ? ('Done' as const)
+            : event.status === 'failed' || event.status === 'cancelled'
+              ? ('Failed' as const)
+              : (existing?.stage ?? ('Queued' as const)),
+        renderedFrames: existing?.renderedFrames ?? 0,
+        encodedFrames: existing?.encodedFrames ?? 0,
         etaMs: event.status === 'done' ? 0 : (existing?.etaMs ?? null),
+        startedAt: existing?.startedAt ?? new Date().toISOString(),
         error: event.error?.message ?? null
       }
       set({

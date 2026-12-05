@@ -37,7 +37,7 @@ function Counter({ value, limit }: { value: string; limit: number }) {
   return (
     <span
       className={cn(
-        'text-[8.5px]',
+        'text-2xs',
         ratio > 1
           ? 'text-[var(--danger)]'
           : ratio > 0.9
@@ -57,7 +57,7 @@ function CopyButton({ text }: { text: string }) {
       onClick={() =>
         void call(window.api.system.copyText(text)).then(() => toast.success('Copied'))
       }
-      className="ml-1 inline-flex items-center gap-0.5 text-[8px] text-accent"
+      className="ml-1 inline-flex items-center gap-0.5 text-2xs text-accent"
     >
       <Copy className="size-2.5" /> Copy
     </button>
@@ -65,7 +65,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 function fieldCls(): string {
-  return 'w-full rounded-md border border-border/60 bg-background/40 px-2 py-1.5 text-[10px] outline-none'
+  return 'w-full rounded-md border border-border/60 bg-background/40 px-2 py-1.5 text-2xs outline-none'
 }
 
 export function CaptionsStep({ project }: { project: Project }) {
@@ -175,7 +175,13 @@ export function CaptionsStep({ project }: { project: Project }) {
     }
   }
 
-  const platforms = record ? CAPTION_PLATFORMS.filter((key) => record.current[key]) : []
+  const platforms = record
+    ? CAPTION_PLATFORMS.filter((key) =>
+        record.options.platforms.length > 0
+          ? record.options.platforms.includes(key)
+          : Boolean(record.current[key])
+      )
+    : []
   const active = platforms.includes(platform) ? platform : (platforms[0] ?? 'youtube')
   const opt = settings
 
@@ -184,10 +190,10 @@ export function CaptionsStep({ project }: { project: Project }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Step 05 of 05
             </span>
-            <span className="rounded-full border border-border/60 px-2.5 py-1 text-[10px] text-muted-foreground">
+            <span className="rounded-full border border-border/60 px-2.5 py-1 text-2xs text-muted-foreground">
               Phase 6
             </span>
             {project.steps.captions === 'done' && (
@@ -195,14 +201,14 @@ export function CaptionsStep({ project }: { project: Project }) {
                 <Check className="size-2.5" /> Captions saved
               </Badge>
             )}
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-2xs text-muted-foreground">
               {state?.clips.length ?? 0} clips · {models.length} models
             </span>
           </div>
-          <h1 className="mt-2.5 text-[28px] font-semibold tracking-[-0.02em] sm:text-[32px]">
+          <h1 className="mt-2.5 text-xl font-semibold tracking-[-0.02em] sm:text-xl">
             Captions that sound human
           </h1>
-          <p className="mt-1 max-w-[760px] text-[12px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 max-w-[760px] text-xs leading-relaxed text-muted-foreground">
             One request per clip. The humanizer catches dashes, clichés, emoji counts and platform
             limits, rewrites once, then saves editable captions and a paste-ready markdown file.
           </p>
@@ -213,12 +219,12 @@ export function CaptionsStep({ project }: { project: Project }) {
       </div>
 
       {job?.type === 'captions.llm' && job.status === 'failed' && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-3 py-2 text-[10px] text-[var(--danger)]">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-3 py-2 text-2xs text-[var(--danger)]">
           <span className="min-w-0 flex-1">{job.error ?? 'Captions generation failed.'}</span>
           <Button
             size="sm"
             variant="outline"
-            className="h-6 text-[9px]"
+            className="h-6 text-2xs"
             onClick={() => selected && void attemptGenerate([selected.clipId])}
           >
             <RefreshCw className="size-2.5" /> Retry
@@ -227,14 +233,14 @@ export function CaptionsStep({ project }: { project: Project }) {
       )}
 
       {budgetNotice && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-3 py-2 text-[10px] text-[var(--danger)]">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-3 py-2 text-2xs text-[var(--danger)]">
           <span className="min-w-0 flex-1">
             {budgetMessage(budgetNotice.costUsd, budgetNotice.limitUsd)}
           </span>
           <Button
             size="sm"
             variant="outline"
-            className="h-6 text-[9px]"
+            className="h-6 text-2xs"
             onClick={() => void attemptGenerate(budgetNotice.clipIds, true, budgetNotice.platform)}
           >
             Allow once
@@ -245,11 +251,11 @@ export function CaptionsStep({ project }: { project: Project }) {
       <div className="grid gap-4 xl:grid-cols-[220px_280px_minmax(0,1fr)]">
         <Card className="max-h-[650px] overflow-hidden">
           <div className="flex flex-wrap items-center gap-1 border-b border-border/50 px-3 py-2">
-            <span className="text-[11px] font-semibold">Clips</span>
+            <span className="text-2xs font-semibold">Clips</span>
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 px-1.5 text-[8.5px]"
+              className="h-6 px-1.5 text-2xs"
               onClick={() => state && setChecked(new Set(state.clips.map((clip) => clip.clipId)))}
             >
               All
@@ -257,7 +263,7 @@ export function CaptionsStep({ project }: { project: Project }) {
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 px-1.5 text-[8.5px]"
+              className="h-6 px-1.5 text-2xs"
               onClick={() => setChecked(new Set())}
             >
               None
@@ -265,7 +271,7 @@ export function CaptionsStep({ project }: { project: Project }) {
             <Button
               size="sm"
               variant="outline"
-              className="ml-auto h-6 gap-1 px-1.5 text-[8.5px]"
+              className="ml-auto h-6 gap-1 px-1.5 text-2xs"
               disabled={checked.size === 0 || generating}
               onClick={() => void attemptGenerate([...checked])}
             >
@@ -280,7 +286,7 @@ export function CaptionsStep({ project }: { project: Project }) {
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-6 px-1.5 text-[8.5px] text-[var(--danger)]"
+                className="h-6 px-1.5 text-2xs text-[var(--danger)]"
                 onClick={() => void cancelJob()}
               >
                 Cancel all
@@ -289,7 +295,7 @@ export function CaptionsStep({ project }: { project: Project }) {
           </div>
           <div className="max-h-[600px] space-y-1 overflow-auto p-1.5">
             {loading && !state ? (
-              <div className="p-3 text-[10px] text-muted-foreground">
+              <div className="p-3 text-2xs text-muted-foreground">
                 <Loader2 className="mr-1 inline size-3 animate-spin" /> Loading…
               </div>
             ) : (
@@ -309,8 +315,8 @@ export function CaptionsStep({ project }: { project: Project }) {
                       : 'border-transparent hover:border-border/50'
                   )}
                 >
-                  <div className="truncate text-[10px] font-medium">{clip.topic}</div>
-                  <div className="mt-0.5 flex flex-wrap gap-1 text-[8.5px] text-muted-foreground">
+                  <div className="truncate text-2xs font-medium">{clip.topic}</div>
+                  <div className="mt-0.5 flex flex-wrap gap-1 text-2xs text-muted-foreground">
                     <span>{formatShort(clip.durationMs)}</span>
                     <span className={clip.exported ? 'text-[var(--success)]' : ''}>
                       {clip.exported ? 'exported' : 'Not exported yet'}
@@ -324,8 +330,8 @@ export function CaptionsStep({ project }: { project: Project }) {
         </Card>
 
         <Card className="space-y-2 p-3">
-          <div className="text-[11px] font-semibold">Options</div>
-          <div className="space-y-1 text-[9px] text-muted-foreground">
+          <div className="text-2xs font-semibold">Options</div>
+          <div className="space-y-1 text-2xs text-muted-foreground">
             <div>Model</div>
             <ModelPicker
               models={models}
@@ -338,7 +344,7 @@ export function CaptionsStep({ project }: { project: Project }) {
               onRefresh={() => void refreshModels(true)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-1 text-[9px]">
+          <div className="grid grid-cols-2 gap-1 text-2xs">
             {CAPTION_PLATFORMS.map((key) => (
               <label key={key} className="flex items-center gap-1">
                 <input
@@ -358,13 +364,13 @@ export function CaptionsStep({ project }: { project: Project }) {
             ))}
           </div>
           <div className="grid grid-cols-2 gap-1.5">
-            <label className="space-y-1 text-[9px] text-muted-foreground">
+            <label className="space-y-1 text-2xs text-muted-foreground">
               Tone
               <Select
                 value={opt?.captionTone ?? 'casual'}
                 onValueChange={(v) => void option({ captionTone: v as Settings['captionTone'] })}
               >
-                <SelectTrigger className="h-7 text-[9px]">
+                <SelectTrigger className="h-8 text-2xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -376,7 +382,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                 </SelectContent>
               </Select>
             </label>
-            <label className="space-y-1 text-[9px] text-muted-foreground">
+            <label className="space-y-1 text-2xs text-muted-foreground">
               Hashtags
               <Input
                 type="number"
@@ -384,11 +390,11 @@ export function CaptionsStep({ project }: { project: Project }) {
                 max={10}
                 value={opt?.captionHashtagCount ?? 5}
                 onChange={(e) => void option({ captionHashtagCount: Number(e.target.value) })}
-                className="h-7 text-[9px]"
+                className="h-8 text-2xs"
               />
             </label>
           </div>
-          <label className="flex items-center gap-1 text-[9px]">
+          <label className="flex items-center gap-1 text-2xs">
             <input
               type="checkbox"
               checked={opt?.captionCta ?? true}
@@ -396,13 +402,13 @@ export function CaptionsStep({ project }: { project: Project }) {
             />{' '}
             Natural call to action
           </label>
-          <label className="block space-y-1 text-[9px] text-muted-foreground">
+          <label className="block space-y-1 text-2xs text-muted-foreground">
             Emojis
             <Select
               value={opt?.captionEmojis ?? 'light'}
               onValueChange={(v) => void option({ captionEmojis: v as Settings['captionEmojis'] })}
             >
-              <SelectTrigger className="h-7 text-[9px]">
+              <SelectTrigger className="h-8 text-2xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -411,15 +417,15 @@ export function CaptionsStep({ project }: { project: Project }) {
               </SelectContent>
             </Select>
           </label>
-          <label className="block space-y-1 text-[9px] text-muted-foreground">
+          <label className="block space-y-1 text-2xs text-muted-foreground">
             Language
             <Input
               value={opt?.captionLanguage ?? 'auto'}
               onChange={(e) => void option({ captionLanguage: e.target.value })}
-              className="h-7 text-[9px]"
+              className="h-8 text-2xs"
             />
           </label>
-          <label className="block space-y-1 text-[9px] text-muted-foreground">
+          <label className="block space-y-1 text-2xs text-muted-foreground">
             Extra instructions
             <textarea
               value={opt?.captionExtraInstructions ?? ''}
@@ -449,21 +455,21 @@ export function CaptionsStep({ project }: { project: Project }) {
             <div>
               <div className="flex flex-wrap items-center gap-2 border-b border-border/50 px-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[11px] font-semibold">{selected.topic}</div>
-                  <div className="text-[8.5px] text-muted-foreground">
+                  <div className="truncate text-2xs font-semibold">{selected.topic}</div>
+                  <div className="text-2xs text-muted-foreground">
                     {record.model} · ${(record.costUsd ?? 0).toFixed(4)} total
                   </div>
                 </div>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-7 gap-1 text-[9px]"
+                  className="h-8 gap-1 text-2xs"
                   onClick={() => void attemptGenerate([selected.clipId])}
                 >
                   <RefreshCw className="size-3" /> Regenerate all
                 </Button>
                 <select
-                  className="h-7 rounded-md border border-border/60 bg-background/40 px-1 text-[8.5px]"
+                  className="h-8 rounded-md border border-border/60 bg-background/40 px-1 text-2xs"
                   defaultValue=""
                   onChange={(e) => {
                     const i = Number(e.target.value)
@@ -490,7 +496,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                   {record.warnings.map((w) => (
                     <span
                       key={w}
-                      className="rounded-full bg-[rgba(255,196,0,0.12)] px-2 py-0.5 text-[8px] text-[var(--warning)]"
+                      className="rounded-full bg-[rgba(255,196,0,0.12)] px-2 py-0.5 text-2xs text-[var(--warning)]"
                     >
                       {w}
                     </span>
@@ -501,7 +507,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                 <div className="border-b border-border/40 px-2 pt-2">
                   <TabsList className="w-full justify-start gap-0 bg-transparent p-0">
                     {platforms.map((key) => (
-                      <TabsTrigger key={key} value={key} className="h-7 px-2 text-[9px]">
+                      <TabsTrigger key={key} value={key} className="h-8 px-2 text-2xs">
                         {LABELS[key]}
                       </TabsTrigger>
                     ))}
@@ -509,9 +515,24 @@ export function CaptionsStep({ project }: { project: Project }) {
                 </div>
                 {platforms.map((key) => (
                   <TabsContent key={key} value={key} className="space-y-2 p-3">
+                    {!draft[key] && (
+                      <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border/60 px-3 py-6 text-center text-2xs text-muted-foreground">
+                        <span>This section was missing from the model response.</span>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 gap-1 text-2xs"
+                          onClick={() =>
+                            selected && void attemptGenerate([selected.clipId], false, key)
+                          }
+                        >
+                          <RefreshCw className="size-3" /> Regenerate {LABELS[key]}
+                        </Button>
+                      </div>
+                    )}
                     {key === 'youtube' && draft.youtube && (
                       <>
-                        <label className="block text-[9px] text-muted-foreground">
+                        <label className="block text-2xs text-muted-foreground">
                           Title <Counter value={draft.youtube.title} limit={70} />
                           <CopyButton text={draft.youtube.title} />
                           <textarea
@@ -526,7 +547,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                             className={fieldCls()}
                           />
                         </label>
-                        <label className="block text-[9px] text-muted-foreground">
+                        <label className="block text-2xs text-muted-foreground">
                           Description <Counter value={draft.youtube.description} limit={5000} />
                           <CopyButton text={draft.youtube.description} />
                           <textarea
@@ -545,7 +566,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                     )}
                     {(key === 'instagram' || key === 'tiktok') && draft[key] && (
                       <>
-                        <label className="block text-[9px] text-muted-foreground">
+                        <label className="block text-2xs text-muted-foreground">
                           Caption{' '}
                           <Counter
                             value={draft[key]!.caption}
@@ -564,7 +585,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                             className={fieldCls()}
                           />
                         </label>
-                        <label className="block text-[9px] text-muted-foreground">
+                        <label className="block text-2xs text-muted-foreground">
                           Hashtags
                           <CopyButton text={draft[key]!.hashtags.join(' ')} />
                           <textarea
@@ -585,7 +606,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                       </>
                     )}
                     {(key === 'linkedin' || key === 'x') && draft[key] && (
-                      <label className="block text-[9px] text-muted-foreground">
+                      <label className="block text-2xs text-muted-foreground">
                         Post <Counter value={draft[key]!.post} limit={key === 'x' ? 270 : 3000} />
                         <CopyButton text={draft[key]!.post} />
                         <textarea
@@ -605,7 +626,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 gap-1 text-[9px]"
+                        className="h-8 gap-1 text-2xs"
                         onClick={() =>
                           void call(
                             window.api.system.copyText(platformClipboardText(draft, key))
@@ -617,7 +638,7 @@ export function CaptionsStep({ project }: { project: Project }) {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-7 gap-1 text-[9px]"
+                        className="h-8 gap-1 text-2xs"
                         onClick={() =>
                           selected && void attemptGenerate([selected.clipId], false, key)
                         }
@@ -632,8 +653,8 @@ export function CaptionsStep({ project }: { project: Project }) {
           ) : (
             <div className="flex min-h-[420px] flex-col items-center justify-center gap-2 p-6 text-center">
               <Sparkles className="size-6 text-muted-foreground/40" />
-              <div className="text-[11px] font-medium">No captions yet</div>
-              <p className="max-w-[320px] text-[9.5px] text-muted-foreground">
+              <div className="text-2xs font-medium">No captions yet</div>
+              <p className="max-w-[320px] text-2xs text-muted-foreground">
                 Pick a clip and generate. Clips without exports are still allowed.
               </p>
             </div>
@@ -642,12 +663,12 @@ export function CaptionsStep({ project }: { project: Project }) {
       </div>
 
       {project.steps.captions === 'done' && (
-        <div className="flex items-center justify-between rounded-xl border border-[rgba(117,199,154,0.2)] bg-[rgba(117,199,154,0.06)] px-3 py-2 text-[10px] text-[var(--success)]">
+        <div className="flex items-center justify-between rounded-xl border border-[rgba(117,199,154,0.2)] bg-[rgba(117,199,154,0.06)] px-3 py-2 text-2xs text-[var(--success)]">
           Captions are saved for this project.
           <Button
             size="sm"
             variant="ghost"
-            className="h-7 text-[9px]"
+            className="h-8 text-2xs"
             onClick={() => setActiveStep('studio')}
           >
             Back to Clip Studio

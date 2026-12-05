@@ -62,7 +62,6 @@ const ClipsStartSchema = zod.object({
   model: zod.string().min(1),
   promptId: zod.string().min(1),
   bucket: PromptBucketSchema,
-  maxClips: zod.number().int().min(1).max(50),
   allowOverBudget: zod.boolean().optional()
 })
 

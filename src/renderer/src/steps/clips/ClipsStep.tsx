@@ -17,7 +17,7 @@ import {
 import { toast } from 'sonner'
 import { STEP_NUMBERS, type StepStatus } from '@shared/project-steps'
 import type { OpenRouterModelInfo, Project, PromptBucket, PromptFile } from '@shared/ipc-contract'
-import { BUCKET_DEFAULT_MAX_CLIPS, BUCKET_LABELS, PromptBucketSchema } from '@shared/clips/schema'
+import { BUCKET_LABELS, PromptBucketSchema } from '@shared/clips/schema'
 import { estimateTokens } from '@shared/clips/tokens'
 import {
   budgetMessage,
@@ -96,7 +96,7 @@ function AddKeyDialog({ onClose }: { onClose: () => void }) {
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <label className="space-y-1 text-[10px] text-muted-foreground">
+          <label className="space-y-1 text-2xs text-muted-foreground">
             Key name
             <Input
               autoFocus
@@ -105,17 +105,17 @@ function AddKeyDialog({ onClose }: { onClose: () => void }) {
               placeholder="e.g. Personal OpenRouter"
             />
           </label>
-          <label className="space-y-1 text-[10px] text-muted-foreground">
+          <label className="space-y-1 text-2xs text-muted-foreground">
             API key
             <Input
               type="password"
               value={value}
               onChange={(event) => setValue(event.target.value)}
               placeholder="sk-or-v1-…"
-              className="font-mono text-[11px]"
+              className="font-mono text-2xs"
             />
             {value && !looksRight && (
-              <span className="flex items-center gap-1 text-[9px] text-[var(--warning)]">
+              <span className="flex items-center gap-1 text-2xs text-[var(--warning)]">
                 <AlertTriangle className="size-2.5" />
                 OpenRouter keys normally start with sk-or-. Saving anyway is allowed.
               </span>
@@ -198,7 +198,7 @@ function PromptEditorDialog({
           onChange={(event) => setContent(event.target.value)}
           rows={16}
           spellCheck={false}
-          className="w-full rounded-xl border border-input bg-background/40 p-3 font-mono text-[10.5px] leading-relaxed outline-none focus:border-primary/60 focus:ring-2 focus:ring-ring/20"
+          className="w-full rounded-xl border border-input bg-background/40 p-3 font-mono text-2xs leading-relaxed outline-none focus:border-primary/60 focus:ring-2 focus:ring-ring/20"
         />
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
@@ -262,7 +262,7 @@ export function ModelPicker({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex h-9 w-full items-center gap-2 rounded-xl border border-input bg-background/40 px-3 text-left text-[11px] outline-none transition hover:border-border"
+        className="flex h-9 w-full items-center gap-2 rounded-xl border border-input bg-background/40 px-3 text-left text-2xs outline-none transition hover:border-border"
       >
         <span className="min-w-0 flex-1 truncate">
           {selected ? selected.name : loading ? 'Loading models…' : 'Choose a model'}
@@ -281,13 +281,13 @@ export function ModelPicker({
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search name or id…"
-                  className="h-7 w-full rounded-md border border-border/60 bg-background/40 pl-7 pr-2 text-[10px] outline-none"
+                  className="h-8 w-full rounded-md border border-border/60 bg-background/40 pl-7 pr-2 text-2xs outline-none"
                 />
               </div>
               <select
                 value={sort}
                 onChange={(event) => setSort(event.target.value as ModelSort)}
-                className="h-7 rounded-md border border-border/60 bg-background/40 px-1 text-[9px]"
+                className="h-8 rounded-md border border-border/60 bg-background/40 px-1 text-2xs"
               >
                 <option value="name">Name</option>
                 <option value="cheapest">Cheapest first</option>
@@ -303,7 +303,7 @@ export function ModelPicker({
                 <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
               </Button>
             </div>
-            <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 px-1 text-[9px] text-muted-foreground">
+            <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 px-1 text-2xs text-muted-foreground">
               <input
                 type="checkbox"
                 checked={budgetOnly}
@@ -315,7 +315,7 @@ export function ModelPicker({
             </label>
             <div className="mt-1 max-h-[280px] overflow-auto">
               {filtered.length === 0 ? (
-                <div className="px-2 py-4 text-center text-[10px] text-muted-foreground">
+                <div className="px-2 py-4 text-center text-2xs text-muted-foreground">
                   No models match. Turn off “Budget models only” to see the full list.
                 </div>
               ) : (
@@ -350,11 +350,11 @@ export function ModelPicker({
                       className="min-w-0 flex-1 text-left"
                     >
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate text-[11px] font-medium">{model.name}</span>
+                        <span className="truncate text-2xs font-medium">{model.name}</span>
                         {model.supportsJsonMode && <Badge variant="outline">JSON</Badge>}
                         {model.id === modelId && <Check className="size-3 text-accent" />}
                       </div>
-                      <div className="mt-0.5 flex gap-2 text-[9px] text-muted-foreground">
+                      <div className="mt-0.5 flex gap-2 text-2xs text-muted-foreground">
                         <span className="truncate">{model.id}</span>
                         <span>
                           ${model.promptPricePerMillion?.toFixed(2) ?? '?'}/M in · $
@@ -410,7 +410,6 @@ export function ClipsStep({ project }: ClipsStepProps) {
 
   const [bucket, setBucket] = useState<PromptBucket>('short')
   const [promptId, setPromptId] = useState('')
-  const [maxClips, setMaxClips] = useState(BUCKET_DEFAULT_MAX_CLIPS.short)
   const [modelId, setModelId] = useState<string | null>(null)
   const [addKeyOpen, setAddKeyOpen] = useState(false)
   const [promptEditor, setPromptEditor] = useState<PromptFile | null>(null)
@@ -460,17 +459,15 @@ export function ClipsStep({ project }: ClipsStepProps) {
         projectId: project.id,
         model: selectedModel.id,
         promptId: selectedPrompt.id,
-        bucket,
-        maxClips
+        bucket
       })
     }, 250)
     return () => clearTimeout(timer)
-  }, [project.id, selectedPrompt, selectedModel, bucket, maxClips, estimateClips])
+  }, [project.id, selectedPrompt, selectedModel, bucket, estimateClips])
 
   const changeBucket = (value: PromptBucket): void => {
     setBucket(value)
     setPromptId('')
-    setMaxClips(BUCKET_DEFAULT_MAX_CLIPS[value])
   }
 
   const openPromptEditor = async (): Promise<void> => {
@@ -511,7 +508,6 @@ export function ClipsStep({ project }: ClipsStepProps) {
       model: selectedModel.id,
       promptId: selectedPrompt.id,
       bucket,
-      maxClips,
       allowOverBudget
     })
     if (started) toast.message(`Sending transcript to ${selectedModel.name}…`)
@@ -522,12 +518,12 @@ export function ClipsStep({ project }: ClipsStepProps) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="rounded-full border border-border/70 bg-background/30 px-2.5 py-1 text-2xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               Step 0{STEP_NUMBERS.clips} of 05
             </span>
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-medium',
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs font-medium',
                 STATUS_CLASS[displayStatus]
               )}
             >
@@ -535,18 +531,18 @@ export function ClipsStep({ project }: ClipsStepProps) {
               {stepStatus === 'done' && !running && <Check className="size-3" />}
               {running ? STATUS_LABEL.running : STATUS_LABEL[stepStatus]}
             </span>
-            <span className="rounded-full border border-border/60 px-2.5 py-1 text-[10px] text-muted-foreground">
+            <span className="rounded-full border border-border/60 px-2.5 py-1 text-2xs text-muted-foreground">
               Phase 3
             </span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-2xs text-muted-foreground">
               {transcriptSegments.length} transcript lines · {clipCount} clip
               {clipCount === 1 ? '' : 's'}
             </span>
           </div>
-          <h1 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">
+          <h1 className="mt-3 text-xl font-semibold leading-tight tracking-[-0.02em] sm:text-xl">
             Find the moments worth clipping
           </h1>
-          <p className="mt-1.5 max-w-[720px] text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 max-w-[720px] text-xs leading-relaxed text-muted-foreground">
             Send the transcript to any OpenRouter model with a Bible prompt. The fixed nine-key JSON
             contract is always appended, then every clip is validated, word-snapped and stored
             locally.
@@ -565,7 +561,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
           <Card className="space-y-4 p-4">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-[12px] font-semibold">
+                <h2 className="flex items-center gap-2 text-xs font-semibold">
                   <KeyRound className="size-3.5 text-accent" />
                   API Key
                 </h2>
@@ -574,7 +570,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 gap-1 px-2 text-[10px]"
+                      className="h-8 gap-1 px-2 text-2xs"
                       disabled={keyTesting}
                       onClick={() => void testActiveKey()}
                     >
@@ -589,7 +585,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1 px-2 text-[10px]"
+                    className="h-8 gap-1 px-2 text-2xs"
                     onClick={() => setAddKeyOpen(true)}
                   >
                     <Plus className="size-3" />
@@ -609,13 +605,13 @@ export function ClipsStep({ project }: ClipsStepProps) {
                 </div>
               </div>
               {secrets.length === 0 ? (
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
                   No key yet. Add one, or install it from the environment if available.
                   {envKeyAvailable && (
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-7 text-[10px]"
+                      className="h-8 text-2xs"
                       onClick={() => void importEnvKey()}
                     >
                       Import from environment
@@ -628,7 +624,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                     value={activeSecret?.name ?? ''}
                     onValueChange={(name) => void setActiveSecret(name)}
                   >
-                    <SelectTrigger className="h-8 flex-1 font-mono text-[10px]">
+                    <SelectTrigger className="h-8 flex-1 font-mono text-2xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -643,7 +639,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                 </div>
               )}
               {keyTest && (
-                <div className="mt-2 rounded-lg border border-[rgba(117,199,154,0.2)] bg-[rgba(117,199,154,0.06)] px-2.5 py-1.5 text-[9.5px] text-[var(--success)]">
+                <div className="mt-2 rounded-lg border border-[rgba(117,199,154,0.2)] bg-[rgba(117,199,154,0.06)] px-2.5 py-1.5 text-2xs text-[var(--success)]">
                   {keyTest.label ?? 'Key works'}
                   {keyTest.limitUsd !== null &&
                     ` · $${(keyTest.usageUsd ?? 0).toFixed(3)} used / $${keyTest.limitUsd.toFixed(2)} limit`}
@@ -655,10 +651,8 @@ export function ClipsStep({ project }: ClipsStepProps) {
 
             <div className="border-t border-border/50 pt-3">
               <div className="mb-1.5 flex items-center justify-between">
-                <h2 className="text-[12px] font-semibold">Model</h2>
-                <span className="text-[9px] text-muted-foreground">
-                  {models.length} live models
-                </span>
+                <h2 className="text-xs font-semibold">Model</h2>
+                <span className="text-2xs text-muted-foreground">{models.length} live models</span>
               </div>
               <ModelPicker
                 models={models}
@@ -671,7 +665,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                 onRefresh={() => void refreshOpenRouterModels(true)}
               />
               {selectedModel && (
-                <div className="mt-1.5 text-[9.5px] leading-relaxed text-muted-foreground">
+                <div className="mt-1.5 text-2xs leading-relaxed text-muted-foreground">
                   ${selectedModel.promptPricePerMillion?.toFixed(2) ?? '?'}/M in · $
                   {selectedModel.completionPricePerMillion?.toFixed(2) ?? '?'}/M out ·{' '}
                   {selectedModel.contextLength.toLocaleString()} ctx
@@ -685,13 +679,13 @@ export function ClipsStep({ project }: ClipsStepProps) {
 
             <div className="space-y-2 border-t border-border/50 pt-3">
               <div className="grid grid-cols-2 gap-2">
-                <label className="space-y-1 text-[9.5px] text-muted-foreground">
+                <label className="space-y-1 text-2xs text-muted-foreground">
                   Prompt genre
                   <Select
                     value={bucket}
                     onValueChange={(value) => changeBucket(value as PromptBucket)}
                   >
-                    <SelectTrigger className="h-8 text-[10px]">
+                    <SelectTrigger className="h-8 text-2xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -703,13 +697,13 @@ export function ClipsStep({ project }: ClipsStepProps) {
                     </SelectContent>
                   </Select>
                 </label>
-                <label className="space-y-1 text-[9.5px] text-muted-foreground">
+                <label className="space-y-1 text-2xs text-muted-foreground">
                   Prompt version
                   <Select
                     value={selectedPrompt?.id ?? ''}
                     onValueChange={(value) => setPromptId(value)}
                   >
-                    <SelectTrigger className="h-8 text-[10px]">
+                    <SelectTrigger className="h-8 text-2xs">
                       <SelectValue placeholder="No prompt" />
                     </SelectTrigger>
                     <SelectContent>
@@ -735,7 +729,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 gap-1 text-[9.5px]"
+                  className="h-8 gap-1 text-2xs"
                   disabled={!selectedPrompt || promptLoading}
                   onClick={() => void openPromptEditor()}
                 >
@@ -746,7 +740,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1 text-[9.5px]"
+                    className="h-8 gap-1 text-2xs"
                     onClick={() => void openPromptEditor()}
                   >
                     Edit
@@ -756,7 +750,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1 text-[9.5px] text-[var(--danger)]"
+                    className="h-8 gap-1 text-2xs text-[var(--danger)]"
                     onClick={() => {
                       void deleteCustomPrompt(selectedPrompt.id).then((ok) => {
                         if (ok) setPromptId('')
@@ -770,7 +764,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 gap-1 text-[9.5px]"
+                  className="h-8 gap-1 text-2xs"
                   onClick={() => importPromptRef.current?.click()}
                 >
                   <Upload className="size-3" />
@@ -799,47 +793,35 @@ export function ClipsStep({ project }: ClipsStepProps) {
                 />
               </div>
               {promptLibrary && (
-                <details className="rounded-lg border border-border/50 bg-background/25 px-2.5 py-2 text-[9.5px] text-muted-foreground">
+                <details className="rounded-lg border border-border/50 bg-background/25 px-2.5 py-2 text-2xs text-muted-foreground">
                   <summary className="cursor-pointer select-none">
                     Output contract (always appended)
                   </summary>
-                  <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-[9px]">
+                  <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-2xs">
                     {promptLibrary.contract}
                   </pre>
                 </details>
               )}
             </div>
 
-            <div className="grid grid-cols-[1fr_115px] gap-2 border-t border-border/50 pt-3">
-              <label className="space-y-1 text-[9.5px] text-muted-foreground">
-                Max clips
-                <Input
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={maxClips}
-                  onChange={(event) => setMaxClips(Number(event.target.value))}
-                  className="h-8"
-                />
-              </label>
-              <div className="rounded-lg border border-border/50 bg-background/25 px-2.5 py-1.5 text-[9px] leading-relaxed text-muted-foreground">
-                <div>
-                  {clipsEstimate?.inputTokens.toLocaleString() ??
-                    estimateTokens(
-                      transcriptSegments.reduce((sum, segment) => sum + segment.text.length, 0)
-                    ).toLocaleString()}{' '}
-                  in tokens
-                </div>
-                <div>
-                  {clipsEstimate?.estimatedCostUsd !== null &&
-                  clipsEstimate?.estimatedCostUsd !== undefined
-                    ? `~$${clipsEstimate.estimatedCostUsd.toFixed(4)}`
-                    : 'cost unknown'}
-                </div>
-              </div>
+            <div className="flex items-center gap-3 rounded-lg border border-border/50 bg-background/25 px-2.5 py-2 text-2xs leading-relaxed text-muted-foreground">
+              <span>
+                {clipsEstimate?.inputTokens.toLocaleString() ??
+                  estimateTokens(
+                    transcriptSegments.reduce((sum, segment) => sum + segment.text.length, 0)
+                  ).toLocaleString()}{' '}
+                in tokens
+              </span>
+              <span>
+                {clipsEstimate?.estimatedCostUsd !== null &&
+                clipsEstimate?.estimatedCostUsd !== undefined
+                  ? `~$${clipsEstimate.estimatedCostUsd.toFixed(4)}`
+                  : 'cost unknown'}
+              </span>
+              <span className="ml-auto">The model decides how many clips qualify.</span>
             </div>
             {clipsEstimate?.warning && (
-              <div className="flex items-start gap-1.5 rounded-lg border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-2.5 py-2 text-[9.5px] leading-relaxed text-[var(--danger)]">
+              <div className="flex items-start gap-1.5 rounded-lg border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-2.5 py-2 text-2xs leading-relaxed text-[var(--danger)]">
                 <AlertTriangle className="mt-0.5 size-3 shrink-0" />
                 {clipsEstimate.warning}
               </div>
@@ -847,12 +829,12 @@ export function ClipsStep({ project }: ClipsStepProps) {
 
             {clipsState && clipsState.runs.length > 0 && (
               <div className="space-y-1 border-t border-border/50 pt-3">
-                <div className="text-[9.5px] text-muted-foreground">Run history</div>
+                <div className="text-2xs text-muted-foreground">Run history</div>
                 <Select
                   value={clipsState.runId ?? ''}
                   onValueChange={(value) => void selectClipsRun(value)}
                 >
-                  <SelectTrigger className="h-8 text-[9.5px]">
+                  <SelectTrigger className="h-8 text-2xs">
                     <SelectValue placeholder="Select a run" />
                   </SelectTrigger>
                   <SelectContent>
@@ -872,7 +854,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
             )}
 
             {budgetBlocked && (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-2.5 py-2 text-[9.5px] leading-relaxed text-[var(--danger)]">
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[rgba(239,107,107,0.25)] bg-[rgba(239,107,107,0.06)] px-2.5 py-2 text-2xs leading-relaxed text-[var(--danger)]">
                 <AlertTriangle className="size-3 shrink-0" />
                 <span className="min-w-0 flex-1">
                   {budgetMessage(budgetBlocked.costUsd, budgetBlocked.limitUsd)}
@@ -880,7 +862,7 @@ export function ClipsStep({ project }: ClipsStepProps) {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-6 text-[9px]"
+                  className="h-6 text-2xs"
                   onClick={() => void send(true)}
                 >
                   Allow once
@@ -909,14 +891,12 @@ export function ClipsStep({ project }: ClipsStepProps) {
                 </Button>
               )}
               {selectedPrompt && (
-                <div className="mt-1.5 text-center text-[9px] text-muted-foreground">
-                  {selectedPrompt.name} · {maxClips} max
+                <div className="mt-1.5 text-center text-2xs text-muted-foreground">
+                  {selectedPrompt.name}
                 </div>
               )}
               {currentClipsRunId && clipsStreaming && (
-                <div className="mt-1 text-center text-[9px] text-accent">
-                  run {currentClipsRunId}
-                </div>
+                <div className="mt-1 text-center text-2xs text-accent">run {currentClipsRunId}</div>
               )}
             </div>
           </Card>

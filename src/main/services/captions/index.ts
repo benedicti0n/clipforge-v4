@@ -16,13 +16,8 @@ import {
   resolveModelDefault
 } from '@shared/openrouter/budget'
 import type { OpenRouterModelInfo } from '@shared/clips/schema'
-import {
-  captionsJsonSchema,
-  fillCaptionsPrompt,
-  optionsPromptVars,
-  parseCaptionsObject,
-  truncateTranscript
-} from '@shared/captions/prompt'
+import { fillCaptionsPrompt, optionsPromptVars, truncateTranscript } from '@shared/captions/prompt'
+import { parseCaptionsText } from '@shared/captions/text'
 import { ExportManifestSchema, type ExportRecord } from '@shared/schemas/studio'
 import { slugifyName } from '@shared/export'
 import { formatTimestamp } from '@shared/time'
@@ -198,18 +193,11 @@ export class CaptionsService {
     const key = await this.activeKey()
     context.log(`Generating captions for “${clip.clip.topic}” with ${model.name}…`)
     context.reportProgress(0.15)
-    const structured = model.supportsJsonMode
-    const reasoningEffort = model.supportedParameters.includes('reasoning') ? 'low' : null
-    const responseFormat = structured
-      ? {
-          type: 'json_schema',
-          json_schema: {
-            name: 'captions',
-            strict: true,
-            schema: captionsJsonSchema(options.platforms)
-          }
-        }
-      : undefined
+    const reasoningEffort = model.supportedParameters.includes('reasoning')
+      ? model.reasoning?.mandatory
+        ? 'low'
+        : 'none'
+      : null
     const requestLog: Array<{
       at: string
       model: string
@@ -224,8 +212,6 @@ export class CaptionsService {
       messages,
       maxTokens: settings.captionsMaxTokens ?? 4_000,
       temperature: 0.8,
-      responseFormat,
-      provider: structured ? { require_parameters: true } : undefined,
       reasoning: reasoningEffort ? { effort: reasoningEffort } : undefined,
       signal: context.signal
     })
@@ -238,7 +224,10 @@ export class CaptionsService {
       costUsd: first.usage.costUsd
     })
     context.reportProgress(0.6)
-    let parsed = parseCaptionsObject(first.content)
+    const firstParsed = parseCaptionsText(first.content, options.platforms)
+    let parsed = firstParsed.captions
+    let parserWarnings = [...firstParsed.warnings]
+    let rawText = first.content
     let violations = humanizerViolations(parsed, options)
     if (violations.length > 0) {
       context.log(`Rewriting ${violations.length} humanizer violation(s)…`)
@@ -252,13 +241,13 @@ export class CaptionsService {
             role: 'user',
             content: `Your captions violated these rules:\n${violations
               .map((violation) => `- ${violation}`)
-              .join('\n')}\nReturn the corrected JSON only. Keep the same platforms.`
+              .join(
+                '\n'
+              )}\nReturn the corrected plain text with the same section markers and no JSON.`
           }
         ],
         maxTokens: settings.captionsMaxTokens ?? 4_000,
         temperature: 0.8,
-        responseFormat,
-        provider: structured ? { require_parameters: true } : undefined,
         reasoning: reasoningEffort ? { effort: reasoningEffort } : undefined,
         signal: context.signal
       })
@@ -270,7 +259,16 @@ export class CaptionsService {
         completionTokens: second.usage.completionTokens,
         costUsd: second.usage.costUsd
       })
-      parsed = parseCaptionsObject(second.content)
+      const secondParsed = parseCaptionsText(second.content, options.platforms)
+      if (secondParsed.recognized && secondParsed.missing.length <= firstParsed.missing.length) {
+        parsed = secondParsed.captions
+        parserWarnings = [...secondParsed.warnings]
+        rawText = second.content
+      } else {
+        parserWarnings.push(
+          'Rewrite did not improve the caption sections; kept the first response.'
+        )
+      }
     }
     parsed = applySafeFixes(parsed, options)
     violations = humanizerViolations(parsed, options)
@@ -286,7 +284,7 @@ export class CaptionsService {
       current,
       options,
       model: model.id,
-      structuredOutput: structured,
+      structuredOutput: false,
       reasoningEffort,
       provider: requestLog.find((entry) => entry.provider)?.provider ?? null,
       usage: {
@@ -297,7 +295,7 @@ export class CaptionsService {
       requests: [...(existing?.requests ?? []), ...requestLog],
       costUsd:
         (existing?.costUsd ?? 0) + requestLog.reduce((sum, entry) => sum + (entry.costUsd ?? 0), 0),
-      warnings: violations,
+      warnings: [...new Set([...parserWarnings, ...violations])],
       history: existing
         ? [...existing.history, { at: now, captions: existing.current, reason: 'generate' }]
         : [],
@@ -306,6 +304,7 @@ export class CaptionsService {
     const validated = CaptionsRecordSchema.parse(record)
     await this.writeRecord(input.projectId, validated)
     await this.writeMarkdown(input.projectId, input.clipId, validated)
+    await this.writeRawText(input.projectId, input.clipId, rawText)
     await this.deps.projects.setStepStatus(input.projectId, 'captions', 'done')
     context.reportProgress(1)
     context.log(
@@ -481,6 +480,15 @@ export class CaptionsService {
         // Manifest absent or invalid; captions still saved.
       }
     }
+  }
+
+  private async writeRawText(projectId: string, clipId: string, text: string): Promise<void> {
+    await mkdir(join(this.projectDir(projectId), 'captions'), { recursive: true })
+    await writeFile(
+      join(this.projectDir(projectId), 'captions', `${clipId}.captions.txt`),
+      text,
+      'utf8'
+    )
   }
 
   private projectDir(projectId: string): string {

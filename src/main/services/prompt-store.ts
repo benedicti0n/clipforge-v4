@@ -120,6 +120,8 @@ export class PromptStore {
   }
 
   async readCaptionsPrompt(): Promise<string> {
+    const v2 = join(this.options.builtinDir, 'captions-v2.md')
+    if (existsSync(v2)) return readFile(v2, 'utf8')
     return readFile(join(this.options.builtinDir, 'captions-v1.md'), 'utf8')
   }
 
