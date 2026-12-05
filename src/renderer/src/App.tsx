@@ -22,6 +22,7 @@ import { StudioStep } from '@renderer/steps/studio/StudioStep'
 import { CaptionsStep } from '@renderer/steps/captions/CaptionsStep'
 import { Button } from '@renderer/components/ui/button'
 import { Toaster } from '@renderer/components/ui/sonner'
+import { StepErrorBoundary } from '@renderer/components/step-error-boundary'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
 
 function BootScreen({ booting, error }: { booting: boolean; error: string | null }) {
@@ -154,17 +155,29 @@ export default function App() {
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto w-full max-w-[1200px] px-5 pb-28 pt-5">
                   {activeStep === 'source' ? (
-                    <SourceStep project={project} />
+                    <StepErrorBoundary step="source">
+                      <SourceStep project={project} />
+                    </StepErrorBoundary>
                   ) : activeStep === 'transcription' ? (
-                    <TranscriptionStep project={project} />
+                    <StepErrorBoundary step="transcription">
+                      <TranscriptionStep project={project} />
+                    </StepErrorBoundary>
                   ) : activeStep === 'clips' ? (
-                    <ClipsStep project={project} />
+                    <StepErrorBoundary step="clips">
+                      <ClipsStep project={project} />
+                    </StepErrorBoundary>
                   ) : activeStep === 'studio' ? (
-                    <StudioStep project={project} />
+                    <StepErrorBoundary step="studio">
+                      <StudioStep project={project} />
+                    </StepErrorBoundary>
                   ) : activeStep === 'captions' ? (
-                    <CaptionsStep project={project} />
+                    <StepErrorBoundary step="captions">
+                      <CaptionsStep project={project} />
+                    </StepErrorBoundary>
                   ) : (
-                    <StepPanel project={project} step={activeStep} />
+                    <StepErrorBoundary step={activeStep}>
+                      <StepPanel project={project} step={activeStep} />
+                    </StepErrorBoundary>
                   )}
                 </div>
               </div>
